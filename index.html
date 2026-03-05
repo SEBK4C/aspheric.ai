@@ -417,54 +417,42 @@
     }
 
     /* ========================================
-       BEAM DIVIDER — dirty (amber) → lens → clean (green)
+       LENS IMAGE DIVIDER
        ======================================== */
-    .beam-divider {
+    .lens-divider {
       position: relative;
       z-index: 1;
-      padding: 20px 0;
+      padding: 40px 0;
       overflow: hidden;
+      text-align: center;
     }
 
-    .beam-divider svg {
+    .lens-divider-inner {
+      position: relative;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .lens-divider img {
       display: block;
       width: 100%;
-      height: 120px;
+      max-width: 860px;
+      margin: 0 auto;
+      border-radius: 12px;
+      box-shadow:
+        0 4px 32px rgba(0, 0, 0, 0.5),
+        0 0 80px rgba(46, 117, 182, 0.06);
     }
 
-    .beam-amber {
-      stroke: var(--amber);
-      stroke-width: 2;
-      filter: url(#beam-glow-amber);
-      opacity: 0.8;
-    }
-
-    .beam-green {
-      stroke: var(--green-light);
-      stroke-width: 2;
-      filter: url(#beam-glow-green);
-      opacity: 0.8;
-    }
-
-    .lens-shape {
-      fill: rgba(46, 117, 182, 0.04);
-      stroke: rgba(46, 117, 182, 0.3);
-      stroke-width: 1;
-    }
-
-    .lens-inner {
-      fill: none;
-      stroke: rgba(46, 117, 182, 0.1);
-      stroke-width: 0.5;
-    }
-
-    .beam-pulse {
-      animation: pulse-opacity 3s ease-in-out infinite;
-    }
-
-    @keyframes pulse-opacity {
-      0%, 100% { opacity: 0.5; }
-      50% { opacity: 1; }
+    .lens-tagline {
+      margin-top: 28px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--blue-light);
+      text-shadow: 0 0 40px var(--blue-glow);
     }
 
     /* ========================================
@@ -872,46 +860,12 @@
     </div>
   </section>
 
-  <!-- Beam Divider — dirty amber → aspheric lens → clean green -->
-  <div class="beam-divider">
-    <svg viewBox="0 0 1200 120" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <filter id="beam-glow-amber" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur"/>
-          <feMerge>
-            <feMergeNode in="blur"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>
-        <filter id="beam-glow-green" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur"/>
-          <feMerge>
-            <feMergeNode in="blur"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>
-      </defs>
-
-      <!-- Dirty amber beam entering from left -->
-      <line x1="0" y1="60" x2="530" y2="60" class="beam-amber beam-pulse"/>
-
-      <!-- Aspheric lens (convex shape, not a prism) -->
-      <ellipse cx="600" cy="60" rx="50" ry="40" class="lens-shape"/>
-      <ellipse cx="600" cy="60" rx="35" ry="28" class="lens-inner"/>
-
-      <!-- Scrub point — transformation happens here -->
-      <circle cx="560" cy="60" r="3" fill="var(--red)" opacity="0.6">
-        <animate attributeName="opacity" values="0.3;0.9;0.3" dur="3s" repeatCount="indefinite"/>
-      </circle>
-
-      <!-- Clean green beam exiting to right -->
-      <line x1="650" y1="60" x2="1200" y2="60" class="beam-green beam-pulse" style="animation-delay: 1.5s;"/>
-
-      <!-- Exit point -->
-      <circle cx="650" cy="60" r="3" fill="var(--green-light)" opacity="0.6">
-        <animate attributeName="opacity" values="0.3;0.9;0.3" dur="3s" begin="1.5s" repeatCount="indefinite"/>
-      </circle>
-    </svg>
+  <!-- Lens Image Divider -->
+  <div class="lens-divider reveal">
+    <div class="lens-divider-inner">
+      <img src="assets/hero-lens.png" alt="Aspheric lens focusing multiple data streams into a single aligned beam" loading="lazy" width="1544" height="724">
+      <p class="lens-tagline">Bring AI Into Alignment.</p>
+    </div>
   </div>
 
   <!-- Problem / Solution — clean room metaphor -->
