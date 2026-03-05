@@ -860,10 +860,63 @@
     </div>
   </section>
 
-  <!-- Lens Divider — placeholder for SVG -->
+  <!-- Lens Divider -->
   <div class="lens-divider reveal">
     <div class="lens-divider-inner">
-      <!-- SVG will be provided -->
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" style="background-color: #1B2A4A; width: 100%; height: auto; border-radius: 8px;">
+        <defs>
+          <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="5" result="coloredBlur"/>
+            <feMerge>
+              <feMergeNode in="coloredBlur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <filter id="slight-glow">
+            <feGaussianBlur stdDeviation="2" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+        <style>
+          .mono-text { font-family: 'JetBrains Mono', 'Fira Code', 'Roboto Mono', monospace; fill: #F2F2F2; font-size: 14px; letter-spacing: 1px; }
+          .sub-text { fill: #2E75B6; font-size: 11px; }
+          .aspheric-lens { fill: rgba(46, 117, 182, 0.15); stroke: #2E75B6; stroke-width: 3; filter: url(#slight-glow); }
+          .beam { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 12 18; animation: pulse-flow 1.5s linear infinite; }
+          .beam-solid { fill: none; stroke-width: 1.5; opacity: 0.3; }
+          .color-amber { stroke: #D4A017; filter: url(#glow); }
+          .color-red { stroke: #C0392B; filter: url(#glow); }
+          .color-green { stroke: #2E8B57; filter: url(#glow); }
+          @keyframes pulse-flow { to { stroke-dashoffset: -30; } }
+        </style>
+        <line x1="0" y1="200" x2="800" y2="200" stroke="#F2F2F2" stroke-width="1" opacity="0.1" stroke-dasharray="4 4"/>
+        <line x1="400" y1="0" x2="400" y2="400" stroke="#F2F2F2" stroke-width="1" opacity="0.1" stroke-dasharray="4 4"/>
+        <text x="40" y="50" class="mono-text">dirty-shell</text>
+        <text x="40" y="70" class="mono-text sub-text">[CONTAMINATED INPUT]</text>
+        <text x="355" y="50" class="mono-text">scrub-pipe</text>
+        <text x="335" y="70" class="mono-text sub-text">[ASPHERIC CORRECTION]</text>
+        <text x="630" y="50" class="mono-text">clean-shell</text>
+        <text x="630" y="70" class="mono-text sub-text">[STERILE OUTPUT]</text>
+        <path d="M 0 80 Q 200 130 380 160" class="beam-solid color-red"/>
+        <path d="M 0 200 L 380 200" class="beam-solid color-amber"/>
+        <path d="M 0 320 Q 200 270 380 240" class="beam-solid color-red"/>
+        <path d="M 0 80 Q 200 130 380 160" class="beam color-red"/>
+        <path d="M 0 200 L 380 200" class="beam color-amber"/>
+        <path d="M 0 320 Q 200 270 380 240" class="beam color-red"/>
+        <path d="M 380 60 C 430 100 440 300 380 340 C 395 280 400 240 400 200 C 400 160 395 120 380 60 Z" class="aspheric-lens"/>
+        <path d="M 400 160 L 650 200" class="beam-solid color-green"/>
+        <path d="M 400 200 L 650 200" class="beam-solid color-green"/>
+        <path d="M 400 240 L 650 200" class="beam-solid color-green"/>
+        <path d="M 400 160 L 650 200" class="beam color-green"/>
+        <path d="M 400 200 L 650 200" class="beam color-green"/>
+        <path d="M 400 240 L 650 200" class="beam color-green"/>
+        <line x1="650" y1="200" x2="800" y2="200" class="beam-solid color-green"/>
+        <line x1="650" y1="200" x2="800" y2="200" class="beam color-green" style="stroke-width: 4;"/>
+        <circle cx="650" cy="200" r="5" fill="#2E8B57" filter="url(#glow)"/>
+        <circle cx="650" cy="200" r="10" fill="none" stroke="#2E8B57" stroke-width="1" opacity="0.6"/>
+      </svg>
       <p class="lens-tagline">Bring AI Into Alignment.</p>
     </div>
   </div>
