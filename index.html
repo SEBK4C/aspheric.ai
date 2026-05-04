@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aspheric.ai — Correcting AI Agent Security Distortions</title>
-  <meta name="description" content="GovShell: the clean room for AI agents. Real data never enters. The AI works with format-authentic fakes. One command. Zero trust required.">
-  <meta property="og:title" content="Aspheric.ai — Correcting AI Agent Security Distortions">
-  <meta property="og:description" content="GovShell: the clean room for AI agents. Real data never enters. The AI works with format-authentic fakes. One command. Zero trust required.">
+  <title>Aspheric — Programmable Photonics. Computing at the speed of light.</title>
+  <meta name="description" content="Aspheric is an early-stage company building programmable photonic computers — a single slab of lithium niobate, programmed with light, capable of becoming any photonic circuit you need.">
+  <meta property="og:title" content="Aspheric — Programmable Photonics. Computing at the speed of light.">
+  <meta property="og:description" content="Aspheric is an early-stage company building programmable photonic computers — a single slab of lithium niobate, programmed with light, capable of becoming any photonic circuit you need.">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4 C10 4 4 10 4 16 C4 22 10 28 16 28 C22 28 28 22 28 16 C28 10 22 4 16 4' fill='none' stroke='%232E75B6' stroke-width='1.5'/%3E%3Cellipse cx='16' cy='16' rx='14' ry='8' fill='none' stroke='%232E75B6' stroke-width='1.5' transform='rotate(30 16 16)' opacity='0.5'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,7 +23,6 @@
     }
 
     :root {
-      /* Brand palette from Naming & Branding doc */
       --bg-void: #060a12;
       --bg-primary: #0a0f1a;
       --bg-elevated: #0f1628;
@@ -40,28 +39,22 @@
       --blue-glow: rgba(46, 117, 182, 0.15);
       --blue-glow-strong: rgba(46, 117, 182, 0.3);
 
-      /* Dirty Amber — contaminated/real data */
+      /* Accent palette for multi-step layouts */
       --amber: #D4A017;
       --amber-glow: rgba(212, 160, 23, 0.15);
-
-      /* Scrub Red — active transformation */
       --red: #C0392B;
       --red-glow: rgba(192, 57, 43, 0.15);
-
-      /* Clean Green — sterile/safe data */
       --green: #2E8B57;
       --green-light: #3da86b;
       --green-glow: rgba(46, 139, 87, 0.15);
 
-      /* Deep Navy — text, backgrounds */
       --navy: #1B2A4A;
-
-      /* Light Gray — neutral */
       --light: #F2F2F2;
     }
 
     html {
       scroll-behavior: smooth;
+      scroll-padding-top: 80px;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }
@@ -78,7 +71,6 @@
        ATMOSPHERIC LAYERS
        ======================================== */
 
-    /* Grid background — optical alignment table */
     body::before {
       content: '';
       position: fixed;
@@ -93,7 +85,6 @@
       z-index: 0;
     }
 
-    /* Vignette */
     body::after {
       content: '';
       position: fixed;
@@ -103,7 +94,6 @@
       z-index: 0;
     }
 
-    /* Scan line */
     .scan-line {
       position: fixed;
       left: 0;
@@ -121,7 +111,6 @@
       100% { top: 100vh; }
     }
 
-    /* Noise overlay */
     .noise {
       position: fixed;
       inset: 0;
@@ -229,10 +218,7 @@
       color: var(--blue-light);
     }
 
-    .nav-github {
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    .nav-link {
       color: var(--text-secondary);
       text-decoration: none;
       font-family: 'JetBrains Mono', monospace;
@@ -241,18 +227,13 @@
       border: 1px solid var(--border-subtle);
       border-radius: 6px;
       transition: all 0.3s;
+      letter-spacing: 0.02em;
     }
 
-    .nav-github:hover {
+    .nav-link:hover {
       color: var(--blue-light);
       border-color: var(--border-hover);
       background: var(--blue-glow);
-    }
-
-    .nav-github svg {
-      width: 16px;
-      height: 16px;
-      fill: currentColor;
     }
 
     /* ========================================
@@ -275,13 +256,19 @@
     }
 
     .hero-title {
-      font-size: clamp(3rem, 8vw, 6.5rem);
+      font-size: clamp(2.5rem, 6.5vw, 5rem);
       font-weight: 700;
       letter-spacing: -0.04em;
       margin-bottom: 24px;
+      max-width: 18ch;
       position: relative;
       opacity: 0;
       animation: fade-in 1s 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .hero-title .accent {
+      color: var(--blue-light);
+      text-shadow: 0 0 60px var(--blue-glow);
     }
 
     /* Chromatic aberration lens sweep — the optics metaphor */
@@ -295,9 +282,9 @@
         -3px 0 var(--amber),
         3px 0 var(--blue);
       pointer-events: none;
-      -webkit-mask-image: radial-gradient(circle 60px at var(--lens-x, -100px) 50%, black, transparent);
-      mask-image: radial-gradient(circle 60px at var(--lens-x, -100px) 50%, black, transparent);
-      animation: lens-sweep 8s 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      -webkit-mask-image: radial-gradient(circle 80px at var(--lens-x, -100px) 50%, black, transparent);
+      mask-image: radial-gradient(circle 80px at var(--lens-x, -100px) 50%, black, transparent);
+      animation: lens-sweep 10s 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
 
     @keyframes lens-sweep {
@@ -312,28 +299,28 @@
       initial-value: -100px;
     }
 
-    .hero-tagline {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: clamp(0.85rem, 1.5vw, 1.05rem);
+    .hero-lede {
+      max-width: 640px;
+      font-size: clamp(1rem, 1.6vw, 1.15rem);
       color: var(--text-secondary);
-      margin-bottom: 56px;
-      font-weight: 400;
+      margin-bottom: 16px;
       opacity: 0;
       animation: fade-in 1s 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    .hero-tagline em {
-      color: var(--text-primary);
-      font-style: italic;
+    .hero-lede.dim {
+      color: var(--text-dim);
+      font-size: clamp(0.9rem, 1.4vw, 1rem);
+      margin-bottom: 48px;
     }
 
-    .hero-tagline .cursor-blink {
-      animation: blink 1s step-end infinite;
-      color: var(--blue);
-    }
-
-    @keyframes blink {
-      50% { opacity: 0; }
+    .hero-ctas {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      opacity: 0;
+      animation: fade-in 1s 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     @keyframes fade-in {
@@ -342,82 +329,50 @@
     }
 
     /* ========================================
-       TERMINAL
+       BUTTONS
        ======================================== */
-    .terminal-wrapper {
-      width: 100%;
-      max-width: 640px;
-      opacity: 0;
-      animation: fade-in 1s 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    .terminal {
-      background: var(--bg-primary);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      overflow: hidden;
-      text-align: left;
-      box-shadow:
-        0 0 0 1px rgba(46, 117, 182, 0.04),
-        0 4px 24px rgba(0, 0, 0, 0.5),
-        0 0 60px rgba(46, 117, 182, 0.04);
-    }
-
-    .terminal-bar {
-      display: flex;
+    .cta-button {
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 12px 16px;
-      background: var(--bg-elevated);
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .terminal-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-    }
-
-    .terminal-dot.red { background: #ff5f57; }
-    .terminal-dot.yellow { background: #ffbd2e; }
-    .terminal-dot.green { background: #28c840; }
-
-    .terminal-title {
+      gap: 10px;
+      padding: 14px 28px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.65rem;
-      color: var(--text-dim);
-      margin-left: 8px;
-      letter-spacing: 0.05em;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--light);
+      background: var(--blue);
+      border: 1px solid var(--blue);
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      letter-spacing: 0.02em;
     }
 
-    .terminal-body {
-      padding: 20px;
-      min-height: 200px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.8rem;
-      line-height: 1.8;
+    .cta-button:hover {
+      background: var(--blue-light);
+      border-color: var(--blue-light);
+      transform: translateY(-2px);
+      box-shadow:
+        0 4px 20px var(--blue-glow-strong),
+        0 0 60px var(--blue-glow);
     }
 
-    .terminal-line {
-      white-space: pre-wrap;
-      word-break: break-all;
+    .cta-button.secondary {
+      background: transparent;
+      color: var(--blue-light);
+      border-color: var(--border-hover);
     }
 
-    .terminal-line.cmd { color: var(--text-primary); }
-    .terminal-line.govshell { color: var(--blue); }
-    .terminal-line.dirty { color: var(--amber); }
-    .terminal-line.scrub { color: var(--red); }
-    .terminal-line.clean { color: var(--green-light); }
-    .terminal-line.dim { color: var(--text-dim); font-style: italic; }
-
-    .terminal-cursor {
-      display: inline-block;
-      color: var(--green-light);
-      animation: blink 1s step-end infinite;
+    .cta-button.secondary:hover {
+      background: var(--blue-glow);
+      color: var(--text-primary);
+      border-color: var(--blue-light);
+      box-shadow: 0 4px 20px var(--blue-glow);
     }
 
     /* ========================================
-       LENS IMAGE DIVIDER
+       LENS DIVIDER
        ======================================== */
     .lens-divider {
       position: relative;
@@ -434,7 +389,7 @@
       padding: 0 24px;
     }
 
-    .lens-divider img {
+    .lens-divider svg.lens {
       display: block;
       width: 100%;
       max-width: 860px;
@@ -456,39 +411,47 @@
     }
 
     /* ========================================
-       PROBLEM / SOLUTION SECTION
+       TEXT SECTION (problem / approach / company)
        ======================================== */
-    .problem {
+    .text-section {
       text-align: center;
     }
 
-    .problem h2 {
-      font-size: clamp(1.75rem, 4.5vw, 2.8rem);
-      margin-bottom: 12px;
+    .text-section .eyebrow {
+      margin-bottom: 24px;
     }
 
-    .problem .subtitle {
+    .text-section h2 {
       font-size: clamp(1.75rem, 4.5vw, 2.8rem);
-      font-weight: 600;
+      margin-bottom: 32px;
+      max-width: 22ch;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .text-section h2 .accent {
       color: var(--blue);
-      margin-bottom: 48px;
       text-shadow: 0 0 40px var(--blue-glow);
     }
 
-    .problem .description {
-      max-width: 640px;
+    .text-section .body {
+      max-width: 680px;
       margin: 0 auto;
       font-size: 1.05rem;
       color: var(--text-secondary);
       line-height: 1.8;
     }
 
-    .problem .description strong {
+    .text-section .body + .body {
+      margin-top: 24px;
+    }
+
+    .text-section .body strong {
       color: var(--text-primary);
       font-weight: 500;
     }
 
-    .problem .punchline {
+    .text-section .punchline {
       max-width: 640px;
       margin: 36px auto 0;
       font-family: 'JetBrains Mono', monospace;
@@ -498,27 +461,43 @@
     }
 
     /* ========================================
-       HOW IT WORKS — dirty-shell / scrub-pipe / clean-shell
+       3-CARD GRID (where we are / what comes next / why now)
        ======================================== */
-    .how-it-works {
+    .grid-section {
       text-align: center;
     }
 
-    .how-it-works h2 {
-      font-size: clamp(1.75rem, 4vw, 2.5rem);
-      margin-bottom: 16px;
+    .grid-section .eyebrow {
+      margin-bottom: 24px;
     }
 
-    .how-it-works .section-desc {
+    .grid-section h2 {
+      font-size: clamp(1.75rem, 4vw, 2.5rem);
+      margin-bottom: 16px;
+      max-width: 24ch;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .grid-section .section-desc {
       color: var(--text-secondary);
       font-size: 1.05rem;
-      margin-bottom: 64px;
+      margin: 0 auto 64px;
+      max-width: 640px;
+    }
+
+    .grid-section .section-footer {
+      margin: 56px auto 0;
+      max-width: 640px;
+      color: var(--text-secondary);
+      font-size: 1rem;
+      line-height: 1.8;
     }
 
     .steps {
       display: grid;
-      grid-template-columns: 1fr auto 1fr auto 1fr;
-      gap: 0;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
       align-items: stretch;
       max-width: 960px;
       margin: 0 auto;
@@ -547,9 +526,10 @@
       border-radius: 12px 12px 0 0;
     }
 
-    .step-card.card-dirty::before { background: linear-gradient(90deg, transparent, var(--amber), transparent); }
-    .step-card.card-scrub::before { background: linear-gradient(90deg, transparent, var(--red), transparent); }
-    .step-card.card-clean::before { background: linear-gradient(90deg, transparent, var(--green-light), transparent); }
+    .step-card.accent-1::before { background: linear-gradient(90deg, transparent, var(--amber), transparent); }
+    .step-card.accent-2::before { background: linear-gradient(90deg, transparent, var(--red), transparent); }
+    .step-card.accent-3::before { background: linear-gradient(90deg, transparent, var(--green-light), transparent); }
+    .step-card.accent-blue::before { background: linear-gradient(90deg, transparent, var(--blue-light), transparent); }
 
     .step-card:hover {
       border-color: var(--border-hover);
@@ -557,27 +537,19 @@
       box-shadow: 0 8px 40px rgba(46, 117, 182, 0.06);
     }
 
-    .step-binary {
+    .step-card .step-tag {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.75rem;
+      font-size: 0.7rem;
       font-weight: 500;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
       margin-bottom: 16px;
     }
 
-    .step-card.card-dirty .step-binary { color: var(--amber); }
-    .step-card.card-scrub .step-binary { color: var(--red); }
-    .step-card.card-clean .step-binary { color: var(--green-light); }
-
-    .step-icon {
-      width: 44px;
-      height: 44px;
-      margin-bottom: 20px;
-    }
-
-    .step-card.card-dirty .step-icon { color: var(--amber); }
-    .step-card.card-scrub .step-icon { color: var(--red); }
-    .step-card.card-clean .step-icon { color: var(--green-light); }
+    .step-card.accent-1 .step-tag { color: var(--amber); }
+    .step-card.accent-2 .step-tag { color: var(--red); }
+    .step-card.accent-3 .step-tag { color: var(--green-light); }
+    .step-card.accent-blue .step-tag { color: var(--blue-light); }
 
     .step-title {
       font-size: 1.15rem;
@@ -587,123 +559,74 @@
     }
 
     .step-desc {
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       color: var(--text-secondary);
       line-height: 1.7;
     }
 
-    .step-arrow {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 8px;
-    }
-
-    .step-arrow svg {
-      width: 32px;
-      height: 32px;
-      color: var(--text-dim);
-    }
-
     /* ========================================
-       OPEN SOURCE — GovShell
+       CONTACT SECTION
        ======================================== */
-    .open-source {
+    .contact {
       text-align: center;
     }
 
-    .open-source h2 {
+    .contact h2 {
       font-size: clamp(1.75rem, 4vw, 2.5rem);
-      margin-bottom: 20px;
+      margin-bottom: 24px;
     }
 
-    .open-source h2 span {
-      color: var(--blue);
-    }
-
-    .open-source .description {
-      max-width: 540px;
+    .contact .body {
+      max-width: 600px;
       margin: 0 auto 48px;
-      font-size: 1.05rem;
       color: var(--text-secondary);
+      font-size: 1.05rem;
       line-height: 1.8;
     }
 
-    .install-block {
-      max-width: 480px;
-      margin: 0 auto 48px;
-      background: var(--bg-primary);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      overflow: hidden;
+    .contact-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 520px;
+      margin: 0 auto;
       text-align: left;
     }
 
-    .install-bar {
+    .contact-row {
       display: flex;
-      align-items: center;
-      padding: 10px 16px;
-      background: var(--bg-elevated);
-      border-bottom: 1px solid var(--border-subtle);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.65rem;
-      color: var(--text-dim);
-      letter-spacing: 0.05em;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      transition: all 0.3s;
     }
 
-    .install-body {
-      padding: 20px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.8rem;
-      line-height: 2;
+    .contact-row:hover {
+      border-color: var(--border-hover);
+      background: rgba(46, 117, 182, 0.04);
     }
 
-    .install-body .comment {
-      color: var(--text-dim);
+    .contact-role {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      font-weight: 500;
     }
 
-    .install-body .cmd {
-      color: var(--green-light);
-    }
-
-    .install-body .flag {
-      color: var(--blue-light);
-    }
-
-    .install-body .output {
-      color: var(--text-secondary);
-    }
-
-    .cta-button {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 14px 32px;
+    .contact-email {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.85rem;
-      font-weight: 500;
-      color: var(--light);
-      background: var(--blue);
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
+      color: var(--blue-light);
       text-decoration: none;
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      letter-spacing: 0.02em;
+      transition: color 0.3s;
     }
 
-    .cta-button:hover {
-      background: var(--blue-light);
-      transform: translateY(-2px);
-      box-shadow:
-        0 4px 20px var(--blue-glow-strong),
-        0 0 60px var(--blue-glow);
-    }
-
-    .cta-button svg {
-      width: 18px;
-      height: 18px;
-      fill: currentColor;
+    .contact-email:hover {
+      color: var(--text-primary);
     }
 
     /* ========================================
@@ -720,6 +643,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
     }
 
     .footer-left {
@@ -728,19 +653,20 @@
       color: var(--text-dim);
     }
 
+    .footer-right {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
     .footer-right a {
       color: var(--text-dim);
+      text-decoration: none;
       transition: color 0.3s;
     }
 
     .footer-right a:hover {
       color: var(--blue-light);
-    }
-
-    .footer-right svg {
-      width: 20px;
-      height: 20px;
-      fill: currentColor;
     }
 
     /* ========================================
@@ -754,26 +680,27 @@
       .steps {
         grid-template-columns: 1fr;
         gap: 16px;
-        max-width: 400px;
-      }
-
-      .step-arrow {
-        padding: 4px 0;
-        transform: rotate(90deg);
-      }
-
-      .terminal-body {
-        font-size: 0.7rem;
-        padding: 16px;
-        min-height: 180px;
+        max-width: 420px;
       }
 
       .hero {
         padding-top: 100px;
       }
 
-      .hero-tagline {
-        margin-bottom: 40px;
+      .hero-ctas {
+        flex-direction: column;
+        width: 100%;
+        max-width: 280px;
+      }
+
+      .hero-ctas .cta-button {
+        justify-content: center;
+      }
+
+      .contact-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
       }
     }
 
@@ -784,10 +711,6 @@
 
       .hero-title {
         letter-spacing: -0.03em;
-      }
-
-      .terminal-body {
-        font-size: 0.65rem;
       }
     }
 
@@ -821,11 +744,8 @@
   <!-- Navigation -->
   <nav>
     <div class="container">
-      <a href="#" class="nav-logo">Aspheric.ai</a>
-      <a href="https://github.com/aspheric-ai" class="nav-github" target="_blank" rel="noopener">
-        <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        GitHub
-      </a>
+      <a href="#" class="nav-logo">Aspheric</a>
+      <a href="#contact" class="nav-link">Contact</a>
     </div>
   </nav>
 
@@ -833,29 +753,25 @@
   <section class="hero">
     <div class="container" style="display:flex;flex-direction:column;align-items:center;">
       <div class="hero-label">
-        <span class="label">Correcting AI Agent Security Distortions</span>
+        <span class="label">Programmable Photonics</span>
       </div>
 
       <h1 class="hero-title">
-        Aspheric.ai
-        <span class="hero-title-ghost" aria-hidden="true">Aspheric.ai</span>
+        Computing at the speed of <span class="accent">light</span>.
+        <span class="hero-title-ghost" aria-hidden="true">Computing at the speed of light.</span>
       </h1>
 
-      <p class="hero-tagline">
-        <span style="color:var(--text-dim)">></span> Don't trust the AI. <em>Make trust irrelevant.</em><span class="cursor-blink">_</span>
+      <p class="hero-lede">
+        Aspheric is building a new class of optical computer — a single slab of lithium niobate, programmed with light, capable of becoming any photonic circuit you need.
       </p>
 
-      <div class="terminal-wrapper">
-        <div class="terminal">
-          <div class="terminal-bar">
-            <div class="terminal-dot red"></div>
-            <div class="terminal-dot yellow"></div>
-            <div class="terminal-dot green"></div>
-            <span class="terminal-title">govshell &mdash; zsh</span>
-          </div>
-          <div class="terminal-body" id="terminal-body">
-          </div>
-        </div>
+      <p class="hero-lede dim">
+        We're an early-stage company assembling the team, the IP, and the science to bring programmable photonic computing out of the laboratory.
+      </p>
+
+      <div class="hero-ctas">
+        <a href="#contact" class="cta-button">Get in touch</a>
+        <a href="#approach" class="cta-button secondary">Read the science</a>
       </div>
     </div>
   </section>
@@ -863,7 +779,7 @@
   <!-- Lens Divider -->
   <div class="lens-divider reveal">
     <div class="lens-divider-inner">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" style="background-color: #1B2A4A; width: 100%; height: auto; border-radius: 8px;">
+      <svg class="lens" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" style="background-color: #1B2A4A;">
         <defs>
           <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
             <feGaussianBlur stdDeviation="5" result="coloredBlur"/>
@@ -881,152 +797,210 @@
           </filter>
         </defs>
         <style>
-          .mono-text { font-family: 'JetBrains Mono', 'Fira Code', 'Roboto Mono', monospace; fill: #F2F2F2; font-size: 14px; letter-spacing: 1px; }
-          .sub-text { fill: #2E75B6; font-size: 11px; }
+          .lens-mono { font-family: 'JetBrains Mono', 'Fira Code', 'Roboto Mono', monospace; fill: #F2F2F2; font-size: 14px; letter-spacing: 1px; }
+          .lens-sub { fill: #2E75B6; font-size: 11px; letter-spacing: 1px; }
           .aspheric-lens { fill: rgba(46, 117, 182, 0.15); stroke: #2E75B6; stroke-width: 3; filter: url(#slight-glow); }
           .beam { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 12 18; animation: pulse-flow 1.5s linear infinite; }
           .beam-solid { fill: none; stroke-width: 1.5; opacity: 0.3; }
           .color-amber { stroke: #D4A017; filter: url(#glow); }
-          .color-red { stroke: #C0392B; filter: url(#glow); }
+          .color-blue { stroke: #2E75B6; filter: url(#glow); }
           .color-green { stroke: #2E8B57; filter: url(#glow); }
           @keyframes pulse-flow { to { stroke-dashoffset: -30; } }
         </style>
         <line x1="0" y1="200" x2="800" y2="200" stroke="#F2F2F2" stroke-width="1" opacity="0.1" stroke-dasharray="4 4"/>
         <line x1="400" y1="0" x2="400" y2="400" stroke="#F2F2F2" stroke-width="1" opacity="0.1" stroke-dasharray="4 4"/>
-        <text x="40" y="50" class="mono-text">dirty-shell</text>
-        <text x="40" y="70" class="mono-text sub-text">[CONTAMINATED INPUT]</text>
-        <text x="355" y="50" class="mono-text">scrub-pipe</text>
-        <text x="335" y="70" class="mono-text sub-text">[ASPHERIC CORRECTION]</text>
-        <text x="630" y="50" class="mono-text">clean-shell</text>
-        <text x="630" y="70" class="mono-text sub-text">[STERILE OUTPUT]</text>
-        <path d="M 0 80 Q 200 130 380 160" class="beam-solid color-red"/>
+        <text x="40" y="50" class="lens-mono">optical input</text>
+        <text x="40" y="70" class="lens-mono lens-sub">[INCOMING SIGNAL]</text>
+        <text x="345" y="50" class="lens-mono">lithium niobate</text>
+        <text x="335" y="70" class="lens-mono lens-sub">[PROGRAMMED CHIP]</text>
+        <text x="615" y="50" class="lens-mono">computed output</text>
+        <text x="615" y="70" class="lens-mono lens-sub">[FOCUSED RESULT]</text>
+        <path d="M 0 80 Q 200 130 380 160" class="beam-solid color-amber"/>
         <path d="M 0 200 L 380 200" class="beam-solid color-amber"/>
-        <path d="M 0 320 Q 200 270 380 240" class="beam-solid color-red"/>
-        <path d="M 0 80 Q 200 130 380 160" class="beam color-red"/>
+        <path d="M 0 320 Q 200 270 380 240" class="beam-solid color-amber"/>
+        <path d="M 0 80 Q 200 130 380 160" class="beam color-amber"/>
         <path d="M 0 200 L 380 200" class="beam color-amber"/>
-        <path d="M 0 320 Q 200 270 380 240" class="beam color-red"/>
+        <path d="M 0 320 Q 200 270 380 240" class="beam color-amber"/>
         <path d="M 380 60 C 430 100 440 300 380 340 C 395 280 400 240 400 200 C 400 160 395 120 380 60 Z" class="aspheric-lens"/>
-        <path d="M 400 160 L 650 200" class="beam-solid color-green"/>
-        <path d="M 400 200 L 650 200" class="beam-solid color-green"/>
-        <path d="M 400 240 L 650 200" class="beam-solid color-green"/>
-        <path d="M 400 160 L 650 200" class="beam color-green"/>
-        <path d="M 400 200 L 650 200" class="beam color-green"/>
-        <path d="M 400 240 L 650 200" class="beam color-green"/>
+        <path d="M 400 160 L 650 200" class="beam-solid color-blue"/>
+        <path d="M 400 200 L 650 200" class="beam-solid color-blue"/>
+        <path d="M 400 240 L 650 200" class="beam-solid color-blue"/>
+        <path d="M 400 160 L 650 200" class="beam color-blue"/>
+        <path d="M 400 200 L 650 200" class="beam color-blue"/>
+        <path d="M 400 240 L 650 200" class="beam color-blue"/>
         <line x1="650" y1="200" x2="800" y2="200" class="beam-solid color-green"/>
         <line x1="650" y1="200" x2="800" y2="200" class="beam color-green" style="stroke-width: 4;"/>
         <circle cx="650" cy="200" r="5" fill="#2E8B57" filter="url(#glow)"/>
         <circle cx="650" cy="200" r="10" fill="none" stroke="#2E8B57" stroke-width="1" opacity="0.6"/>
       </svg>
-      <p class="lens-tagline">Bring AI Into Alignment.</p>
+      <p class="lens-tagline">A blank canvas for any optical computer you need.</p>
     </div>
   </div>
 
-  <!-- Problem / Solution — clean room metaphor -->
-  <section class="problem">
+  <!-- The problem -->
+  <section class="text-section" id="problem">
     <div class="container">
-      <h2 class="reveal">Your AI needs passwords to be useful.</h2>
-      <p class="subtitle reveal reveal-delay-1">It also can't keep a secret.</p>
-      <p class="description reveal reveal-delay-2">
-        AI agents write code, send emails, and manage databases. To do any of this, they need access to <strong>real credentials and private data</strong>. The industry's answer is "trust the AI more." Ours is different: we built a clean room. Before any real data reaches the AI, we swap it for <strong>format-authentic fakes</strong>. The AI does its work. When results come back, we swap the real values in.
+      <span class="label eyebrow reveal">The problem</span>
+      <h2 class="reveal reveal-delay-1">AI is hitting a wall, and it's made of <span class="accent">electrons</span>.</h2>
+      <p class="body reveal reveal-delay-2">
+        Modern inference workloads now consume <strong>hundreds to thousands of watts per GPU</strong>. Data center power draw is growing faster than the grid can keep up. Every generation of silicon delivers smaller gains for greater cost — and the physics doesn't get easier from here.
+      </p>
+      <p class="body reveal reveal-delay-3">
+        The next leap won't come from packing more transistors onto a die. It will come from changing what does the computing.
+      </p>
+    </div>
+  </section>
+
+  <!-- Our approach -->
+  <section class="text-section" id="approach">
+    <div class="container">
+      <span class="label eyebrow reveal">Our approach</span>
+      <h2 class="reveal reveal-delay-1">We compute with <span class="accent">light</span>.</h2>
+      <p class="body reveal reveal-delay-2">
+        By projecting patterns onto a photoconductive layer above a lithium niobate waveguide, optical neural networks can be programmed directly into the chip's refractive index. <strong>No etching. No fixed wiring. No discrete components.</strong>
+      </p>
+      <p class="body reveal reveal-delay-3">
+        A single small chip can perform a high-dimensional matrix-vector multiply at a fraction of the power of conventional silicon — and be reprogrammed milliseconds later for an entirely different computation.
       </p>
       <p class="punchline reveal reveal-delay-3">
-        "The AI can't leak what it never had."
+        It's the FPGA of photonics: a blank canvas for any optical computer you need.
       </p>
     </div>
   </section>
 
-  <!-- How It Works — the three binaries -->
-  <section class="how-it-works">
+  <!-- Where we are -->
+  <section class="grid-section" id="where">
     <div class="container">
-      <h2 class="reveal">Two shells. One pipe.</h2>
-      <p class="section-desc reveal reveal-delay-1">Your shell is dirty. The AI's shell is clean. scrub-pipe sits between them.</p>
+      <span class="label eyebrow reveal">Where we are</span>
+      <h2 class="reveal reveal-delay-1">A pre-seed company. Doing the foundational work.</h2>
+      <p class="section-desc reveal reveal-delay-1">
+        We're not selling products yet — we're building the foundations to.
+      </p>
 
       <div class="steps">
-        <!-- dirty-shell -->
-        <div class="step-card card-dirty reveal reveal-delay-1">
-          <div class="step-binary">dirty-shell</div>
-          <svg class="step-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5">
-            <rect x="6" y="8" width="32" height="28" rx="3"/>
-            <line x1="6" y1="16" x2="38" y2="16"/>
-            <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
-            <circle cx="18" cy="12" r="1.5" fill="currentColor"/>
-            <circle cx="24" cy="12" r="1.5" fill="currentColor"/>
-            <line x1="12" y1="23" x2="18" y2="23" opacity="0.6"/>
-            <line x1="12" y1="28" x2="26" y2="28" opacity="0.4"/>
-          </svg>
-          <h3 class="step-title">The real environment</h3>
-          <p class="step-desc">Your terminal, your credentials, your data &mdash; all real. This is the contaminated side. Real passwords, real keys, real private data live here.</p>
+        <div class="step-card accent-1 reveal reveal-delay-1">
+          <div class="step-tag">01 / Team</div>
+          <h3 class="step-title">Assembling expertise</h3>
+          <p class="step-desc">We're bringing together leading researchers and engineers in thin-film lithium niobate, programmable photonics, and analog computing.</p>
         </div>
 
-        <!-- Arrow -->
-        <div class="step-arrow reveal reveal-delay-2">
-          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-            <line x1="6" y1="16" x2="24" y2="16"/>
-            <polyline points="18,10 24,16 18,22"/>
-          </svg>
+        <div class="step-card accent-2 reveal reveal-delay-2">
+          <div class="step-tag">02 / Science</div>
+          <h3 class="step-title">Reproducing the science</h3>
+          <p class="step-desc">We are independently rebuilding the published academic results that this technology rests on, validating every layer of the stack in our own hands.</p>
         </div>
 
-        <!-- scrub-pipe -->
-        <div class="step-card card-scrub reveal reveal-delay-2">
-          <div class="step-binary">scrub-pipe</div>
-          <svg class="step-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5">
-            <path d="M4 22 L14 22"/>
-            <path d="M30 22 L40 22"/>
-            <rect x="14" y="12" width="16" height="20" rx="3"/>
-            <path d="M20 18 L24 22 L20 26" stroke-width="2"/>
-            <line x1="17" y1="22" x2="23" y2="22" opacity="0.3"/>
-          </svg>
-          <h3 class="step-title">The transform layer</h3>
-          <p class="step-desc">Data flows through and gets scrubbed. Real values go in, format-authentic fakes come out. It watches, logs, and transforms everything between the two shells.</p>
-        </div>
-
-        <!-- Arrow -->
-        <div class="step-arrow reveal reveal-delay-3">
-          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-            <line x1="6" y1="16" x2="24" y2="16"/>
-            <polyline points="18,10 24,16 18,22"/>
-          </svg>
-        </div>
-
-        <!-- clean-shell -->
-        <div class="step-card card-clean reveal reveal-delay-3">
-          <div class="step-binary">clean-shell</div>
-          <svg class="step-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5">
-            <rect x="6" y="8" width="32" height="28" rx="3"/>
-            <line x1="6" y1="16" x2="38" y2="16"/>
-            <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
-            <circle cx="18" cy="12" r="1.5" fill="currentColor"/>
-            <circle cx="24" cy="12" r="1.5" fill="currentColor"/>
-            <polyline points="16,25 20,30 28,21" stroke-width="2"/>
-          </svg>
-          <h3 class="step-title">The AI's clean room</h3>
-          <p class="step-desc">Everything looks real. Nothing is. Every piece of sensitive data has been replaced with a format-authentic fake. The AI works here and never knows the difference.</p>
+        <div class="step-card accent-3 reveal reveal-delay-3">
+          <div class="step-tag">03 / IP</div>
+          <h3 class="step-title">Building the IP</h3>
+          <p class="step-desc">Working from those reproductions, we are identifying patentable improvements over the academic baseline and developing a defensible IP portfolio around the core architecture.</p>
         </div>
       </div>
+
+      <p class="section-footer reveal reveal-delay-3">
+        This is the unglamorous work that determines whether a deep-tech company has a real future. We're doing it deliberately and on the record.
+      </p>
     </div>
   </section>
 
-  <!-- Open Source — GovShell -->
-  <section class="open-source">
+  <!-- What comes next -->
+  <section class="grid-section" id="next">
     <div class="container">
-      <h2 class="reveal">GovShell. <span>One command.</span></h2>
-      <p class="description reveal reveal-delay-1">
-        The governor for AI agents. Open-source, terminal-native, zero-config. Inspect every line. Contribute improvements. Deploy with confidence.
-      </p>
+      <span class="label eyebrow reveal">What comes next</span>
+      <h2 class="reveal reveal-delay-1">With seed funding, we move from science to engineering.</h2>
 
-      <div class="install-block reveal reveal-delay-2">
-        <div class="install-bar">quickstart</div>
-        <div class="install-body">
-          <div><span class="comment"># Launch the clean room</span></div>
-          <div><span class="cmd">$</span> govshell bash</div>
-          <div style="margin-top: 8px;"><span class="output">> Ready. All outbound AI traffic is now governed.</span></div>
+      <div class="steps">
+        <div class="step-card accent-blue reveal reveal-delay-1">
+          <div class="step-tag">Software</div>
+          <h3 class="step-title">Simulator and SDK</h3>
+          <p class="step-desc">A waveguide simulation environment and an SDK that lets users design, compile, and deploy optical circuits onto the chip.</p>
+        </div>
+
+        <div class="step-card accent-blue reveal reveal-delay-2">
+          <div class="step-tag">Hardware</div>
+          <h3 class="step-title">Embedded photonic chips</h3>
+          <p class="step-desc">Targeted at specific high-value applications — starting with domains where speed, latency, and power efficiency justify a new architecture.</p>
+        </div>
+
+        <div class="step-card accent-blue reveal reveal-delay-3">
+          <div class="step-tag">Foundry</div>
+          <h3 class="step-title">Partnerships at scale</h3>
+          <p class="step-desc">Moving from in-house prototyping to scalable thin-film lithium niobate fabrication.</p>
         </div>
       </div>
 
-      <a href="https://github.com/aspheric-ai" class="cta-button reveal reveal-delay-3" target="_blank" rel="noopener">
-        <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        View on GitHub
-      </a>
+      <p class="section-footer reveal reveal-delay-3">
+        The destination is a general-purpose programmable photonic computer. The path there runs through real customers solving real problems with focused, embedded versions of the technology.
+      </p>
+    </div>
+  </section>
+
+  <!-- Why now -->
+  <section class="grid-section" id="why-now">
+    <div class="container">
+      <span class="label eyebrow reveal">Why now</span>
+      <h2 class="reveal reveal-delay-1">Three shifts have made programmable photonics commercially viable for the first time.</h2>
+
+      <div class="steps">
+        <div class="step-card accent-1 reveal reveal-delay-1">
+          <div class="step-tag">Manufacturing</div>
+          <h3 class="step-title">The fab has caught up</h3>
+          <p class="step-desc">Thin-film lithium niobate, once a laboratory curiosity, is moving to high-volume foundry production.</p>
+        </div>
+
+        <div class="step-card accent-2 reveal reveal-delay-2">
+          <div class="step-tag">Workloads</div>
+          <h3 class="step-title">The math has caught up</h3>
+          <p class="step-desc">The AI industry's move toward low-precision inference matches the natural operating range of analog optical computing.</p>
+        </div>
+
+        <div class="step-card accent-3 reveal reveal-delay-3">
+          <div class="step-tag">Capital</div>
+          <h3 class="step-title">The market has caught up</h3>
+          <p class="step-desc">Federal research programs and strategic acquirers are actively funding photonic compute as the successor architecture to GPU-based inference.</p>
+        </div>
+      </div>
+
+      <p class="section-footer reveal reveal-delay-3">
+        We think the next decade of computing belongs to light. We're building the company that gets there first.
+      </p>
+    </div>
+  </section>
+
+  <!-- Company -->
+  <section class="text-section" id="company">
+    <div class="container">
+      <span class="label eyebrow reveal">Company</span>
+      <h2 class="reveal reveal-delay-1">Founded to commercialize a new generation of programmable photonic systems.</h2>
+      <p class="body reveal reveal-delay-2">
+        Our technical foundation builds on peer-reviewed research published in <strong>Nature Physics</strong>, and our work is grounded in close collaboration with experts across the photonics community.
+      </p>
+      <p class="punchline reveal reveal-delay-3">
+        We're a small team. We're hiring.
+      </p>
+    </div>
+  </section>
+
+  <!-- Get in touch -->
+  <section class="contact" id="contact">
+    <div class="container">
+      <span class="label eyebrow reveal">Get in touch</span>
+      <h2 class="reveal reveal-delay-1">We're talking with researchers, engineers, prospective collaborators, and a select group of early investors.</h2>
+
+      <div class="contact-list">
+        <div class="contact-row reveal reveal-delay-1">
+          <span class="contact-role">Investors</span>
+          <a class="contact-email" href="mailto:investors@aspheric.com">investors@aspheric.com</a>
+        </div>
+        <div class="contact-row reveal reveal-delay-2">
+          <span class="contact-role">Engineering &amp; research</span>
+          <a class="contact-email" href="mailto:careers@aspheric.com">careers@aspheric.com</a>
+        </div>
+        <div class="contact-row reveal reveal-delay-3">
+          <span class="contact-role">General inquiries</span>
+          <a class="contact-email" href="mailto:hello@aspheric.com">hello@aspheric.com</a>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -1034,77 +1008,16 @@
   <footer>
     <div class="container">
       <div class="footer-left">
-        Aspheric.ai &copy; 2025
+        Aspheric &copy; 2026
       </div>
       <div class="footer-right">
-        <a href="https://github.com/aspheric-ai" target="_blank" rel="noopener" aria-label="GitHub">
-          <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        </a>
+        <a href="mailto:hello@aspheric.com">hello@aspheric.com</a>
       </div>
     </div>
   </footer>
 
   <!-- Scripts -->
   <script>
-    // Terminal typing effect — shows the GovShell data flow
-    (function() {
-      var lines = [
-        { text: '$ govshell bash', cls: 'cmd', charDelay: 45 },
-        { text: '[govshell] Clean room active. Governing data flow.', cls: 'govshell', charDelay: 22 },
-        { text: '[dirty-shell] \u2192 db_pass=hunter2, api_key=sk-live-abc123', cls: 'dirty', charDelay: 22 },
-        { text: '[scrub-pipe] Scrubbing... 2 swaps applied', cls: 'scrub', charDelay: 22 },
-        { text: '[clean-shell] \u2192 db_pass=fake_8xk2, api_key=sk-live-XXXXXXX', cls: 'clean', charDelay: 22 },
-        { text: 'The AI never sees the real values.', cls: 'dim', charDelay: 30 },
-      ];
-
-      var terminal = document.getElementById('terminal-body');
-      var lineIdx = 0;
-      var charIdx = 0;
-      var currentEl = null;
-
-      function type() {
-        if (lineIdx >= lines.length) {
-          var cursor = document.createElement('span');
-          cursor.className = 'terminal-cursor';
-          cursor.textContent = '\u2588';
-          terminal.appendChild(cursor);
-
-          // Restart after a pause
-          setTimeout(function() {
-            terminal.innerHTML = '';
-            lineIdx = 0;
-            charIdx = 0;
-            currentEl = null;
-            setTimeout(type, 600);
-          }, 5000);
-          return;
-        }
-
-        var line = lines[lineIdx];
-
-        if (charIdx === 0) {
-          currentEl = document.createElement('div');
-          currentEl.className = 'terminal-line ' + line.cls;
-          terminal.appendChild(currentEl);
-        }
-
-        charIdx++;
-        currentEl.textContent = line.text.substring(0, charIdx);
-
-        if (charIdx >= line.text.length) {
-          lineIdx++;
-          charIdx = 0;
-          setTimeout(type, 400);
-        } else {
-          setTimeout(type, line.charDelay);
-        }
-      }
-
-      // Start after page load
-      setTimeout(type, 1400);
-    })();
-
-    // Scroll reveal
     (function() {
       var observer = new IntersectionObserver(function(entries) {
         entries.forEach(function(entry) {
