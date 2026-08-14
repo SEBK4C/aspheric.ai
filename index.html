@@ -646,6 +646,18 @@
       line-height: 1.8;
     }
 
+    .section-footer a {
+      color: var(--blue-light);
+      text-decoration: none;
+      border-bottom: 1px solid var(--border-hover);
+      transition: color 0.3s, border-color 0.3s;
+    }
+
+    .section-footer a:hover {
+      color: var(--text-primary);
+      border-color: var(--blue-light);
+    }
+
     .steps {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1042,8 +1054,8 @@
       <div class="steps">
         <div class="step-card accent-blue reveal reveal-delay-1">
           <div class="step-tag">Software</div>
-          <h3 class="step-title">Simulator and SDK</h3>
-          <p class="step-desc">A waveguide simulation environment and an SDK that lets users design, compile, and deploy optical circuits onto the chip.</p>
+          <h3 class="step-title">Software Factory</h3>
+          <p class="step-desc">Simulator, SDK, and an end-to-end SaaS development platform: design, compile, and deploy accelerated workloads — first in simulation, then on our hardware.</p>
         </div>
 
         <div class="step-card accent-blue reveal reveal-delay-2">
@@ -1066,6 +1078,10 @@
 
       <p class="section-footer reveal reveal-delay-3">
         The destination is a general-purpose programmable photonic computer. The path there runs through real customers solving real problems with focused, embedded versions of the technology.
+      </p>
+
+      <p class="section-footer reveal reveal-delay-3">
+        The platform is coming online now — check back here soon to see it. In the meantime, take a look at the <a href="https://huggingface.co/SEBK4C" rel="noopener">models and datasets we're currently working with on Hugging Face</a>.
       </p>
     </div>
   </section>
