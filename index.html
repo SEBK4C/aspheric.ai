@@ -111,6 +111,158 @@
       100% { top: 100vh; }
     }
 
+    /* Laser beams — slow diagonal sweeps behind everything */
+    .lasers {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .lasers .beam {
+      position: absolute;
+      top: -25%;
+      height: 150%;
+      width: 2px;
+      opacity: 0;
+      filter: blur(0.5px);
+      transform: rotate(16deg);
+      animation: beam-sweep 16s linear infinite;
+    }
+
+    .lasers .beam::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      filter: blur(6px);
+      background: inherit;
+    }
+
+    .b1 { left: 8%;  background: linear-gradient(180deg, transparent, var(--blue-light) 40%, var(--blue) 60%, transparent); animation-duration: 18s; animation-delay: 0s; }
+    .b2 { left: 30%; background: linear-gradient(180deg, transparent, var(--green-light) 45%, var(--green) 65%, transparent); animation-duration: 23s; animation-delay: -7s; }
+    .b3 { left: 55%; background: linear-gradient(180deg, transparent, var(--amber) 40%, var(--amber) 60%, transparent); animation-duration: 27s; animation-delay: -13s; }
+    .b4 { left: 74%; background: linear-gradient(180deg, transparent, var(--blue-light) 35%, var(--blue) 70%, transparent); animation-duration: 21s; animation-delay: -3s; }
+    .b5 { left: 90%; background: linear-gradient(180deg, transparent, var(--red) 45%, var(--red) 55%, transparent); animation-duration: 31s; animation-delay: -17s; }
+
+    @keyframes beam-sweep {
+      0%   { transform: rotate(16deg) translateX(-14vw); opacity: 0; }
+      12%  { opacity: 0.22; }
+      50%  { opacity: 0.1; }
+      88%  { opacity: 0.22; }
+      100% { transform: rotate(16deg) translateX(14vw); opacity: 0; }
+    }
+
+    /* Hero prism — white light in, spectrum out */
+    .hero-prism {
+      width: min(640px, 92vw);
+      margin-top: 56px;
+    }
+
+    .hero-prism svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    .hero-prism .ray {
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-dasharray: 420;
+      stroke-dashoffset: 420;
+      animation: ray-draw 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+                 ray-flicker 5s ease-in-out 2s infinite;
+    }
+
+    .hero-prism .ray:nth-child(1) { animation-delay: 0.9s, 2.0s; }
+    .hero-prism .ray:nth-child(2) { animation-delay: 1.0s, 2.4s; }
+    .hero-prism .ray:nth-child(3) { animation-delay: 1.1s, 2.8s; }
+    .hero-prism .ray:nth-child(4) { animation-delay: 1.2s, 3.2s; }
+    .hero-prism .ray:nth-child(5) { animation-delay: 1.3s, 3.6s; }
+
+    .hero-prism .ray-in {
+      stroke: #e8eaf0;
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-dasharray: 300;
+      stroke-dashoffset: 300;
+      filter: drop-shadow(0 0 6px rgba(232, 234, 240, 0.6));
+      animation: ray-draw 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
+    }
+
+    .hero-prism .prism-body {
+      fill: rgba(46, 117, 182, 0.08);
+      stroke: var(--blue-light);
+      stroke-width: 1.5;
+      filter: drop-shadow(0 0 18px var(--blue-glow-strong));
+    }
+
+    @keyframes ray-draw {
+      to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes ray-flicker {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    /* Photo-backed sections */
+    .bg-photo {
+      overflow: hidden;
+    }
+
+    .bg-photo::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0.13;
+      mask-image: linear-gradient(180deg, transparent, black 25%, black 75%, transparent);
+      -webkit-mask-image: linear-gradient(180deg, transparent, black 25%, black 75%, transparent);
+      pointer-events: none;
+    }
+
+    #approach.bg-photo::before {
+      background-image: url('assets/laser-beams.jpg');
+    }
+
+    #company.bg-photo::before {
+      background-image: url('assets/prism-spectrum.jpg');
+      opacity: 0.17;
+    }
+
+    .photo-card {
+      margin: 56px auto 0;
+      max-width: 720px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--bg-card);
+    }
+
+    .photo-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .photo-card figcaption {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      padding: 14px 18px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .lasers .beam { animation: none; opacity: 0.1; }
+      .hero-prism .ray, .hero-prism .ray-in { animation: ray-draw 0.01s forwards; }
+      .scan-line { animation: none; }
+    }
+
     .noise {
       position: fixed;
       inset: 0;
@@ -758,6 +910,13 @@
   <!-- Atmospheric overlays -->
   <div class="noise"></div>
   <div class="scan-line"></div>
+  <div class="lasers" aria-hidden="true">
+    <span class="beam b1"></span>
+    <span class="beam b2"></span>
+    <span class="beam b3"></span>
+    <span class="beam b4"></span>
+    <span class="beam b5"></span>
+  </div>
 
   <!-- Navigation -->
   <nav>
@@ -791,6 +950,20 @@
         <a href="#contact" class="cta-button">Get in touch</a>
         <a href="#approach" class="cta-button secondary">Our approach</a>
       </div>
+
+      <div class="hero-prism" aria-hidden="true">
+        <svg viewBox="0 0 640 240" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g>
+            <line class="ray" x1="352" y1="128" x2="636" y2="52"  stroke="#C0392B"/>
+            <line class="ray" x1="352" y1="132" x2="636" y2="96"  stroke="#D4A017"/>
+            <line class="ray" x1="352" y1="136" x2="636" y2="140" stroke="#2E8B57"/>
+            <line class="ray" x1="352" y1="140" x2="636" y2="184" stroke="#2E75B6"/>
+            <line class="ray" x1="352" y1="144" x2="636" y2="228" stroke="#7B4BB6"/>
+          </g>
+          <line class="ray-in" x1="4" y1="150" x2="288" y2="134"/>
+          <path class="prism-body" d="M320 52 L252 196 L388 196 Z"/>
+        </svg>
+      </div>
     </div>
   </section>
 
@@ -809,7 +982,7 @@
   </section>
 
   <!-- Our approach -->
-  <section class="text-section" id="approach">
+  <section class="text-section bg-photo" id="approach">
     <div class="container">
       <span class="label eyebrow reveal">Our approach</span>
       <h2 class="reveal reveal-delay-1">We compute with <span class="accent">light</span>.</h2>
@@ -886,6 +1059,11 @@
         </div>
       </div>
 
+      <figure class="photo-card reveal reveal-delay-2">
+        <img src="assets/fiber-optic.jpg" alt="A fiber-coupled narrow-linewidth laser module with gold pins and an FC/APC connector" loading="lazy" width="1800" height="1011">
+        <figcaption>Fiber-coupled narrow-linewidth laser module — the class of component our chips are driven by.</figcaption>
+      </figure>
+
       <p class="section-footer reveal reveal-delay-3">
         The destination is a general-purpose programmable photonic computer. The path there runs through real customers solving real problems with focused, embedded versions of the technology.
       </p>
@@ -925,7 +1103,7 @@
   </section>
 
   <!-- Company -->
-  <section class="text-section" id="company">
+  <section class="text-section bg-photo" id="company">
     <div class="container">
       <span class="label eyebrow reveal">Company</span>
       <h2 class="reveal reveal-delay-1">Founded to commercialize a new generation of programmable photonic systems.</h2>
@@ -973,7 +1151,8 @@
       <div class="footer-legal">
         Aspheric, Inc &mdash; 2810 N Church St, STE 90588, Wilmington, DE 19802, United States<br>
         Customer service: <a href="mailto:info@aspheric.ai">info@aspheric.ai</a>. We aim to respond within two business days.<br>
-        Refunds &amp; disputes: Aspheric does not currently sell products or services online. If you believe you have been charged by Aspheric in error, contact <a href="mailto:info@aspheric.ai">info@aspheric.ai</a> and we will investigate and refund any erroneous charge in full. A complete refund and dispute policy will be published before any products or services go on sale.
+        Refunds &amp; disputes: Aspheric does not currently sell products or services online. If you believe you have been charged by Aspheric in error, contact <a href="mailto:info@aspheric.ai">info@aspheric.ai</a> and we will investigate and refund any erroneous charge in full. A complete refund and dispute policy will be published before any products or services go on sale.<br>
+        Photography via <a href="https://unsplash.com" rel="noopener">Unsplash</a>.
       </div>
     </div>
   </footer>
