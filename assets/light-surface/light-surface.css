@@ -353,6 +353,44 @@
   min-height: 590px;
 }
 
+.ls-stage-body[hidden],
+.ls-video-panel[hidden] {
+  display: none;
+}
+
+.ls-video-panel {
+  display: flex;
+  flex-direction: column;
+  background: #050811;
+}
+
+.ls-showcase-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 660px;
+  background: #050811;
+  display: block;
+}
+
+.ls-video-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: rgba(8, 13, 24, 0.96);
+  border-top: 1px solid rgba(148, 184, 224, 0.12);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  color: #94a3b8;
+}
+
+.ls-video-btn.is-active {
+  border-color: rgba(52, 211, 153, 0.65);
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.14);
+}
+
 .ls-viewport {
   position: relative;
   min-width: 0;

@@ -208,9 +208,30 @@
       max-width: 1000px;
       margin: 0 auto;
       height: 1px;
-      background: linear-gradient(90deg, transparent, var(--border-subtle), transparent);
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(56, 189, 248, 0.24) 24%,
+        rgba(52, 211, 153, 0.42) 50%,
+        rgba(56, 189, 248, 0.24) 76%,
+        transparent 100%
+      );
       position: relative;
       z-index: 1;
+    }
+
+    .section-divider::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 120px;
+      height: 3px;
+      transform: translate(-50%, -50%);
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85), rgba(52, 211, 153, 0.7), transparent);
+      filter: blur(1px);
+      pointer-events: none;
     }
 
     /* ========================================
@@ -450,12 +471,52 @@
     }
 
     /* ========================================
-       HERO
+       HERO (WITH AMBIENT 3D WAVEGUIDE BACKGROUND VIDEO)
        ======================================== */
     .hero {
-      padding-top: calc(122px + env(safe-area-inset-top));
-      padding-bottom: 52px;
+      position: relative;
+      overflow: hidden;
+      padding-top: calc(134px + env(safe-area-inset-top));
+      padding-bottom: 72px;
       text-align: center;
+    }
+
+    .hero-bg-media {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background: #050912 url('assets/light-surface/light-surface-hero-poster.jpg') center center / cover no-repeat;
+    }
+
+    .hero-bg-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 46%;
+      opacity: 0.56;
+      filter: saturate(1.12) contrast(1.06);
+      transform: translateZ(0);
+    }
+
+    .hero-bg-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 58% 54% at 50% 45%, rgba(7, 11, 20, 0.66) 0%, rgba(7, 11, 20, 0.78) 68%, rgba(7, 11, 20, 0.97) 100%),
+        linear-gradient(180deg, rgba(7, 11, 20, 0.72) 0%, rgba(7, 11, 20, 0.24) 38%, rgba(7, 11, 20, 0.42) 76%, var(--bg-deep) 100%);
+    }
+
+    .hero .container {
+      position: relative;
+      z-index: 2;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-bg-video {
+        display: none;
+      }
     }
 
     .hero-label {
@@ -497,12 +558,17 @@
       max-width: 670px;
       margin: 0 auto 14px;
       font-size: clamp(1rem, 1.55vw, 1.16rem);
-      color: var(--text-secondary);
+      color: #dbe7f5;
+      text-shadow: 0 2px 18px rgba(5, 9, 18, 0.92);
     }
 
     .hero-lede strong {
       color: var(--text-primary);
       font-weight: 500;
+    }
+
+    .hero-lede.dim {
+      color: #a9bbd4;
     }
 
     .hero-lede.dim {
@@ -1039,6 +1105,20 @@
 
   <!-- Hero -->
   <section class="hero">
+    <div class="hero-bg-media" aria-hidden="true">
+      <video
+        class="hero-bg-video"
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="metadata"
+        poster="assets/light-surface/light-surface-hero-poster.jpg"
+      >
+        <source src="assets/light-surface/light-surface-hero-bg.mp4" type="video/mp4">
+      </video>
+      <div class="hero-bg-scrim"></div>
+    </div>
     <div class="container">
       <div class="hero-label">
         <span class="hero-pill">
@@ -1178,10 +1258,30 @@
                   <button type="button" class="ls-step-btn" data-stage="5" role="tab" aria-selected="false">06</button>
                 </div>
                 <button type="button" class="ls-tour-btn" data-ls="auto-tour" aria-pressed="false">Auto-Tour</button>
+                <button type="button" class="ls-tour-btn ls-video-btn" data-ls="video-mode" aria-pressed="false" title="Switch to pre-rendered 1080p video for low-power devices">1080p Video</button>
               </div>
             </div>
 
-            <div class="ls-stage-body">
+            <div class="ls-video-panel" data-ls="video-panel" hidden>
+              <video
+                class="ls-showcase-video"
+                data-ls="showcase-video"
+                controls
+                loop
+                muted
+                playsinline
+                preload="none"
+                poster="assets/light-surface/light-surface-hero-poster.jpg"
+              >
+                <source src="assets/light-surface/light-surface-showcase.mp4" type="video/mp4">
+              </video>
+              <div class="ls-video-bar">
+                <span>Pre-rendered 1080p showcase &mdash; exact SS-BPM physics, zero WebGL GPU load</span>
+                <button type="button" class="ls-mini-btn" data-ls="video-back">Return to Live 3D</button>
+              </div>
+            </div>
+
+            <div class="ls-stage-body" data-ls="stage-body">
               <div class="ls-viewport">
                 <canvas data-ls="canvas" id="light-surface-canvas"></canvas>
                 <div class="ls-corner ls-corner-tl">&lambda;&#x2080; = 1550 nm &middot; LiNbO&#x2083;</div>

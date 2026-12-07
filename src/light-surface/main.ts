@@ -384,6 +384,12 @@ export async function mountLightSurface(
   const scenarioBar = root.querySelector('[data-ls="scenario-bar"]') as HTMLElement | null;
   const stageStepBar = root.querySelector('[data-ls="stage-steps"], [data-ls="chapter-steps"]') as HTMLElement | null;
   const autoTourBtn = root.querySelector('[data-ls="auto-tour"]') as HTMLButtonElement | null;
+  const videoModeBtn = root.querySelector('[data-ls="video-mode"]') as HTMLButtonElement | null;
+  const videoPanelEl = root.querySelector('[data-ls="video-panel"]') as HTMLElement | null;
+  const videoBackBtn = root.querySelector('[data-ls="video-back"]') as HTMLButtonElement | null;
+  const showcaseVideoEl = root.querySelector('[data-ls="showcase-video"]') as HTMLVideoElement | null;
+  const stageBodyEl = root.querySelector('[data-ls="stage-body"]') as HTMLElement | null;
+  let videoModeActive = false;
   const stageCards = Array.from(
     root.querySelectorAll<HTMLElement>('[data-ls-stage], [data-ls-chapter]'),
   );
@@ -872,8 +878,42 @@ export async function mountLightSurface(
   if (autoTourBtn) {
     autoTourBtn.addEventListener('click', () => {
       deterministicLocked = false;
+      if (videoModeActive) setVideoMode(false);
       setAutoTourInternal(!autoTour);
     });
+  }
+
+  function setVideoMode(enabled: boolean): void {
+    videoModeActive = enabled;
+    if (videoPanelEl) videoPanelEl.hidden = !enabled;
+    if (stageBodyEl) stageBodyEl.hidden = enabled;
+    if (videoModeBtn) {
+      videoModeBtn.classList.toggle('is-active', enabled);
+      videoModeBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+      videoModeBtn.textContent = enabled ? 'Live 3D' : '1080p Video';
+    }
+    if (enabled) {
+      setAutoTourInternal(false);
+      if (showcaseVideoEl) {
+        void showcaseVideoEl.play().catch(() => {});
+      }
+    } else {
+      if (showcaseVideoEl) {
+        showcaseVideoEl.pause();
+      }
+      engine.resize();
+      renderFrameNow();
+    }
+  }
+
+  if (videoModeBtn) {
+    videoModeBtn.addEventListener('click', () => {
+      deterministicLocked = false;
+      setVideoMode(!videoModeActive);
+    });
+  }
+  if (videoBackBtn) {
+    videoBackBtn.addEventListener('click', () => setVideoMode(false));
   }
 
   // Keyboard shortcuts 1–8 (toggle slit; Shift+1–8 solos slit) when section is visible
@@ -1193,7 +1233,7 @@ export async function mountLightSurface(
     if (destroyed) return;
     rafId = window.requestAnimationFrame(tick);
 
-    if (deterministicLocked || !inView) {
+    if (deterministicLocked || !inView || videoModeActive) {
       lastFrameMs = nowMs;
       return;
     }
