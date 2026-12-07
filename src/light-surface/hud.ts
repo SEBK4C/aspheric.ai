@@ -393,7 +393,7 @@ export class LightSurfaceHUD {
     matMod.className = 'ls-hud-module ls-hud-matrix';
     matMod.innerHTML = `
       <div class="ls-hud-head">
-        <span class="ls-hud-kicker">WEIGHTS W → Δn(x,z)</span>
+        <span class="ls-hud-kicker">AI MODEL WEIGHTS → Δn(x,z) MASK</span>
         <span class="ls-hud-stage" data-role="scan-stage">z=0.00mm</span>
       </div>
       <div class="ls-matrix-subrow">
@@ -1048,7 +1048,13 @@ export class LightSurfaceHUD {
     const matrixKey = `${meta.id}`;
     if (matrixKey !== this.lastMatrixScenarioKey) {
       this.lastMatrixScenarioKey = matrixKey;
-      this.matrixLayerTagEl.textContent = `${meta.categoryTag} · ${meta.layerTag}`;
+      const modelSubtitle =
+        meta.modality.kind === 'image'
+          ? 'Handwriting Recognition · 8×8 Mask'
+          : meta.modality.kind === 'audio'
+            ? 'Audio Filterbank · 8-pt DCT-II Mask'
+            : 'Next-Token Projection · 8×8 Mask';
+      this.matrixLayerTagEl.textContent = modelSubtitle;
 
       let maxW = 0.01;
       for (let r = 0; r < 8; r++) {

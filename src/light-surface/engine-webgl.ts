@@ -363,6 +363,68 @@ function paintWinnerCallout(
   handle.texture.needsUpdate = true;
 }
 
+function paintWeightMaskCallout(
+  handle: LabelSpriteHandle,
+  scenarioKind: 'image' | 'audio' | 'llm',
+  isCompiled: boolean,
+): void {
+  const key = `${scenarioKind}|${isCompiled ? 1 : 0}`;
+  if (handle.lastKey === key) return;
+  handle.lastKey = key;
+
+  const { ctx, canvas } = handle;
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pad = 8;
+  drawRoundedRectPath(ctx, pad, pad, W - pad * 2, H - pad * 2, 24);
+  ctx.fillStyle = isCompiled ? 'rgba(6, 28, 25, 0.94)' : 'rgba(12, 18, 32, 0.88)';
+  ctx.fill();
+  ctx.lineWidth = isCompiled ? 4.5 : 3;
+  ctx.strokeStyle = isCompiled ? 'rgba(52, 211, 153, 0.92)' : 'rgba(148, 163, 184, 0.44)';
+  ctx.stroke();
+
+  let kicker: string;
+  let title: string;
+  let sub: string;
+
+  if (!isCompiled) {
+    kicker = 'BLANK CRYSTAL (γ = 0) · NO WEIGHTS';
+    title = 'No AI Model Weights Projected';
+    sub = 'Toggle Compiled (γ=1) to project Δn(x, z) mask';
+  } else if (scenarioKind === 'image') {
+    kicker = 'AI MODEL WEIGHTS · Δn(x, z) MASK';
+    title = 'Handwriting Recognition Model';
+    sub = 'Pre-calculated weights compiled as optical mask';
+  } else if (scenarioKind === 'audio') {
+    kicker = 'AI MODEL WEIGHTS · Δn(x, z) MASK';
+    title = 'Audio Filterbank Model (DCT-II)';
+    sub = 'Pre-calculated weights compiled as optical mask';
+  } else {
+    kicker = 'AI MODEL WEIGHTS · Δn(x, z) MASK';
+    title = 'Next-Token Projection Model';
+    sub = 'Pre-calculated weights compiled as optical mask';
+  }
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  ctx.font = '700 26px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillStyle = isCompiled ? '#34d399' : '#94a3b8';
+  ctx.fillText(kicker, W * 0.5, H * 0.23);
+
+  ctx.font = '700 42px "Inter", -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillStyle = isCompiled ? '#f8fafc' : '#cbd5e1';
+  ctx.fillText(title, W * 0.5, H * 0.54);
+
+  ctx.font = '600 24px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillStyle = isCompiled ? '#a7f3d0' : '#94a3b8';
+  ctx.fillText(sub, W * 0.5, H * 0.81);
+
+  handle.texture.needsUpdate = true;
+}
+
 // ---------------------------------------------------------------------------
 // Shared Exact-Physics GLSL Sampling Library (Zero Faking)
 // ---------------------------------------------------------------------------
@@ -504,6 +566,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
     uScanZ: { value: number };
     uOpticalPhase: { value: number };
     uPockelsY: { value: number };
+    uMaskVis: { value: number };
     uCatchmentPsi: { value: THREE.Vector2 };
   };
 
@@ -514,6 +577,10 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
   private readonly pockelsBorder: THREE.LineLoop;
   private readonly pockelsBeams: THREE.LineSegments;
   private readonly pockelsForceArrows: THREE.LineSegments;
+  private readonly weightMaskCallout: LabelSpriteHandle;
+  private readonly weightMaskStemLine: THREE.Line;
+  private readonly weightMaskStemPosAttr: THREE.BufferAttribute;
+  private readonly weightMaskAnchorDot: THREE.Mesh;
   private readonly poyntingGroup: THREE.Group;
   private readonly poyntingLines: THREE.LineSegments;
   private readonly poyntingPosAttr: THREE.BufferAttribute;
@@ -613,6 +680,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
       uScanZ: { value: 0.5 },
       uOpticalPhase: { value: 0 },
       uPockelsY: { value: 0.04 },
+      uMaskVis: { value: 0 },
       uCatchmentPsi: { value: new THREE.Vector2(0, 0) },
     };
 
@@ -630,6 +698,10 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
     this.pockelsBorder = pockels.border;
     this.pockelsBeams = pockels.beams;
     this.pockelsForceArrows = pockels.forceArrows;
+    this.weightMaskCallout = pockels.callout;
+    this.weightMaskStemLine = pockels.stemLine;
+    this.weightMaskStemPosAttr = pockels.stemPosAttr;
+    this.weightMaskAnchorDot = pockels.anchorDot;
 
     const poynting = this.buildPoyntingFluxLayer();
     this.poyntingGroup = poynting.group;
@@ -1581,10 +1653,14 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
     border: THREE.LineLoop;
     beams: THREE.LineSegments;
     forceArrows: THREE.LineSegments;
+    callout: LabelSpriteHandle;
+    stemLine: THREE.Line;
+    stemPosAttr: THREE.BufferAttribute;
+    anchorDot: THREE.Mesh;
   } {
     const group = new THREE.Group();
 
-    // 1. Upper ±Δn(x,z) Pockels plane
+    // 1. Upper ±Δn(x,z) Pockels AI Weight Mask plane
     const planeGeom = new THREE.PlaneGeometry(SLAB_W * 0.96, SLAB_L * 0.96, 1, 1);
     planeGeom.rotateX(-Math.PI * 0.5);
 
@@ -1599,6 +1675,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
         uIref: this.sharedUniforms.uIref,
         uIncoherentMix: this.sharedUniforms.uIncoherentMix,
         uW2: this.sharedUniforms.uW2,
+        uMaskVis: this.sharedUniforms.uMaskVis,
         uWeightGamma: this.sharedUniforms.uWeightGamma,
         uScanZ: this.sharedUniforms.uScanZ,
       },
@@ -1615,12 +1692,13 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
       fragmentShader: /* glsl */ `
         ${FIELD_OBSERVABLES_GLSL}
         uniform float uW2;
+        uniform float uMaskVis;
         uniform float uWeightGamma;
         uniform float uScanZ;
         varying vec2 vFieldUv;
 
         void main() {
-          if (uW2 < 0.01) discard;
+          if (uMaskVis < 0.01) discard;
           FieldSample f = sampleField(vFieldUv);
           float dn = f.dnScaled; // Already scaled by γ!
 
@@ -1638,9 +1716,9 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
           float scanBand = exp(-pow((vFieldUv.y - uScanZ) * 65.0, 2.0));
           col += vec3(0.82, 0.98, 1.0) * scanBand * 0.62;
 
-          // Opacity scales visibly with γ so blank slab (γ = 0) appears clear/unprogrammed
+          // Opacity scales cleanly: prominent on Stage 2 cutaway, translucent projection veil on all compiled stages
           float gammaVis = 0.14 + 0.86 * uWeightGamma;
-          float alpha = (0.20 + 0.52 * mag + gridLine * 0.14 + scanBand * 0.26) * uW2 * gammaVis;
+          float alpha = (0.18 + 0.52 * mag + gridLine * 0.14 + scanBand * 0.24) * uMaskVis * gammaVis;
           gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.88));
         }
       `,
@@ -1718,6 +1796,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
         uIref: this.sharedUniforms.uIref,
         uIncoherentMix: this.sharedUniforms.uIncoherentMix,
         uW2: this.sharedUniforms.uW2,
+        uMaskVis: this.sharedUniforms.uMaskVis,
         uWeightGamma: this.sharedUniforms.uWeightGamma,
         uPockelsY: this.sharedUniforms.uPockelsY,
         uScanZ: this.sharedUniforms.uScanZ,
@@ -1743,6 +1822,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
       `,
       fragmentShader: /* glsl */ `
         uniform float uW2;
+        uniform float uMaskVis;
         uniform float uWeightGamma;
         uniform float uScanZ;
         uniform float uOpticalPhase;
@@ -1751,13 +1831,14 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
         varying float vFieldZ;
 
         void main() {
-          if (uW2 < 0.02 || uWeightGamma < 0.02) discard;
+          float beamVis = max(uW2, uMaskVis * 0.45);
+          if (beamVis < 0.02 || uWeightGamma < 0.02) discard;
           float pulse = 0.52 + 0.48 * sin(vEnd * 14.0 + uOpticalPhase * 2.4);
           float scanBoost = 1.0 + 1.25 * exp(-pow((vFieldZ - uScanZ) * 14.0, 2.0));
           vec3 col = vDeltaN >= 0.0 ? vec3(0.20, 0.85, 0.62) : vec3(0.98, 0.44, 0.52);
           float mag = 0.25 + 0.75 * abs(vDeltaN);
-          float alpha = uW2 * uWeightGamma * mag * pulse * 0.44 * scanBoost;
-          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.82));
+          float alpha = beamVis * uWeightGamma * mag * pulse * 0.40 * scanBoost;
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.80));
         }
       `,
     });
@@ -1876,6 +1957,39 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
     forceArrows.renderOrder = 8;
     group.add(forceArrows);
 
+    // 4. Floating 3D AI Model Weight Mask Callout + vertical emerald leader stem & anchor dot
+    const callout = createLabelSprite(900, 200, 4.2, 0.93, 48);
+    callout.sprite.visible = false;
+    paintWeightMaskCallout(callout, 'image', false);
+    this.scene.add(callout.sprite);
+
+    const stemPos = new Float32Array(6);
+    const stemGeom = new THREE.BufferGeometry();
+    const stemPosAttr = new THREE.BufferAttribute(stemPos, 3);
+    stemGeom.setAttribute('position', stemPosAttr);
+    const stemMat = new THREE.LineBasicMaterial({
+      color: 0x34d399,
+      transparent: true,
+      opacity: 0.78,
+      depthTest: false,
+    });
+    const stemLine = new THREE.Line(stemGeom, stemMat);
+    stemLine.renderOrder = 47;
+    stemLine.visible = false;
+    this.scene.add(stemLine);
+
+    const dotGeom = new THREE.SphereGeometry(0.068, 12, 12);
+    const dotMat = new THREE.MeshBasicMaterial({
+      color: 0x34d399,
+      transparent: true,
+      opacity: 0.92,
+      depthTest: false,
+    });
+    const anchorDot = new THREE.Mesh(dotGeom, dotMat);
+    anchorDot.renderOrder = 47;
+    anchorDot.visible = false;
+    this.scene.add(anchorDot);
+
     this.scene.add(group);
     this.disposables.push(
       planeGeom,
@@ -1886,9 +2000,25 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
       beamsMat,
       forceGeom,
       forceMat,
+      callout.texture,
+      callout.sprite.material as THREE.SpriteMaterial,
+      stemGeom,
+      stemMat,
+      dotGeom,
+      dotMat,
     );
 
-    return { group, plane, border, beams, forceArrows };
+    return {
+      group,
+      plane,
+      border,
+      beams,
+      forceArrows,
+      callout,
+      stemLine,
+      stemPosAttr,
+      anchorDot,
+    };
   }
 
   /**
@@ -2673,17 +2803,59 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
     // Stage 3 Ghost Incoherent Veil visibility
     this.ghostVeilLines.visible = w3 > 0.01 || w1 > 0.05 || incMix > 0.02;
 
-    // Stage 2 Exploded Pockels cutaway lift
-    const pockelsY = 0.04 + (POCKELS_MAX_Y - 0.04) * w2;
+    // Projected AI Model Weight Mask Δn(x, z):
+    // Full exploded cutaway on Stage 2 (w2), plus translucent projected mask veil
+    // on EVERY stage whenever compiled weights (γ > 0) are active so every demo
+    // visually shows where the AI model weights sculpt the optical wave.
+    const isCompiled = gamma >= 0.5;
+    const maskVis = Math.max(w2, gamma * 0.36);
+    const pockelsY = w2 > 0.01 ? 1.36 + (POCKELS_MAX_Y - 1.36) * w2 : 1.36;
     this.sharedUniforms.uPockelsY.value = pockelsY;
-    this.pockelsGroup.visible = w2 > 0.008;
+    this.sharedUniforms.uMaskVis.value = maskVis;
+    this.pockelsGroup.visible = maskVis > 0.01;
     this.pockelsPlaneMesh.position.y = pockelsY;
     this.pockelsBorder.position.y = pockelsY;
     const borderMat = this.pockelsBorder.material as THREE.LineBasicMaterial;
-    borderMat.opacity = w2 * (0.28 + 0.50 * gamma);
+    borderMat.opacity = clamp(w2 * (0.30 + 0.52 * gamma) + (1 - w2) * gamma * 0.38, 0, 0.85);
     borderMat.color.setHex(gamma > 0.25 ? 0x34d399 : 0x60a5fa);
-    this.pockelsBeams.visible = w2 > 0.015 && gamma > 0.02;
+    this.pockelsBeams.visible = maskVis > 0.02 && gamma > 0.02;
     this.pockelsForceArrows.visible = w2 > 0.015 && gamma > 0.02;
+
+    // Update Floating 3D AI Model Weight Mask Callout right above the mask plane
+    const metaForMask = this.currentMeta;
+    if (metaForMask) {
+      const scenarioKind = metaForMask.modality.kind;
+      paintWeightMaskCallout(this.weightMaskCallout, scenarioKind, isCompiled);
+      const anchorX = 0.85;
+      const anchorZ = -1.05;
+      const maskSurfaceY = isCompiled ? pockelsY + 0.02 : 0.16;
+      const stemTopY = isCompiled ? pockelsY + 0.36 : 1.08;
+      const pillY = stemTopY + 0.34;
+
+      this.weightMaskCallout.sprite.position.set(anchorX, pillY, anchorZ);
+      this.weightMaskCallout.sprite.visible = true;
+
+      if (isCompiled) {
+        const sArr = this.weightMaskStemPosAttr.array as Float32Array;
+        sArr[0] = anchorX;
+        sArr[1] = maskSurfaceY;
+        sArr[2] = anchorZ;
+        sArr[3] = anchorX;
+        sArr[4] = stemTopY;
+        sArr[5] = anchorZ;
+        this.weightMaskStemPosAttr.needsUpdate = true;
+        this.weightMaskStemLine.visible = true;
+        this.weightMaskAnchorDot.position.set(anchorX, maskSurfaceY, anchorZ);
+        this.weightMaskAnchorDot.visible = true;
+      } else {
+        this.weightMaskStemLine.visible = false;
+        this.weightMaskAnchorDot.visible = false;
+      }
+    } else {
+      this.weightMaskCallout.sprite.visible = false;
+      this.weightMaskStemLine.visible = false;
+      this.weightMaskAnchorDot.visible = false;
+    }
 
     // Stage 0 / 4 / 5 Poynting streamlines visibility
     this.poyntingGroup.visible = w0 > 0.01 || w4 > 0.01 || w5 > 0.01;
