@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <title>Aspheric AI — How Photonic Wave Computing Works (First Principles)</title>
+  <meta name="description" content="A six-stage interactive first-principles guide to photonic wave computing — from pond ripples and the double-slit experiment to phase shifting, slow-glass AI weights, and the Aspheric Light Surface.">
+  <link rel="canonical" href="https://aspheric.ai/learn/">
+  <meta property="og:title" content="Aspheric AI — How Light Learns to Think (First Principles)">
+  <meta property="og:description" content="Explore six live interactive physics labs explaining how Aspheric computes AI with waves of light — built for curious kids, builders, and non-physicists alike.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://aspheric.ai/learn/">
+  <meta property="og:image" content="https://aspheric.ai/assets/brand/og-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Aspheric AI — How Light Learns to Think (First Principles)">
+  <meta name="twitter:description" content="Six live interactive wave labs taking you from ripples on a pond to the Aspheric Light Surface chip.">
+  <meta name="twitter:image" content="https://aspheric.ai/assets/brand/og-card.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/brand/aspheric-mark-dark.svg">
+  <link rel="apple-touch-icon" href="../assets/brand/linkedin-avatar-dark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/learn/learn.css">
+</head>
+<body>
+
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <nav id="site-nav">
+    <div class="container">
+      <a href="../" class="nav-logo" aria-label="Aspheric AI Home">
+        <img src="../assets/brand/aspheric-mark-dark.svg" width="32" height="32" alt="">
+        <span>Aspheric AI</span>
+        <span class="nav-badge">First Principles</span>
+      </a>
+
+      <div class="nav-actions">
+        <a href="./" class="nav-item is-current" aria-current="page">How It Works (First Principles)</a>
+        <a href="#lab" class="nav-item">6 Interactive Labs</a>
+        <a href="#summary" class="nav-item">5 Superpowers</a>
+        <a href="../autonomous/" class="nav-item">Autonomous</a>
+        <a href="../#light-surface" class="nav-link">Pro 3D Light Surface &rarr;</a>
+      </div>
+
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+          <line x1="4" y1="17" x2="20" y2="17"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="mobile-menu" id="mobile-menu">
+      <a href="./" aria-current="page">How It Works (First Principles)</a>
+      <a href="#lab">6 Interactive Wave Labs</a>
+      <a href="#summary">Your 5 Photonic Superpowers</a>
+      <a href="../autonomous/">Autonomous Company Layer</a>
+      <a href="../">&larr; Back to Aspheric Home</a>
+      <a href="../#light-surface" class="is-accent">
+        <span>Explore Pro 3D Light Surface</span>
+        <span>&rarr;</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <header class="hero">
+    <div class="container">
+      <div class="hero-top-row">
+        <span class="hero-pill">
+          <span class="dot" aria-hidden="true"></span>
+          <span>First-Principles Interactive Guide &middot; Zero Math Degree Needed</span>
+        </span>
+      </div>
+
+      <h1 class="hero-title">
+        How <span class="accent-cyan">Light</span> Learns to <span class="accent-emerald">Think</span>.
+      </h1>
+
+      <p class="hero-lede">
+        Normal computers push tiny electric sparks through hot metal wires. Aspheric computes with <strong>ripples of light</strong> inside a crystal &mdash; and you can understand every single trick in <strong>six hands-on mini-labs</strong>.
+      </p>
+
+      <p class="hero-sub">
+        Built so a curious 4th grader gets it immediately &mdash; and sharp enough to explain the exact wave physics powering the Aspheric Light Surface.
+      </p>
+
+      <div class="hero-legend" aria-label="Color guide for all six wave labs">
+        <span class="legend-chip"><span class="legend-swatch cyan" aria-hidden="true"></span>Cyan = + High Peak</span>
+        <span class="legend-chip"><span class="legend-swatch amber" aria-hidden="true"></span>Amber = &minus; Low Valley</span>
+        <span class="legend-chip"><span class="legend-swatch emerald" aria-hidden="true"></span>Emerald = Slow Glass (AI Memory)</span>
+      </div>
+
+      <div class="hero-ctas">
+        <a href="#lab" class="cta-button" id="hero-start-tour">&#9654; Start Guided Auto-Tour</a>
+        <a href="#lab" class="cta-button secondary">Jump to Lab 01 &darr;</a>
+        <a href="../#light-surface" class="cta-button secondary">Pro 3D Light Surface &rarr;</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="section-divider"></div>
+
+  <!-- 6-Stage Interactive Progressive Scrollytelling Lab -->
+  <section class="lab-section" id="lab" aria-label="Six interactive photonic wave computing labs">
+    <div class="lab-container" id="learn-lab">
+      <div class="lab-section-head">
+        <div>
+          <div class="lab-kicker">[INTERACTIVE WAVE BENCH &middot; 6 PROGRESSIVE LESSONS]</div>
+          <h2 class="lab-title">Play With Light, One Idea at a Time</h2>
+        </div>
+        <p class="lab-sub">
+          Scroll down the left story cards &mdash; or hit <strong>Auto-Tour</strong> to watch all six labs animate and scroll automatically. Tap, drag, and paint right inside the optical bench!
+        </p>
+      </div>
+
+      <div class="learn-scrolly-grid">
+        <!-- Left Column: 6 Progressive Narrative Cards -->
+        <div class="learn-narrative-col">
+
+          <!-- Stage 1 -->
+          <article class="learn-card is-active" data-stage="0" tabindex="0">
+            <div class="card-tag">[01 / LIGHT AS A WAVE]</div>
+            <h3 class="card-title">Light Travels Like Ripples on a Pond</h3>
+            <p class="card-lead">Light isn&rsquo;t just a straight laser pointer &mdash; up close, it&rsquo;s a tiny wave with high peaks and low valleys.</p>
+            <p class="card-body">Imagine dropping a pebble into a still dark pond. Smooth rings race outward: bright cyan peaks (<strong>+</strong>) rise up, followed by warm amber valleys (<strong>&minus;</strong>) dipping down. Every laser beam is made of trillions of these tiny waves marching forward in step!</p>
+            <div class="card-try">
+              <span class="card-try-label">Try This!</span>
+              <p>Tap anywhere in the dark pond to drop extra ripples, or switch to <strong>Laser Beam</strong> and hit <strong>Freeze</strong> to spot one full wavelength (&lambda;).</p>
+            </div>
+            <div class="card-idea">
+              <span>BIG IDEA #1</span>
+              <strong>Light is a marching wave of + Peaks (cyan) and &minus; Valleys (amber).</strong>
+            </div>
+          </article>
+
+          <!-- Stage 2 -->
+          <article class="learn-card" data-stage="1" tabindex="0">
+            <div class="card-tag">[02 / WHEN TWO WAVES MEET]</div>
+            <h3 class="card-title">When Two Waves Meet (The Double-Slit Lab)</h3>
+            <p class="card-lead">Two lights can actually make DARKNESS when a peak meets a valley!</p>
+            <p class="card-body">When a single light wave squeezes through two tiny doorways (Slit 1 and Slit 2), two new sets of ripples spread out and overlap. Where two cyan peaks meet (<strong>+</strong> and <strong>+</strong>), they team up into a <strong>Bright Stripe</strong>. Where a cyan peak meets an amber valley (<strong>+</strong> and <strong>&minus;</strong>), they cancel out into a <strong>Dark Stripe</strong>!</p>
+            <div class="card-try">
+              <span class="card-try-label">Try This!</span>
+              <p>Turn <strong>Slit 2 OFF</strong> to see one smooth glow. Then turn <strong>Slit 2 BACK ON</strong> and watch dark stripes magically appear where there used to be light!</p>
+            </div>
+            <div class="card-idea">
+              <span>BIG IDEA #2</span>
+              <strong>+ Peak + Peak = SUPER BRIGHT &nbsp;&middot;&nbsp; + Peak + &minus; Valley = DARK!</strong>
+            </div>
+          </article>
+
+          <!-- Stage 3 -->
+          <article class="learn-card" data-stage="2" tabindex="0">
+            <div class="card-tag">[03 / THE SECRET SWITCH]</div>
+            <h3 class="card-title">Shifting a Wave&rsquo;s Timing (Michelson Interferometer)</h3>
+            <p class="card-lead">By nudging a wave&rsquo;s timing (its <strong>phase</strong>), one single beam can carry BOTH positive (<strong>+</strong>) and negative (<strong>&minus;</strong>) numbers &mdash; that&rsquo;s how light learns to subtract!</p>
+            <p class="card-body">A 45&deg; half-mirror splits one laser into two arms. Slide the emerald glass into the Right arm to hold that wave back by just half a wavelength (<strong>&frac12; &lambda;</strong>). When the two beams meet again at the detector, every peak hits a valley &mdash; switching the output smoothly from <strong>100% BRIGHT (YES)</strong> to <strong>0% DARK (NO)</strong>!</p>
+            <div class="card-try">
+              <span class="card-try-label">Try This!</span>
+              <p>Drag the <strong>Phase-Delay Glass</strong> slider to <strong>0.50 &lambda; (&frac12; wave)</strong> and watch the bulb switch all the way off to 0% DARK!</p>
+            </div>
+            <div class="card-idea">
+              <span>BIG IDEA #3</span>
+              <strong>0 &lambda; shift = YES (+1 Bright) &nbsp;&middot;&nbsp; &frac12; &lambda; shift = NO (&minus;1 Cancels to Dark)</strong>
+            </div>
+          </article>
+
+          <!-- Stage 4 -->
+          <article class="learn-card" data-stage="3" tabindex="0">
+            <div class="card-tag">[04 / SLOWING LIGHT TO STEER IT]</div>
+            <h3 class="card-title">Slowing Light Down to Steer It (Glass Lenses &amp; Weight Masks)</h3>
+            <p class="card-lead">When we shine a pattern onto our special crystal, tiny patches slow light down just a hair &mdash; bending and steering waves exactly where we want them to go. That pattern IS the AI model&rsquo;s memory (its weights)!</p>
+            <p class="card-body">Picture a marching band walking straight forward. If the top row steps into thick mud and takes shorter steps while the bottom row marches fast, the whole line pivots toward the mud! Emerald slow-glass patches bend light waves the exact same way.</p>
+            <div class="card-try">
+              <span class="card-try-label">Try This!</span>
+              <p>Click <strong>Convex Lens</strong> to focus waves to the center, <strong>Steer Up</strong> to aim upward, or click and drag right inside the crystal to paint your own slow-glass patches!</p>
+            </div>
+            <div class="card-idea">
+              <span>BIG IDEA #4</span>
+              <strong>Slower glass bends waves toward it &mdash; a light pattern stores the AI weights!</strong>
+            </div>
+          </article>
+
+          <!-- Stage 5 -->
+          <article class="learn-card" data-stage="4" tabindex="0">
+            <div class="card-tag">[05 / TEAMWORK MAKES THE ANSWER GLOW]</div>
+            <h3 class="card-title">Teamwork Makes the Answer Glow (Adding Beams 1 &rarr; 4)</h3>
+            <p class="card-lead">With 1 beam, light spreads weakly everywhere; add beams 2, 3, and 4 and watch all four crests line up at the right answer while canceling out in the wrong buckets!</p>
+            <p class="card-body">Because wave heights add together <em>before</em> turning into brightness, 4 teamed-up waves don&rsquo;t just shine 4&times; brighter &mdash; they shine <strong>4&sup2; = 16&times; brighter</strong> at the winning answer (<strong>100%</strong>), while the three wrong answers cancel all the way down to <strong>0% DARK</strong>!</p>
+            <div class="card-try">
+              <span class="card-try-label">Try This!</span>
+              <p>Slide <strong>Active Beams</strong> from <strong>1 &rarr; 4</strong>, click <strong>Dog</strong> or <strong>Rocket</strong> to reprogram the crystal live, then toggle <strong>Plain Flashlights</strong> to compare!</p>
+            </div>
+            <div class="card-idea">
+              <span>BIG IDEA #5</span>
+              <strong>4 teamed-up waves = 4&sup2; = 16&times; brighter winner &amp; 0% on wrong answers!</strong>
+            </div>
+          </article>
+
+          <!-- Stage 6 -->
+          <article class="learn-card" data-stage="5" tabindex="0">
+            <div class="card-tag">[06 / THE REAL ASPHERIC CHIP]</div>
+            <h3 class="card-title">From Simple Waves to the Real Aspheric Light Surface</h3>
+            <p class="card-lead">Everything you just played with &mdash; ripples, slits, phase shifts, slow-glass weights, and beam teamwork &mdash; runs at the speed of light inside Aspheric&rsquo;s thin-film lithium niobate chip!</p>
+            <p class="card-body">Instead of shuttling electricity through hot wires, Aspheric projects an AI weight pattern onto a tiny slab of lithium niobate crystal and flashes 8 laser slits across it. In a single <strong>~18-picosecond</strong> flash of light, the waves compute the entire AI layer and light up the winning answer.</p>
+            <div class="card-try">
+              <span class="card-try-label">Try This!</span>
+              <p>Tap each of the 5 superpowers below the chip to see where it lives on real hardware, or switch workloads between <strong>Digit 4</strong>, <strong>440 Hz</strong>, and <strong>Next Word</strong>!</p>
+            </div>
+            <div class="card-idea">
+              <span>READY FOR THE PRO ENGINE?</span>
+              <strong>See all 8 slits &amp; exact 3D wave physics on the live Light Surface.</strong>
+            </div>
+            <a href="../#light-surface" class="cta-button emerald card-stage6-cta">Explore the Full 3D Pro Light Surface &rarr;</a>
+          </article>
+
+        </div>
+
+        <!-- Right Column: Sticky Interactive Optical Bench -->
+        <div class="learn-stage-col">
+          <div class="bench-card">
+            <div class="bench-header">
+              <div class="bench-status">
+                <span class="status-led" aria-hidden="true"></span>
+                <span class="stage-badge" data-el="stage-badge">LAB 01 &middot; 2D WAVE TANK &middot; RIPPLES OF LIGHT</span>
+              </div>
+
+              <div class="bench-controls">
+                <div class="step-tabs" role="tablist" aria-label="Six first-principles wave labs">
+                  <button type="button" class="step-btn is-active" data-step-btn="0" role="tab" aria-selected="true">01</button>
+                  <button type="button" class="step-btn" data-step-btn="1" role="tab" aria-selected="false">02</button>
+                  <button type="button" class="step-btn" data-step-btn="2" role="tab" aria-selected="false">03</button>
+                  <button type="button" class="step-btn" data-step-btn="3" role="tab" aria-selected="false">04</button>
+                  <button type="button" class="step-btn" data-step-btn="4" role="tab" aria-selected="false">05</button>
+                  <button type="button" class="step-btn" data-step-btn="5" role="tab" aria-selected="false">06</button>
+                </div>
+                <button type="button" class="tour-btn" data-el="auto-tour" aria-pressed="false">
+                  <span class="tour-dot" aria-hidden="true"></span>
+                  <span data-el="tour-label">Auto-Tour</span>
+                </button>
+                <button type="button" class="reset-btn" data-el="reset-lab" title="Reset this lab">Reset</button>
+              </div>
+            </div>
+
+            <div class="tour-progress-track" aria-hidden="true">
+              <div class="tour-progress-fill" data-el="tour-progress"></div>
+            </div>
+
+            <div class="bench-viewport">
+              <canvas id="learn-canvas" class="bench-canvas" aria-label="Interactive photonic wave physics simulation"></canvas>
+              <div class="vp-corner vp-tl" data-el="corner-tl">CYAN = + PEAK &middot; AMBER = &minus; VALLEY</div>
+              <div class="vp-corner vp-tr" data-el="corner-tr">RADIAL RIPPLES</div>
+              <div class="vp-corner vp-bl" data-el="corner-bl">TAP ANYWHERE IN THE POND TO DROP A SPLASH</div>
+              <div class="vp-corner vp-br" data-el="corner-br">BUOY: + PEAK</div>
+              <div class="vp-toast" data-el="toast" role="status" aria-live="polite"></div>
+            </div>
+
+            <!-- Stage-specific interactive controls dock -->
+            <div class="bench-dock" data-el="dock" aria-label="Interactive simulation controls"></div>
+
+            <!-- Live plain-English readouts -->
+            <div class="bench-telemetry" data-el="telemetry" aria-label="Live wave measurements"></div>
+          </div>
+
+          <!-- Mobile-only active lesson card (shown < 1024px) -->
+          <div class="mobile-narrative" data-el="mobile-narrative" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- 5 Photonic Superpowers Summary + Pro 3D Bridge -->
+  <section class="summary-section" id="summary">
+    <div class="container">
+      <div class="summary-header">
+        <span class="label">You just mastered the core physics</span>
+        <h2>Your 5 Photonic Computing Superpowers</h2>
+        <p>Every concept on this page is a real physical building block inside the Aspheric Light Surface &mdash; no metaphors left behind.</p>
+      </div>
+
+      <div class="recap-grid">
+        <div class="recap-card">
+          <span class="recap-num">01 / WAVES</span>
+          <h3>Peaks &amp; Valleys</h3>
+          <p>Light travels as smooth waves with high cyan peaks (<strong>+</strong>) and low amber valleys (<strong>&minus;</strong>).</p>
+        </div>
+        <div class="recap-card">
+          <span class="recap-num">02 / INTERFERENCE</span>
+          <h3>Light Can Subtract</h3>
+          <p>Peak + peak glows brighter; peak + valley cancels to darkness &mdash; adding and subtracting in mid-air.</p>
+        </div>
+        <div class="recap-card">
+          <span class="recap-num">03 / PHASE SWITCH</span>
+          <h3>Timing = Sign</h3>
+          <p>Delaying a wave by just &frac12; wavelength flips 100% BRIGHT (YES) straight to 0% DARK (NO).</p>
+        </div>
+        <div class="recap-card">
+          <span class="recap-num">04 / SLOW GLASS</span>
+          <h3>Steering = AI Weights</h3>
+          <p>Shining slow-glass patches onto a crystal bends waves like a marching band turning a corner.</p>
+        </div>
+        <div class="recap-card">
+          <span class="recap-num">05 / TEAMWORK</span>
+          <h3>Squared Brightness</h3>
+          <p>Teamed-up waves boost the right answer by k&sup2; while wrong answers cancel straight to zero.</p>
+        </div>
+      </div>
+
+      <div class="bridge-banner">
+        <div class="bridge-copy">
+          <span class="label">Next Step &middot; Real 3D Optical Physics</span>
+          <h2>Ready to explore the real 3D Aspheric Light Surface?</h2>
+          <p>
+            Now that you know how waves add, subtract, bend, and team up, step into our flagship <strong>3D WebGL Light Surface</strong> &mdash; running exact thin-film lithium niobate wave propagation on live handwritten digits, 440 Hz audio, and LLM tokens.
+          </p>
+        </div>
+        <div class="bridge-actions">
+          <a href="../#light-surface" class="cta-button emerald">Explore the Full 3D Pro Light Surface &rarr;</a>
+          <a href="../" class="cta-button secondary">&larr; Back to Aspheric Home</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer (Preserves exact corporate legal notice & mailing-address placeholder) -->
+  <footer>
+    <div class="container">
+      <div class="footer-left">
+        Aspheric AI &middot; Aspheric, Inc. &copy; 2026
+      </div>
+      <div class="footer-right">
+        <a href="../#light-surface">Pro 3D Light Surface</a>
+        <a href="../autonomous/">Autonomous Company</a>
+        <a href="../">&larr; Aspheric Home</a>
+        <a href="mailto:info@aspheric.ai">info@aspheric.ai</a>
+      </div>
+      <div class="footer-legal">
+        Aspheric, Inc. (Delaware C-Corporation) &mdash; [PENDING: insert active business mailing address before merging to main]<br>
+        Customer service: <a href="mailto:info@aspheric.ai">info@aspheric.ai</a>. Inquiries are triaged automatically and answered within two business days.<br>
+        Educational showcase: All six first-principles wave labs on this page run real-time wave-optics models locally in your browser.
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/learn/learn.js" defer></script>
+</body>
+</html>
