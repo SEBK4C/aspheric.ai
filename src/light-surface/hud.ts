@@ -11,6 +11,93 @@ import { CHAPTERS, activeStageFromProgress, clamp } from './chapters';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/**
+ * Authentic human handwritten pen strokes (viewBox 0 0 8 8) aligned to each
+ * digit's 8×8 optical phase-mask sample grid. Uses organic human slant,
+ * asymmetry, and multi-pass translucent ink opacity layers (outer bleed,
+ * semi-transparent ink wash, and subtle nib-pressure core) so the +1/-1
+ * phase-mask cells shine cleanly through real handwriting.
+ */
+interface HandwrittenDigitSpec {
+  readonly main: readonly string[];
+  /** Optional heavier pen-pressure downstroke segments for natural nib weight */
+  readonly pressure: readonly string[];
+}
+
+const HANDWRITTEN_DIGIT_STROKES: Readonly<Record<string, HandwrittenDigitSpec>> = {
+  '0': {
+    main: [
+      'M 5.65 1.18 C 4.78 0.28, 2.52 0.34, 1.78 1.56 C 1.05 2.74, 0.96 5.26, 1.72 6.58 C 2.34 7.62, 4.72 7.68, 5.76 6.46 C 6.72 5.34, 6.86 2.66, 6.18 1.38 C 5.82 0.72, 4.92 0.54, 4.26 0.88',
+    ],
+    pressure: [
+      'M 1.78 1.56 C 1.12 2.74, 1.04 5.18, 1.72 6.58',
+      'M 6.56 3.25 C 6.66 4.68, 6.32 5.82, 5.76 6.46',
+    ],
+  },
+  '1': {
+    main: [
+      'M 2.16 1.88 C 2.66 1.52, 3.34 1.04, 3.82 0.48 C 3.66 2.28, 3.44 4.96, 3.32 7.36',
+      'M 2.12 7.52 C 2.94 7.36, 3.92 7.26, 4.92 7.38',
+    ],
+    pressure: [
+      'M 3.76 0.92 C 3.60 2.78, 3.42 5.05, 3.34 7.12',
+    ],
+  },
+  '2': {
+    main: [
+      'M 1.54 1.92 C 1.86 0.68, 3.58 0.30, 5.16 0.62 C 6.38 0.88, 6.72 1.78, 6.24 2.84 C 5.56 4.24, 3.56 5.48, 1.48 7.36 C 2.92 7.16, 4.76 7.56, 6.82 7.18',
+    ],
+    pressure: [
+      'M 5.65 0.82 C 6.52 1.18, 6.62 2.02, 6.18 2.94 C 5.62 4.12, 3.98 5.25, 2.35 6.58',
+    ],
+  },
+  '3': {
+    main: [
+      'M 1.56 1.02 C 2.86 0.44, 5.38 0.34, 6.24 1.14 C 6.76 1.68, 6.34 2.88, 4.96 3.36 C 4.02 3.68, 3.06 3.56, 2.64 3.66 C 4.38 3.62, 6.46 4.04, 6.64 5.44 C 6.78 6.52, 5.76 7.36, 4.16 7.52 C 2.96 7.64, 1.92 7.38, 1.32 6.96',
+    ],
+    pressure: [
+      'M 6.18 1.14 C 6.66 1.74, 6.24 2.82, 5.12 3.30',
+      'M 6.08 4.44 C 6.72 5.18, 6.64 6.46, 5.48 7.18',
+    ],
+  },
+  '4': {
+    main: [
+      'M 2.06 0.56 C 1.82 1.78, 1.48 3.16, 1.24 4.42 C 2.88 4.48, 4.86 4.26, 6.76 4.32',
+      'M 5.78 0.54 C 5.58 2.62, 5.38 5.12, 5.26 7.58',
+    ],
+    pressure: [
+      'M 1.96 0.96 C 1.72 2.18, 1.44 3.32, 1.28 4.32',
+      'M 5.72 1.02 C 5.54 2.95, 5.38 5.18, 5.28 7.28',
+    ],
+  },
+  '5': {
+    main: [
+      'M 1.86 0.78 C 1.66 1.64, 1.46 2.58, 1.38 3.58 C 2.68 3.08, 5.14 3.16, 6.16 4.18 C 6.82 4.88, 6.68 6.24, 5.72 7.02 C 4.66 7.72, 2.48 7.58, 1.36 6.44',
+      'M 1.72 0.80 C 3.24 0.66, 4.98 0.44, 6.68 0.56',
+    ],
+    pressure: [
+      'M 5.82 3.92 C 6.76 4.68, 6.72 6.08, 5.72 7.02',
+    ],
+  },
+  '6': {
+    main: [
+      'M 5.84 0.72 C 4.46 0.30, 2.52 0.54, 1.78 1.68 C 1.12 2.74, 1.04 5.22, 1.68 6.48 C 2.34 7.62, 4.82 7.68, 5.96 6.72 C 6.76 5.98, 6.78 4.46, 5.76 3.78 C 4.68 3.12, 2.58 3.34, 1.44 4.12',
+    ],
+    pressure: [
+      'M 1.78 1.68 C 1.14 2.86, 1.08 5.16, 1.68 6.48',
+      'M 6.42 4.68 C 6.62 5.54, 6.32 6.38, 5.66 6.92',
+    ],
+  },
+  '7': {
+    main: [
+      'M 1.24 1.06 C 1.34 0.76, 1.54 0.72, 2.18 0.70 C 3.68 0.64, 5.18 0.46, 6.62 0.58 C 6.16 1.64, 5.32 2.94, 4.44 4.56 C 3.88 5.58, 3.52 6.56, 3.24 7.58',
+    ],
+    pressure: [
+      'M 6.42 0.94 C 5.82 2.08, 4.96 3.62, 3.92 5.64',
+    ],
+  },
+};
+
 export interface HUDMountElements {
   readonly railContainer: HTMLElement;
   readonly badgeEl?: HTMLElement | null;
@@ -180,8 +267,8 @@ export class LightSurfaceHUD {
     modalityMod.className = 'ls-hud-module ls-hud-modality';
     modalityMod.innerHTML = `
       <div class="ls-hud-head">
-        <span class="ls-hud-kicker" data-role="mod-kicker">INPUT · 8×8 DIGIT</span>
-        <span class="ls-hud-sub" data-role="mod-sub">PHASE MASK</span>
+        <span class="ls-hud-kicker" data-role="mod-kicker">INPUT · HANDWRITING</span>
+        <span class="ls-hud-sub" data-role="mod-sub">8×8 PHASE MASK</span>
       </div>
       <div class="ls-modality-note" data-role="mod-note"></div>
       <div class="ls-modality-body" data-role="mod-body"></div>
@@ -641,9 +728,10 @@ export class LightSurfaceHUD {
     this.modalityPresetButtons = [];
 
     if (mod.kind === 'image') {
-      this.modalityKickerEl.textContent = 'INPUT · 8×8 DIGIT';
-      this.modalitySubEl.textContent = 'BINARY PHASE MASK';
-      this.modalityNoteEl.textContent = mod.subtitle || '';
+      this.modalityKickerEl.textContent = 'INPUT · HANDWRITING';
+      this.modalitySubEl.textContent = '8×8 PHASE MASK';
+      this.modalityNoteEl.textContent =
+        'Handwritten ink sampled onto 8×8 binary phase mask K ∈ {−1, +1}⁸ˣ⁸ → 8 signed laser slits';
       this.renderImageModality(mod, presetIndex);
     } else if (mod.kind === 'audio') {
       this.modalityKickerEl.textContent = 'INPUT · AUDIO WAVE';
@@ -720,6 +808,57 @@ export class LightSurfaceHUD {
       this.modalitySlitElements.push(rowEl);
     }
 
+    // Translucent multi-layer handwritten ink overlay directly over the 8×8 pixel grid
+    const digitKey = String(mod.presetLabels[safeIdx] ?? safeIdx).trim();
+    const spec = HANDWRITTEN_DIGIT_STROKES[digitKey];
+    if (spec && spec.main.length > 0) {
+      const inkSvg = createSvgEl('svg', {
+        viewBox: '0 0 8 8',
+        class: 'ls-digit-ink-overlay',
+        'aria-hidden': 'true',
+      });
+
+      const filterId = `ls-ink-soft-${digitKey}`;
+      const defs = createSvgEl('defs', {});
+      const filter = createSvgEl('filter', {
+        id: filterId,
+        x: '-25%',
+        y: '-25%',
+        width: '150%',
+        height: '150%',
+      });
+      filter.appendChild(createSvgEl('feGaussianBlur', { stdDeviation: '0.26' }));
+      defs.appendChild(filter);
+      inkSvg.appendChild(defs);
+
+      // Layer 1: Soft translucent ink-bleed feather (analog paper/sensor anti-aliasing)
+      const haloGroup = createSvgEl('g', {
+        class: 'ls-ink-layer-halo',
+        filter: `url(#${filterId})`,
+      });
+      // Layer 2: Translucent handwritten ink wash (lets +1/-1 phase pixels shine through)
+      const washGroup = createSvgEl('g', { class: 'ls-ink-layer-wash' });
+      // Layer 3: Natural downstroke pen-pressure swell
+      const pressureGroup = createSvgEl('g', { class: 'ls-ink-layer-pressure' });
+      // Layer 4: Delicate pen-nib centerline
+      const nibGroup = createSvgEl('g', { class: 'ls-ink-layer-nib' });
+
+      for (const d of spec.main) {
+        haloGroup.appendChild(createSvgEl('path', { d, class: 'ls-ink-halo' }));
+        washGroup.appendChild(createSvgEl('path', { d, class: 'ls-ink-wash' }));
+        nibGroup.appendChild(createSvgEl('path', { d, class: 'ls-ink-nib' }));
+      }
+      for (const d of spec.pressure) {
+        pressureGroup.appendChild(createSvgEl('path', { d, class: 'ls-ink-pressure' }));
+      }
+
+      inkSvg.appendChild(haloGroup);
+      inkSvg.appendChild(washGroup);
+      inkSvg.appendChild(pressureGroup);
+      inkSvg.appendChild(nibGroup);
+      grid.appendChild(inkSvg);
+    }
+
     const legend = document.createElement('div');
     legend.className = 'ls-digit-legend';
     legend.innerHTML = `
@@ -728,6 +867,7 @@ export class LightSurfaceHUD {
         <span class="ls-digit-note">S<sub>r+1</sub> = Σ<sub>c</sub> px · K<sub>r,c</sub></span>
       </div>
       <div class="ls-digit-signs">
+        <span><i class="ls-sign-ink"></i>Handwritten ink</span>
         <span><i class="ls-sign-pos"></i>+1 (0 rad)</span>
         <span><i class="ls-sign-neg"></i>&minus;1 (&pi; rad)</span>
       </div>
