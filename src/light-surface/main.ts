@@ -897,11 +897,21 @@ export async function mountLightSurface(
   window.addEventListener('keydown', onKeyDown);
 
   // Pointer drag-to-orbit on 3D canvas
+  const viewportEl = canvas.parentElement as HTMLElement | null;
+  const hoverTooltipEl = root.querySelector('[data-ls="hover-tooltip"]') as HTMLElement | null;
   let dragging = false;
   let dragStartX = 0;
   let dragStartY = 0;
   let dragBaseYaw = 0;
   let dragBasePitch = 0;
+
+  const hideHoverTooltip = (): void => {
+    if (hoverTooltipEl) {
+      hoverTooltipEl.hidden = true;
+    }
+    engine.setHoveredTarget?.(null, -1);
+    canvas.style.cursor = dragging ? 'grabbing' : 'grab';
+  };
 
   const onPointerDown = (e: PointerEvent): void => {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -910,6 +920,7 @@ export async function mountLightSurface(
     dragStartY = e.clientY;
     dragBaseYaw = targetOrbitYaw;
     dragBasePitch = targetOrbitPitch;
+    hideHoverTooltip();
     canvas.classList.add('is-dragging');
     try {
       canvas.setPointerCapture(e.pointerId);
@@ -919,22 +930,57 @@ export async function mountLightSurface(
   };
 
   const onPointerMove = (e: PointerEvent): void => {
-    if (!dragging) return;
-    const dx = e.clientX - dragStartX;
-    const dy = e.clientY - dragStartY;
-    targetOrbitYaw = clamp(dragBaseYaw - dx * 0.0042, -0.58, 0.58);
-    targetOrbitPitch = clamp(dragBasePitch + dy * 0.0028, -0.26, 0.34);
-    if (reducedMotion) {
-      state.orbitYawOffset = targetOrbitYaw;
-      state.orbitPitchOffset = targetOrbitPitch;
-      renderFrameNow();
+    if (dragging) {
+      const dx = e.clientX - dragStartX;
+      const dy = e.clientY - dragStartY;
+      targetOrbitYaw = clamp(dragBaseYaw - dx * 0.0042, -0.58, 0.58);
+      targetOrbitPitch = clamp(dragBasePitch + dy * 0.0028, -0.26, 0.34);
+      if (reducedMotion) {
+        state.orbitYawOffset = targetOrbitYaw;
+        state.orbitPitchOffset = targetOrbitPitch;
+        renderFrameNow();
+      }
+      return;
     }
+
+    // Hover raycast for interactive 3D output sensor & input slit descriptions
+    if (e.pointerType !== 'mouse' || !hoverTooltipEl || !viewportEl) return;
+    const hit = engine.pickHoverTarget?.(e.clientX, e.clientY) ?? null;
+    if (!hit) {
+      hideHoverTooltip();
+      return;
+    }
+
+    engine.setHoveredTarget?.(hit.kind, hit.index);
+    canvas.style.cursor = 'pointer';
+    hoverTooltipEl.className = `ls-hover-tooltip is-${hit.tone}`;
+    hoverTooltipEl.innerHTML = `
+      <span class="ls-tt-badge">${hit.badge}</span>
+      <span class="ls-tt-title">${hit.title}</span>
+      <span class="ls-tt-metric">${hit.metric}</span>
+      <span class="ls-tt-desc">${hit.description}</span>
+    `;
+    hoverTooltipEl.hidden = false;
+
+    const vpRect = viewportEl.getBoundingClientRect();
+    const ttW = hoverTooltipEl.offsetWidth || 236;
+    const ttH = hoverTooltipEl.offsetHeight || 86;
+    let tx = e.clientX - vpRect.left + 14;
+    let ty = e.clientY - vpRect.top - ttH - 12;
+    if (tx + ttW > vpRect.width - 10) {
+      tx = Math.max(10, e.clientX - vpRect.left - ttW - 14);
+    }
+    if (ty < 42) {
+      ty = Math.min(vpRect.height - ttH - 10, e.clientY - vpRect.top + 16);
+    }
+    hoverTooltipEl.style.transform = `translate(${Math.round(tx)}px, ${Math.round(ty)}px)`;
   };
 
   const onPointerUp = (e: PointerEvent): void => {
     if (!dragging) return;
     dragging = false;
     canvas.classList.remove('is-dragging');
+    canvas.style.cursor = 'grab';
     try {
       canvas.releasePointerCapture(e.pointerId);
     } catch {
@@ -956,6 +1002,7 @@ export async function mountLightSurface(
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerUp);
+  canvas.addEventListener('pointerleave', hideHoverTooltip);
   canvas.addEventListener('dblclick', onDoubleClick);
 
   // Desktop sticky scrollytelling scroll sync across 6 stages [0, 5]
@@ -1409,6 +1456,7 @@ export async function mountLightSurface(
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
+      canvas.removeEventListener('pointerleave', hideHoverTooltip);
       canvas.removeEventListener('dblclick', onDoubleClick);
       resizeObserver.disconnect();
       visibilityObserver.disconnect();

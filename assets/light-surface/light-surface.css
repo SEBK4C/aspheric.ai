@@ -411,6 +411,124 @@
   border-color: rgba(148, 184, 224, 0.08);
 }
 
+.ls-corner-br {
+  bottom: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.56rem;
+  color: rgba(186, 214, 244, 0.84);
+  border-color: rgba(148, 184, 224, 0.14);
+}
+
+.ls-leg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ls-leg-sep {
+  opacity: 0.45;
+}
+
+.ls-dot-bright,
+.ls-dot-dim {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+
+.ls-dot-bright {
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
+}
+
+.ls-dot-dim {
+  background: #334155;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+}
+
+/* Interactive 3D Sensor / Slit Mouse-Over Tooltip */
+.ls-hover-tooltip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  pointer-events: none;
+  max-width: 248px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(6, 12, 24, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ls-hover-tooltip[hidden] {
+  display: none;
+}
+
+.ls-hover-tooltip.is-brightest {
+  border-color: rgba(56, 189, 248, 0.72);
+}
+
+.ls-hover-tooltip.is-darkest {
+  border-color: rgba(148, 163, 184, 0.34);
+}
+
+.ls-hover-tooltip.is-neg {
+  border-color: rgba(251, 146, 60, 0.55);
+}
+
+.ls-tt-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.55rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #38bdf8;
+}
+
+.ls-hover-tooltip.is-darkest .ls-tt-badge,
+.ls-hover-tooltip.is-off .ls-tt-badge {
+  color: #94a3b8;
+}
+
+.ls-hover-tooltip.is-neg .ls-tt-badge {
+  color: #fb923c;
+}
+
+.ls-tt-title {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.ls-tt-metric {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  color: #bae6fd;
+}
+
+.ls-tt-desc {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.63rem;
+  line-height: 1.35;
+  color: #94a3b8;
+}
+
+@media (max-width: 720px) {
+  .ls-corner-br {
+    display: none;
+  }
+}
+
 /* ============================================================================
    SYNCHRONIZED SIDE NEURAL / OPTICAL INSTRUMENTATION RAIL
    ============================================================================ */

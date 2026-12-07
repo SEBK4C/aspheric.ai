@@ -33,6 +33,16 @@ export interface CameraPose {
   readonly fov: number;
 }
 
+export interface LightSurfaceHoverInfo {
+  readonly kind: 'output' | 'input';
+  readonly index: number;
+  readonly title: string;
+  readonly badge: string;
+  readonly metric: string;
+  readonly description: string;
+  readonly tone: 'brightest' | 'darkest' | 'normal' | 'pos' | 'neg' | 'off';
+}
+
 export interface LightSurfaceRenderer {
   readonly kind: 'webgl' | 'canvas2d';
   updateComposed(
@@ -43,6 +53,8 @@ export interface LightSurfaceRenderer {
   ): void;
   resize(width?: number, height?: number, dpr?: number): void;
   render(state: RenderControlState, cameraOverride?: CameraPose): void;
+  pickHoverTarget?(clientX: number, clientY: number): LightSurfaceHoverInfo | null;
+  setHoveredTarget?(kind: 'output' | 'input' | null, index: number): void;
   destroy(): void;
   dispose(): void;
 }
@@ -150,11 +162,19 @@ export function sampleStageCameraPose(
 }
 
 // ---------------------------------------------------------------------------
-// Crisp 3D Canvas Sprite Label Helpers (Inputs LEFT -> Labeled Logits RIGHT)
+// Crisp 3D Canvas Plaque & Label Helpers (Back-Wall Mounted, Never Blocking Chip)
 // ---------------------------------------------------------------------------
 
 interface LabelSpriteHandle {
   readonly sprite: THREE.Sprite;
+  readonly canvas: HTMLCanvasElement;
+  readonly ctx: CanvasRenderingContext2D;
+  readonly texture: THREE.CanvasTexture;
+  lastKey: string;
+}
+
+interface LabelPlaneHandle {
+  readonly mesh: THREE.Mesh;
   readonly canvas: HTMLCanvasElement;
   readonly ctx: CanvasRenderingContext2D;
   readonly texture: THREE.CanvasTexture;
@@ -188,6 +208,7 @@ function createLabelSprite(
   worldW: number,
   worldH: number,
   renderOrder: number,
+  depthTest = true,
 ): LabelSpriteHandle {
   const canvas = document.createElement('canvas');
   canvas.width = canvasW;
@@ -201,13 +222,43 @@ function createLabelSprite(
   const mat = new THREE.SpriteMaterial({
     map: texture,
     transparent: true,
-    depthTest: false,
+    depthTest,
     depthWrite: false,
   });
   const sprite = new THREE.Sprite(mat);
   sprite.scale.set(worldW, worldH, 1);
   sprite.renderOrder = renderOrder;
   return { sprite, canvas, ctx, texture, lastKey: '' };
+}
+
+function createLabelPlane(
+  canvasW: number,
+  canvasH: number,
+  worldW: number,
+  worldH: number,
+  renderOrder: number,
+  side: THREE.Side = THREE.FrontSide,
+): LabelPlaneHandle {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvasW;
+  canvas.height = canvasH;
+  const ctx = canvas.getContext('2d')!;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const geom = new THREE.PlaneGeometry(worldW, worldH);
+  const mat = new THREE.MeshBasicMaterial({
+    map: texture,
+    transparent: true,
+    depthTest: true,
+    depthWrite: false,
+    side,
+  });
+  const mesh = new THREE.Mesh(geom, mat);
+  mesh.renderOrder = renderOrder;
+  return { mesh, canvas, ctx, texture, lastKey: '' };
 }
 
 function formatShortOutputLabel(raw: string): string {
@@ -220,12 +271,22 @@ function formatShortOutputLabel(raw: string): string {
   return trimmed;
 }
 
+/**
+ * Luminance-based output sensor tile (bright cyan-white = most light -> dim dark slate = least light).
+ * Avoids jarring red on output sensors so brightness maps intuitively to light hitting each sensor.
+ */
 function paintOutputChannelLabel(
-  handle: LabelSpriteHandle,
+  handle: {
+    canvas: HTMLCanvasElement;
+    ctx: CanvasRenderingContext2D;
+    texture: THREE.CanvasTexture;
+    lastKey: string;
+  },
   shortLabel: string,
-  mode: 'winner' | 'cancelled' | 'normal',
+  mode: 'brightest' | 'darkest' | 'normal',
+  hovered = false,
 ): void {
-  const key = `${shortLabel}|${mode}`;
+  const key = `${shortLabel}|${mode}|${hovered ? 1 : 0}`;
   if (handle.lastKey === key) return;
   handle.lastKey = key;
 
@@ -236,23 +297,23 @@ function paintOutputChannelLabel(
 
   const pad = 6;
   drawRoundedRectPath(ctx, pad, pad, W - pad * 2, H - pad * 2, 18);
-  if (mode === 'winner') {
-    ctx.fillStyle = 'rgba(7, 36, 62, 0.96)';
+  if (mode === 'brightest') {
+    ctx.fillStyle = 'rgba(7, 40, 68, 0.96)';
     ctx.fill();
-    ctx.lineWidth = 4.5;
-    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = hovered ? 6 : 4.5;
+    ctx.strokeStyle = hovered ? '#f0f9ff' : '#38bdf8';
     ctx.stroke();
-  } else if (mode === 'cancelled') {
-    ctx.fillStyle = 'rgba(42, 14, 26, 0.88)';
+  } else if (mode === 'darkest') {
+    ctx.fillStyle = 'rgba(7, 11, 20, 0.82)';
     ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(251, 113, 133, 0.72)';
+    ctx.lineWidth = hovered ? 4.5 : 2;
+    ctx.strokeStyle = hovered ? '#94a3b8' : 'rgba(71, 85, 105, 0.36)';
     ctx.stroke();
   } else {
-    ctx.fillStyle = 'rgba(9, 16, 30, 0.88)';
+    ctx.fillStyle = 'rgba(10, 18, 34, 0.88)';
     ctx.fill();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = 'rgba(148, 184, 224, 0.36)';
+    ctx.lineWidth = hovered ? 4.5 : 2.5;
+    ctx.strokeStyle = hovered ? '#7dd3fc' : 'rgba(148, 184, 224, 0.34)';
     ctx.stroke();
   }
 
@@ -261,7 +322,7 @@ function paintOutputChannelLabel(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle =
-    mode === 'winner' ? '#f0f9ff' : mode === 'cancelled' ? '#fda4af' : '#cbd5e1';
+    mode === 'brightest' ? '#f8fafc' : mode === 'darkest' ? '#64748b' : '#cbd5e1';
   ctx.fillText(shortLabel, W * 0.5, H * 0.52);
 
   handle.texture.needsUpdate = true;
@@ -313,7 +374,12 @@ function paintSlitTag(
 }
 
 function paintWinnerCallout(
-  handle: LabelSpriteHandle,
+  handle: {
+    canvas: HTMLCanvasElement;
+    ctx: CanvasRenderingContext2D;
+    texture: THREE.CanvasTexture;
+    lastKey: string;
+  },
   label: string,
   sharePct: number,
   mode: 'locked' | 'blank' | 'flat',
@@ -329,33 +395,34 @@ function paintWinnerCallout(
   ctx.clearRect(0, 0, W, H);
 
   const isLocked = mode === 'locked';
-  const pad = 7;
+  const pad = 8;
   drawRoundedRectPath(ctx, pad, pad, W - pad * 2, H - pad * 2, 22);
-  ctx.fillStyle = isLocked ? 'rgba(6, 26, 48, 0.95)' : 'rgba(12, 20, 36, 0.90)';
+  ctx.fillStyle = isLocked ? 'rgba(6, 26, 48, 0.94)' : 'rgba(10, 16, 30, 0.88)';
   ctx.fill();
   ctx.lineWidth = isLocked ? 4.5 : 3;
-  ctx.strokeStyle = isLocked ? '#38bdf8' : 'rgba(148, 184, 224, 0.45)';
+  ctx.strokeStyle = isLocked ? '#38bdf8' : 'rgba(148, 184, 224, 0.42)';
   ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
 
   // Top micro-kicker
   ctx.font = '700 22px "JetBrains Mono", ui-monospace, monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
   ctx.fillStyle = isLocked ? '#38bdf8' : '#94a3b8';
   ctx.fillText(
     isLocked
-      ? 'PREDICTION'
+      ? 'MOST LIGHT · PREDICTION'
       : mode === 'blank'
         ? 'BLANK SLAB (γ=0) · NO WEIGHTS'
-        : 'PEAK WAVE · FLAT',
+        : 'PEAK LIGHT · FLAT',
     W * 0.5,
-    H * 0.30,
+    H * 0.28,
   );
 
   // Main value line
   const valueText =
     mode === 'blank' ? `raw peak ${label} · ${pctStr}` : `${label}  ·  ${pctStr}`;
-  const mainSize = valueText.length <= 12 ? 42 : valueText.length <= 17 ? 35 : 29;
+  const mainSize = valueText.length <= 12 ? 44 : valueText.length <= 17 ? 36 : 30;
   ctx.font = `700 ${mainSize}px "JetBrains Mono", ui-monospace, monospace`;
   ctx.fillStyle = isLocked ? '#f8fafc' : '#cbd5e1';
   ctx.fillText(valueText, W * 0.5, H * 0.69);
@@ -364,7 +431,12 @@ function paintWinnerCallout(
 }
 
 function paintWeightMaskCallout(
-  handle: LabelSpriteHandle,
+  handle: {
+    canvas: HTMLCanvasElement;
+    ctx: CanvasRenderingContext2D;
+    texture: THREE.CanvasTexture;
+    lastKey: string;
+  },
   scenarioKind: 'image' | 'audio' | 'llm',
   isCompiled: boolean,
 ): void {
@@ -577,7 +649,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
   private readonly pockelsBorder: THREE.LineLoop;
   private readonly pockelsBeams: THREE.LineSegments;
   private readonly pockelsForceArrows: THREE.LineSegments;
-  private readonly weightMaskCallout: LabelSpriteHandle;
+  private readonly weightMaskCallout: LabelPlaneHandle;
   private readonly weightMaskStemLine: THREE.Line;
   private readonly weightMaskStemPosAttr: THREE.BufferAttribute;
   private readonly weightMaskAnchorDot: THREE.Mesh;
@@ -599,6 +671,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
   private readonly inputStreaks: THREE.Mesh[] = [];
   private readonly inputCollars: THREE.Mesh[] = [];
   private readonly inputTagLabels: LabelSpriteHandle[] = [];
+  private readonly inputHitMeshes: THREE.Mesh[] = [];
 
   // Output photodiode & ghost incoherent pillar handles
   private readonly detectorSlotGroups: THREE.Group[] = [];
@@ -607,10 +680,20 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
   private readonly detectorHalos: THREE.Mesh[] = [];
   private readonly detectorGhostBoxes: THREE.Mesh[] = [];
   private readonly detectorGhostEdges: THREE.LineSegments[] = [];
-  private readonly detectorLabels: LabelSpriteHandle[] = [];
-  private winnerCallout!: LabelSpriteHandle;
-  private winnerStemLine!: THREE.Line;
-  private winnerStemPosAttr!: THREE.BufferAttribute;
+  private readonly detectorLabels: LabelPlaneHandle[] = [];
+  private readonly detectorHitMeshes: THREE.Mesh[] = [];
+  private winnerCallout!: LabelPlaneHandle;
+
+  // Raycaster & live hover state for interactive sensor tooltips
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly pointerNdc = new THREE.Vector2();
+  private hoveredKind: 'output' | 'input' | null = null;
+  private hoveredIndex = -1;
+  private lastRenderState: RenderControlState | null = null;
+  private lastDispPowers = new Float64Array(NUM_CHANNELS);
+  private lastTotalDispP = 0;
+  private lastDispWinnerIdx = 0;
+  private lastDispDarkestIdx = 0;
 
   private destroyed = false;
 
@@ -1093,12 +1176,27 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
       this.inputStreaks.push(streak);
       this.disposables.push(streakMat);
 
-      const slitTag = createLabelSprite(128, 72, 0.42, 0.24, 38);
+      const slitTag = createLabelSprite(128, 72, 0.42, 0.24, 38, true);
       slitTag.sprite.position.set(0, -0.04, zBase - 0.62);
       paintSlitTag(slitTag, i, 'off');
       slot.add(slitTag.sprite);
       this.inputTagLabels.push(slitTag);
       this.disposables.push(slitTag.texture, slitTag.sprite.material as THREE.SpriteMaterial);
+
+      // Invisible generous raycast hit box for interactive mouse-over description
+      const inHitGeom = new THREE.BoxGeometry(0.64, 0.56, 1.1);
+      const inHitMat = new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        colorWrite: false,
+      });
+      const inHit = new THREE.Mesh(inHitGeom, inHitMat);
+      inHit.position.set(0, 0.0, zBase - 0.35);
+      inHit.userData = { hoverKind: 'input', hoverIndex: i };
+      slot.add(inHit);
+      this.inputHitMeshes.push(inHit);
+      this.disposables.push(inHitGeom, inHitMat);
 
       group.add(slot);
       this.inputSlotGroups.push(slot);
@@ -1222,42 +1320,52 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
       this.detectorGhostEdges.push(ghostEdges);
       this.disposables.push(ghostEdgeMat);
 
-      // Direct 3D output logit channel label pill anchored right beside each detector
-      const lbl = createLabelSprite(240, 96, 0.64, 0.26, 42);
-      lbl.sprite.position.set(0, -SLAB_H + 0.08, zOut + 0.50);
+      // Physical 3D tilted output logit channel plaque seated cleanly outside the right sensor rail
+      // Uses depthTest: true so it never floats over the chip or neighboring sensors when orbiting.
+      const lbl = createLabelPlane(240, 96, 0.62, 0.25, 22, THREE.DoubleSide);
+      lbl.mesh.position.set(0, -SLAB_H + 0.10, zOut + 0.46);
+      lbl.mesh.rotation.x = -Math.PI * 0.34;
       paintOutputChannelLabel(lbl, String(k), 'normal');
-      slot.add(lbl.sprite);
+      slot.add(lbl.mesh);
       this.detectorLabels.push(lbl);
-      this.disposables.push(lbl.texture, lbl.sprite.material as THREE.SpriteMaterial);
+      this.disposables.push(
+        lbl.mesh.geometry,
+        lbl.texture,
+        lbl.mesh.material as THREE.MeshBasicMaterial,
+      );
+
+      // Invisible generous raycast hit box covering pad + pillar + label tile for mouse-over tooltips
+      const outHitGeom = new THREE.BoxGeometry(0.66, 1.8, 1.15);
+      const outHitMat = new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        colorWrite: false,
+      });
+      const outHit = new THREE.Mesh(outHitGeom, outHitMat);
+      outHit.position.set(0, baseY + 0.65, zOut + 0.2);
+      outHit.userData = { hoverKind: 'output', hoverIndex: k };
+      slot.add(outHit);
+      this.detectorHitMeshes.push(outHit);
+      this.disposables.push(outHitGeom, outHitMat);
 
       group.add(slot);
       this.detectorSlotGroups.push(slot);
     }
 
-    // Floating Winner Prediction Callout + glowing vertical stem above the largest wave/pillar
-    this.winnerCallout = createLabelSprite(520, 132, 2.05, 0.52, 50);
-    this.winnerCallout.sprite.visible = false;
-    group.add(this.winnerCallout.sprite);
+    // Back-wall mounted Live Sensor Output Summary Plaque (right side of back wall, x = +SLAB_W/2 + 0.34)
+    // Uses FrontSide facing -X + depthTest: true so it NEVER blocks the chip or output pads from any angle!
+    const backWallX = SLAB_W * 0.5 + 0.34;
+    this.winnerCallout = createLabelPlane(560, 148, 2.55, 0.67, 24, THREE.FrontSide);
+    this.winnerCallout.mesh.position.set(backWallX, 0.78, 2.15);
+    this.winnerCallout.mesh.rotation.y = -Math.PI * 0.5;
+    this.winnerCallout.mesh.visible = false;
+    group.add(this.winnerCallout.mesh);
     this.disposables.push(
+      this.winnerCallout.mesh.geometry,
       this.winnerCallout.texture,
-      this.winnerCallout.sprite.material as THREE.SpriteMaterial,
+      this.winnerCallout.mesh.material as THREE.MeshBasicMaterial,
     );
-
-    const stemPos = new Float32Array(6);
-    const stemGeom = new THREE.BufferGeometry();
-    this.winnerStemPosAttr = new THREE.BufferAttribute(stemPos, 3);
-    stemGeom.setAttribute('position', this.winnerStemPosAttr);
-    const stemMat = new THREE.LineBasicMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0.85,
-      depthTest: false,
-    });
-    this.winnerStemLine = new THREE.Line(stemGeom, stemMat);
-    this.winnerStemLine.renderOrder = 49;
-    this.winnerStemLine.visible = false;
-    group.add(this.winnerStemLine);
-    this.disposables.push(stemGeom, stemMat);
 
     this.scene.add(group);
     this.disposables.push(
@@ -1653,7 +1761,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
     border: THREE.LineLoop;
     beams: THREE.LineSegments;
     forceArrows: THREE.LineSegments;
-    callout: LabelSpriteHandle;
+    callout: LabelPlaneHandle;
     stemLine: THREE.Line;
     stemPosAttr: THREE.BufferAttribute;
     anchorDot: THREE.Mesh;
@@ -1957,11 +2065,35 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
     forceArrows.renderOrder = 8;
     group.add(forceArrows);
 
-    // 4. Floating 3D AI Model Weight Mask Callout + vertical emerald leader stem & anchor dot
-    const callout = createLabelSprite(900, 200, 4.2, 0.93, 48);
-    callout.sprite.visible = false;
+    // 4. Back-wall mounted AI Model Weight Mask Plaque (x = +SLAB_W/2 + 0.34, facing -X, FrontSide, depthTest: true)
+    // Physically seated on the rear wall of the optical box so it NEVER blocks the chip or slits from any angle
+    // and automatically backface-culls if the user orbits around behind the box.
+    const backWallX = SLAB_W * 0.5 + 0.34;
+
+    // Subtle architectural back-wall outline behind the chip
+    const bwH = 2.75;
+    const bwGeom = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(backWallX + 0.02, -SLAB_H, -SLAB_L * 0.5),
+      new THREE.Vector3(backWallX + 0.02, -SLAB_H, SLAB_L * 0.5),
+      new THREE.Vector3(backWallX + 0.02, -SLAB_H + bwH, SLAB_L * 0.5),
+      new THREE.Vector3(backWallX + 0.02, -SLAB_H + bwH, -SLAB_L * 0.5),
+    ]);
+    const bwMat = new THREE.LineBasicMaterial({
+      color: 0x64748b,
+      transparent: true,
+      opacity: 0.18,
+      depthTest: true,
+    });
+    const bwFrame = new THREE.LineLoop(bwGeom, bwMat);
+    bwFrame.renderOrder = 1;
+    this.scene.add(bwFrame);
+
+    const callout = createLabelPlane(920, 204, 4.45, 0.99, 24, THREE.FrontSide);
+    callout.mesh.position.set(backWallX, 2.02, -0.55);
+    callout.mesh.rotation.y = -Math.PI * 0.5;
+    callout.mesh.visible = false;
     paintWeightMaskCallout(callout, 'image', false);
-    this.scene.add(callout.sprite);
+    this.scene.add(callout.mesh);
 
     const stemPos = new Float32Array(6);
     const stemGeom = new THREE.BufferGeometry();
@@ -1970,23 +2102,23 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
     const stemMat = new THREE.LineBasicMaterial({
       color: 0x34d399,
       transparent: true,
-      opacity: 0.78,
-      depthTest: false,
+      opacity: 0.72,
+      depthTest: true,
     });
     const stemLine = new THREE.Line(stemGeom, stemMat);
-    stemLine.renderOrder = 47;
+    stemLine.renderOrder = 23;
     stemLine.visible = false;
     this.scene.add(stemLine);
 
-    const dotGeom = new THREE.SphereGeometry(0.068, 12, 12);
+    const dotGeom = new THREE.SphereGeometry(0.058, 12, 12);
     const dotMat = new THREE.MeshBasicMaterial({
       color: 0x34d399,
       transparent: true,
-      opacity: 0.92,
-      depthTest: false,
+      opacity: 0.9,
+      depthTest: true,
     });
     const anchorDot = new THREE.Mesh(dotGeom, dotMat);
-    anchorDot.renderOrder = 47;
+    anchorDot.renderOrder = 23;
     anchorDot.visible = false;
     this.scene.add(anchorDot);
 
@@ -2000,8 +2132,11 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
       beamsMat,
       forceGeom,
       forceMat,
+      bwGeom,
+      bwMat,
+      callout.mesh.geometry,
       callout.texture,
-      callout.sprite.material as THREE.SpriteMaterial,
+      callout.mesh.material as THREE.MeshBasicMaterial,
       stemGeom,
       stemMat,
       dotGeom,
@@ -2782,6 +2917,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
 
   public render(state: RenderControlState, cameraOverride?: CameraPose): void {
     if (this.destroyed) return;
+    this.lastRenderState = state;
 
     const [w0, w1, w2, w3, w4, w5] = computeStageWeights(state.stageProgress);
     const scanZ = clamp(state.scanZ, 0, 1);
@@ -2821,38 +2957,34 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
     this.pockelsBeams.visible = maskVis > 0.02 && gamma > 0.02;
     this.pockelsForceArrows.visible = w2 > 0.015 && gamma > 0.02;
 
-    // Update Floating 3D AI Model Weight Mask Callout right above the mask plane
+    // Update Back-Wall Mounted AI Model Weight Mask Plaque (physically on x = +SLAB_W/2 + 0.34)
     const metaForMask = this.currentMeta;
+    const backWallX = SLAB_W * 0.5 + 0.34;
     if (metaForMask) {
       const scenarioKind = metaForMask.modality.kind;
       paintWeightMaskCallout(this.weightMaskCallout, scenarioKind, isCompiled);
-      const anchorX = 0.85;
-      const anchorZ = -1.05;
-      const maskSurfaceY = isCompiled ? pockelsY + 0.02 : 0.16;
-      const stemTopY = isCompiled ? pockelsY + 0.36 : 1.08;
-      const pillY = stemTopY + 0.34;
-
-      this.weightMaskCallout.sprite.position.set(anchorX, pillY, anchorZ);
-      this.weightMaskCallout.sprite.visible = true;
+      this.weightMaskCallout.mesh.visible = true;
 
       if (isCompiled) {
+        const zConn = -0.55;
+        const maskEdgeX = SLAB_W * 0.48;
         const sArr = this.weightMaskStemPosAttr.array as Float32Array;
-        sArr[0] = anchorX;
-        sArr[1] = maskSurfaceY;
-        sArr[2] = anchorZ;
-        sArr[3] = anchorX;
-        sArr[4] = stemTopY;
-        sArr[5] = anchorZ;
+        sArr[0] = maskEdgeX;
+        sArr[1] = pockelsY;
+        sArr[2] = zConn;
+        sArr[3] = backWallX - 0.02;
+        sArr[4] = 1.54;
+        sArr[5] = zConn;
         this.weightMaskStemPosAttr.needsUpdate = true;
         this.weightMaskStemLine.visible = true;
-        this.weightMaskAnchorDot.position.set(anchorX, maskSurfaceY, anchorZ);
+        this.weightMaskAnchorDot.position.set(maskEdgeX, pockelsY, zConn);
         this.weightMaskAnchorDot.visible = true;
       } else {
         this.weightMaskStemLine.visible = false;
         this.weightMaskAnchorDot.visible = false;
       }
     } else {
-      this.weightMaskCallout.sprite.visible = false;
+      this.weightMaskCallout.mesh.visible = false;
       this.weightMaskStemLine.visible = false;
       this.weightMaskAnchorDot.visible = false;
     }
@@ -2919,13 +3051,14 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
     const pRef = Math.max(meta?.refs.pRef ?? 1.0, 1e-9);
     const pillarScaleMax = 0.34 + w4 * 0.36 + w5 * 1.18;
     const baseY = -SLAB_H + 0.19;
-    const zOut = SLAB_L * 0.5 + 0.24;
 
-    // Compute live displayed powers & dominant output channel so labels always match the largest wave
+    // Compute live displayed powers, brightest (most light) & darkest (least light) sensor
     let totalDispP = 0;
     let dispWinnerIdx = 0;
     let dispWinnerP = -1;
-    const dispPowers = new Float64Array(NUM_CHANNELS);
+    let dispDarkestIdx = 0;
+    let dispDarkestP = Infinity;
+    const dispPowers = this.lastDispPowers;
     for (let k = 0; k < NUM_CHANNELS; k++) {
       const pCoh = composed ? composed.coherentPowers[k] : 0;
       const pInc = composed ? composed.incoherentPowers[k] : 0;
@@ -2936,56 +3069,61 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
         dispWinnerP = dp;
         dispWinnerIdx = k;
       }
+      if (dp < dispDarkestP) {
+        dispDarkestP = dp;
+        dispDarkestIdx = k;
+      }
     }
+    this.lastTotalDispP = totalDispP;
+    this.lastDispWinnerIdx = dispWinnerIdx;
+    this.lastDispDarkestIdx = dispDarkestIdx;
     const dispWinnerShare = totalDispP > 1e-9 ? dispWinnerP / totalDispP : 0;
-    let winnerPillarHeight = 0.035;
 
     for (let k = 0; k < NUM_CHANNELS; k++) {
-      const pCoh = composed ? composed.coherentPowers[k] : 0;
       const pInc = composed ? composed.incoherentPowers[k] : 0;
       const displayP = dispPowers[k];
 
       const normCoh = clamp(displayP / pRef, 0, 2.2);
       const normInc = clamp(pInc / pRef, 0, 2.2);
+      const relLum = dispWinnerP > 1e-9 ? clamp(displayP / dispWinnerP, 0, 1) : 0;
 
-      const isWinner = composed !== null && k === dispWinnerIdx && displayP > 1e-6;
-      const isCancelled =
+      const isBrightest = composed !== null && k === dispWinnerIdx && displayP > 1e-6;
+      const isDarkest =
         composed !== null &&
-        k === composed.cancelledIndex &&
-        pInc > 1e-6 &&
-        pCoh < 0.65 * pInc &&
-        incMix < 0.5;
+        totalDispP > 1e-6 &&
+        (k === dispDarkestIdx || relLum < 0.06);
+      const isHovered = this.hoveredKind === 'output' && this.hoveredIndex === k;
 
       const hSolid = Math.max(0.035, normCoh * pillarScaleMax);
       const hGhost = Math.max(0.035, normInc * pillarScaleMax);
-      if (isWinner) {
-        winnerPillarHeight = hSolid;
-      }
 
-      // Solid coherent pillar
+      // Pure Optical Luminance Scale (bright cyan-white = most light -> calm blue -> dim slate = least light)
+      // Zero distracting red on output sensors!
       this.detectorPillars[k].scale.set(1, hSolid, 1);
       this.detectorCaps[k].position.y = baseY + hSolid + 0.022;
       this.detectorHalos[k].scale.set(1, hSolid, 1);
 
       const pMat = this.detectorPillars[k].material as THREE.MeshBasicMaterial;
-      if (isWinner) {
+      if (isBrightest) {
         pMat.color.setHex(0x38bdf8);
-        pMat.opacity = 0.94;
-      } else if (isCancelled) {
-        pMat.color.setHex(0xbe3c62);
-        pMat.opacity = 0.56 + w5 * 0.25;
+        pMat.opacity = 0.96;
+      } else if (isDarkest) {
+        pMat.color.setHex(0x162033);
+        pMat.opacity = isHovered ? 0.55 : 0.30;
       } else {
-        pMat.color.setHex(0x2e75b6);
-        pMat.opacity = 0.42 + w5 * 0.34;
+        pMat.color.setHex(0x2b6cb0);
+        pMat.opacity = clamp(0.32 + relLum * 0.52 + (isHovered ? 0.16 : 0), 0.30, 0.90);
       }
 
       const cMat = this.detectorCaps[k].material as THREE.MeshBasicMaterial;
-      cMat.color.setHex(isWinner ? 0xe0f2fe : isCancelled ? 0xfda4af : 0x7dd3fc);
-      cMat.opacity = isWinner ? 0.98 : 0.48 + w5 * 0.34;
+      cMat.color.setHex(
+        isHovered ? 0xf8fafc : isBrightest ? 0xe0f2fe : isDarkest ? 0x334155 : 0x7dd3fc,
+      );
+      cMat.opacity = isHovered ? 1.0 : isBrightest ? 0.98 : isDarkest ? 0.38 : clamp(0.42 + relLum * 0.45, 0.40, 0.90);
 
       const hMat = this.detectorHalos[k].material as THREE.MeshBasicMaterial;
-      hMat.color.setHex(isCancelled ? 0xfb7185 : 0x38bdf8);
-      hMat.opacity = isWinner ? 0.24 + w5 * 0.24 : 0.04 + w5 * 0.05;
+      hMat.color.setHex(isHovered ? 0xe0f2fe : 0x38bdf8);
+      hMat.opacity = isHovered ? 0.32 : isBrightest ? 0.24 + w5 * 0.24 : 0.02 + relLum * 0.06;
 
       // Wireframe ghost incoherent pillar (P_inc / pRef)
       const showGhost = pInc > 1e-6;
@@ -2997,26 +3135,29 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
       const gbMat = this.detectorGhostBoxes[k].material as THREE.MeshBasicMaterial;
       const geMat = this.detectorGhostEdges[k].material as THREE.LineBasicMaterial;
       const ghostEmph = 0.32 + w3 * 0.35 + w4 * 0.28 + w5 * 0.68;
-      gbMat.opacity = 0.07 * ghostEmph;
-      geMat.opacity = clamp(0.46 * ghostEmph, 0.16, 0.72);
-      geMat.color.setHex(isCancelled ? 0xfda4af : 0xcbd5e1);
+      gbMat.opacity = 0.06 * ghostEmph;
+      geMat.opacity = clamp(0.42 * ghostEmph, 0.14, 0.65);
+      geMat.color.setHex(0xcbd5e1);
 
-      // Update crisp 3D output channel logit label pill
+      // Update crisp tilted 3D output channel tile (pure luminance scale, zero red)
       if (this.detectorLabels[k]) {
         const rawLabel = meta?.outputLabels[k] ?? String(k);
-        const isCompiledLock =
-          state.weightGamma >= 0.5 && incMix < 0.5 && dispWinnerShare >= 0.35;
+        const tileMode: 'brightest' | 'darkest' | 'normal' = isBrightest
+          ? 'brightest'
+          : isDarkest
+            ? 'darkest'
+            : 'normal';
         paintOutputChannelLabel(
           this.detectorLabels[k],
           formatShortOutputLabel(rawLabel),
-          isWinner && isCompiledLock ? 'winner' : isCancelled ? 'cancelled' : 'normal',
+          tileMode,
+          isHovered,
         );
       }
     }
 
-    // Update Floating Winner Prediction Callout directly above the tallest wave/pillar
+    // Update Back-Wall Mounted Output Summary Plaque (right side of back wall, never blocking any sensor!)
     if (composed && meta && totalDispP > 1e-6) {
-      const winX = this.channelWorldX(dispWinnerIdx);
       const winLabel = meta.outputLabels[dispWinnerIdx] ?? String(dispWinnerIdx);
       const calloutMode: 'locked' | 'blank' | 'flat' =
         state.weightGamma < 0.5
@@ -3024,30 +3165,10 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
           : incMix < 0.5 && dispWinnerShare >= 0.35
             ? 'locked'
             : 'flat';
-      const isLocked = calloutMode === 'locked';
-      const stemBottomY = baseY + winnerPillarHeight + 0.06;
-      const stemTopY = stemBottomY + 0.34;
-      const pillY = stemTopY + 0.26;
-
       paintWinnerCallout(this.winnerCallout, winLabel, dispWinnerShare * 100, calloutMode);
-      this.winnerCallout.sprite.position.set(winX, pillY, zOut);
-      this.winnerCallout.sprite.visible = true;
-
-      const sArr = this.winnerStemPosAttr.array as Float32Array;
-      sArr[0] = winX;
-      sArr[1] = stemBottomY;
-      sArr[2] = zOut;
-      sArr[3] = winX;
-      sArr[4] = stemTopY;
-      sArr[5] = zOut;
-      this.winnerStemPosAttr.needsUpdate = true;
-      (this.winnerStemLine.material as THREE.LineBasicMaterial).color.setHex(
-        isLocked ? 0x38bdf8 : 0x64748b,
-      );
-      this.winnerStemLine.visible = true;
+      this.winnerCallout.mesh.visible = true;
     } else {
-      this.winnerCallout.sprite.visible = false;
-      this.winnerStemLine.visible = false;
+      this.winnerCallout.mesh.visible = false;
     }
 
     // -----------------------------------------------------------------------
@@ -3070,6 +3191,122 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
     this.camera.lookAt(pose.target[0], pose.target[1], pose.target[2]);
 
     this.renderer.render(this.scene, this.camera);
+  }
+
+  public setHoveredTarget(kind: 'output' | 'input' | null, index: number): void {
+    this.hoveredKind = kind;
+    this.hoveredIndex = index;
+  }
+
+  public pickHoverTarget(clientX: number, clientY: number): LightSurfaceHoverInfo | null {
+    if (this.destroyed || !this.currentMeta) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+
+    this.pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+
+    const targets: THREE.Object3D[] = [...this.detectorHitMeshes, ...this.inputHitMeshes];
+    const hits = this.raycaster.intersectObjects(targets, false);
+    if (hits.length === 0) return null;
+
+    const ud = hits[0].object.userData as { hoverKind?: 'output' | 'input'; hoverIndex?: number };
+    const idx = ud.hoverIndex ?? -1;
+    if (idx < 0 || idx >= NUM_CHANNELS) return null;
+
+    const meta = this.currentMeta;
+    const st = this.lastRenderState;
+    const isCompiled = (st?.weightGamma ?? 0) >= 0.5;
+    const isIncoh = (st?.incoherentCompare ?? 0) >= 0.5;
+
+    if (ud.hoverKind === 'output') {
+      const label = meta.outputLabels[idx] ?? String(idx);
+      const dp = this.lastDispPowers[idx] ?? 0;
+      const sharePct = this.lastTotalDispP > 1e-9 ? (dp / this.lastTotalDispP) * 100 : 0;
+      const pctStr = sharePct >= 99.95 ? '99.9%' : sharePct < 0.1 && sharePct > 0 ? '<0.1%' : `${sharePct.toFixed(1)}%`;
+
+      const isBrightest = this.lastTotalDispP > 1e-6 && idx === this.lastDispWinnerIdx;
+      const isDarkest =
+        this.lastTotalDispP > 1e-6 &&
+        (idx === this.lastDispDarkestIdx || sharePct < 1.0);
+
+      if (isBrightest && isCompiled && !isIncoh && sharePct >= 35) {
+        return {
+          kind: 'output',
+          index: idx,
+          title: `Output Sensor "${label}"`,
+          badge: 'MOST LIGHT · PREDICTION',
+          metric: `${pctStr} of output light hitting this sensor`,
+          description:
+            'Constructive wave interference concentrates the most light here — the brightest sensor becomes the model prediction.',
+          tone: 'brightest',
+        };
+      }
+      if (isBrightest) {
+        return {
+          kind: 'output',
+          index: idx,
+          title: `Output Sensor "${label}"`,
+          badge: isCompiled ? 'PEAK LIGHT (FLAT)' : 'HIGHEST RAW LIGHT (γ=0)',
+          metric: `${pctStr} of output light hitting this sensor`,
+          description: isCompiled
+            ? 'Highest light share right now, but without full coherent multi-slit interference it does not lock sharply.'
+            : 'Plain unprogrammed LiNbO₃ (γ=0) has no AI weight mask yet — light spreads broadly across sensors.',
+          tone: 'brightest',
+        };
+      }
+      if (isDarkest) {
+        return {
+          kind: 'output',
+          index: idx,
+          title: `Output Sensor "${label}"`,
+          badge: 'LEAST LIGHT · CANCELLED',
+          metric: `${pctStr} of output light hitting this sensor`,
+          description:
+            'Out-of-phase waves cancel destructively here so almost no light reaches this photodiode.',
+          tone: 'darkest',
+        };
+      }
+      return {
+        kind: 'output',
+        index: idx,
+        title: `Output Sensor "${label}"`,
+        badge: 'LOW LIGHT',
+        metric: `${pctStr} of output light hitting this sensor`,
+        description:
+          'Partial wave intensity hitting this detector — dimmer than the winning prediction sensor.',
+        tone: 'normal',
+      };
+    }
+
+    // Input slit hover info
+    const alpha = st?.slitAlpha[idx] ?? 0;
+    const xVal = this.currentInputVector[idx] ?? 0;
+    const isPos = xVal >= 0;
+    const inLbl = meta.inputLabels[idx] ?? `Slit S${idx + 1}`;
+    if (alpha < 0.02) {
+      return {
+        kind: 'input',
+        index: idx,
+        title: `Input Slit S${idx + 1} (${inLbl})`,
+        badge: 'SLIT OFF',
+        metric: `Encoded value ${xVal >= 0 ? '+' : ''}${xVal.toFixed(2)}`,
+        description: `Currently muted. Press key ${idx + 1} or click S${idx + 1} in the console to fire this slit.`,
+        tone: 'off',
+      };
+    }
+    return {
+      kind: 'input',
+      index: idx,
+      title: `Input Slit S${idx + 1} (${inLbl})`,
+      badge: isPos ? 'POSITIVE PHASE (+)' : 'NEGATIVE PHASE (−, π SHIFT)',
+      metric: `Amplitude ${xVal >= 0 ? '+' : ''}${xVal.toFixed(2)} · ${(alpha * 100).toFixed(0)}% open`,
+      description: isPos
+        ? 'Coherent 1550 nm input wave injected at 0 rad phase into the LiNbO₃ crystal.'
+        : 'Coherent 1550 nm input wave injected with a π-radian phase flip for optical subtraction.',
+      tone: isPos ? 'pos' : 'neg',
+    };
   }
 
   public destroy(): void {

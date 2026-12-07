@@ -1191,6 +1191,14 @@ export class LightSurfaceHUD {
         this.logitRefTicks[k].style.left = `${clamp(refRatio * 100, 0, 99).toFixed(1)}%`;
         this.logitRefTicks[k].style.opacity = gammaVal > 0.15 ? '0.92' : '0.28';
         this.logitValues[k].textContent = formatPowerPct(activeRatio);
+        const lblName = meta.outputLabels[k] ?? `y${k}`;
+        this.logitRows[k].title = isTop
+          ? isUncompiled
+            ? `Sensor "${lblName}": highest raw light (${formatPowerPct(activeRatio)} of reference) on blank slab (γ=0, no weights)`
+            : `Sensor "${lblName}": MOST LIGHT hitting sensor (${formatPowerPct(activeRatio)} of reference) → Prediction`
+          : activeRatio < 0.04
+            ? `Sensor "${lblName}": LEAST LIGHT hitting sensor (${formatPowerPct(activeRatio)}) — waves cancel destructively here`
+            : `Sensor "${lblName}": ${formatPowerPct(activeRatio)} of reference light hitting this photodiode`;
       }
 
       // Honest metrics (never inflated!)
