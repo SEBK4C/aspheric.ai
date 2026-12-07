@@ -69,25 +69,33 @@
   align-items: start;
 }
 
-/* Left Column: 6 Narrative Stage Cards */
+/* Left Column: Independently-Scrollable 6-Stage Explanation Rail */
 .ls-narrative-col {
+  position: sticky;
+  top: 82px;
+  max-height: min(760px, calc(100vh - 98px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding-bottom: 56px;
+  gap: 14px;
+  padding-right: 6px;
+  padding-bottom: 440px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 184, 224, 0.24) transparent;
 }
 
 .ls-chapter-card {
   position: relative;
-  min-height: 44vh;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: 24px 22px 22px 24px;
+  justify-content: flex-start;
+  padding: 20px 20px 18px 22px;
   border-radius: 12px;
   background: rgba(11, 17, 32, 0.52);
   border: 1px solid rgba(148, 184, 224, 0.1);
   cursor: pointer;
+  flex-shrink: 0;
   transition:
     border-color 0.3s ease,
     background 0.3s ease,

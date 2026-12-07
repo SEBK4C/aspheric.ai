@@ -390,6 +390,7 @@ export async function mountLightSurface(
   const showcaseVideoEl = root.querySelector('[data-ls="showcase-video"]') as HTMLVideoElement | null;
   const stageBodyEl = root.querySelector('[data-ls="stage-body"]') as HTMLElement | null;
   let videoModeActive = false;
+  const narrativeCol = root.querySelector('.ls-narrative-col') as HTMLElement | null;
   const stageCards = Array.from(
     root.querySelectorAll<HTMLElement>('[data-ls-stage], [data-ls-chapter]'),
   );
@@ -754,18 +755,33 @@ export async function mountLightSurface(
   }
 
   let lastAutoTourScrolledStage = -1;
+  const narrativeScrollTween: ScalarTween = {
+    active: false,
+    from: 0,
+    to: 0,
+    elapsed: 0,
+    duration: 0.28,
+  };
 
   function scrollStageCardIntoView(stageIdx: StageIndex): void {
-    if (!isDesktopScrolly()) return;
+    if (!isDesktopScrolly() || !narrativeCol) return;
     const card = stageCards.find(
       (c) => Number(c.dataset.lsStage ?? c.dataset.lsChapter) === stageIdx,
     );
     if (!card) return;
-    manualStageLockUntil = performance.now() + 1200;
-    const rect = card.getBoundingClientRect();
-    const desiredTop = Math.max(92, (window.innerHeight - rect.height) * 0.42);
-    const targetScrollY = window.scrollY + rect.top - desiredTop;
-    window.scrollTo({ top: Math.max(0, targetScrollY), behavior: 'smooth' });
+    const baseOffset = stageCards[0]?.offsetTop ?? 0;
+    const targetTop = Math.max(0, card.offsetTop - baseOffset);
+    manualStageLockUntil = performance.now() + 650;
+    if (reducedMotion) {
+      narrativeScrollTween.active = false;
+      narrativeCol.scrollTop = targetTop;
+      return;
+    }
+    narrativeScrollTween.active = true;
+    narrativeScrollTween.from = narrativeCol.scrollTop;
+    narrativeScrollTween.to = targetTop;
+    narrativeScrollTween.elapsed = 0;
+    narrativeScrollTween.duration = 0.28;
   }
 
   function syncStageUI(progress: number, force = false): void {
@@ -1074,31 +1090,31 @@ export async function mountLightSurface(
     if (
       deterministicLocked ||
       autoTour ||
+      narrativeScrollTween.active ||
       !isDesktopScrolly() ||
+      !narrativeCol ||
       stageCards.length < 2 ||
       performance.now() < manualStageLockUntil
     ) {
       return;
     }
 
-    const focalY = window.innerHeight * 0.42;
-    const centers = stageCards.map((card) => {
-      const r = card.getBoundingClientRect();
-      return r.top + r.height * 0.42;
-    });
+    const colRect = narrativeCol.getBoundingClientRect();
+    const focalY = colRect.top + 36;
+    const tops = stageCards.map((card) => card.getBoundingClientRect().top);
 
     let nextProgress = 0;
-    if (focalY <= centers[0]) {
+    if (focalY <= tops[0]) {
       nextProgress = 0;
     } else {
-      const lastIdx = centers.length - 1;
-      if (focalY >= centers[lastIdx]) {
+      const lastIdx = tops.length - 1;
+      if (focalY >= tops[lastIdx]) {
         nextProgress = Math.min(MAX_STAGE_PROGRESS, lastIdx);
       } else {
         for (let i = 0; i < lastIdx; i++) {
-          if (focalY >= centers[i] && focalY <= centers[i + 1]) {
-            const span = Math.max(1, centers[i + 1] - centers[i]);
-            nextProgress = i + clamp((focalY - centers[i]) / span, 0, 1);
+          if (focalY >= tops[i] && focalY <= tops[i + 1]) {
+            const span = Math.max(1, tops[i + 1] - tops[i]);
+            nextProgress = i + clamp((focalY - tops[i]) / span, 0, 1);
             break;
           }
         }
@@ -1124,17 +1140,15 @@ export async function mountLightSurface(
       window.requestAnimationFrame(computeScrollStageProgress);
     }
   };
-  const onUserScrollIntent = (e: Event): void => {
+  const onNarrativeUserScroll = (): void => {
+    narrativeScrollTween.active = false;
     if (!autoTour) return;
-    // Allow scrolling inside the side HUD rail without cancelling Auto-Tour
-    const target = e.target as Node | null;
-    if (target && hudRail.contains(target)) return;
     setAutoTourInternal(false);
   };
 
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('wheel', onUserScrollIntent, { passive: true });
-  window.addEventListener('touchmove', onUserScrollIntent, { passive: true });
+  narrativeCol?.addEventListener('scroll', onScroll, { passive: true });
+  narrativeCol?.addEventListener('wheel', onNarrativeUserScroll, { passive: true });
+  narrativeCol?.addEventListener('touchmove', onNarrativeUserScroll, { passive: true });
 
   // ResizeObserver for crisp DPR-scaled WebGL/Canvas2D sizing
   const stageWrap = canvas.parentElement ?? root;
@@ -1314,6 +1328,24 @@ export async function mountLightSurface(
       for (let m = 0; m < 8; m++) {
         currentInputVector[m] =
           (inputFromVector[m] ?? 0) + ((inputTargetVector[m] ?? 0) - (inputFromVector[m] ?? 0)) * t;
+      }
+    }
+
+    // Smooth deterministic scroll of the left explanation panel (never jumps main window)
+    if (narrativeScrollTween.active && narrativeCol) {
+      narrativeScrollTween.elapsed = Math.min(
+        narrativeScrollTween.duration,
+        narrativeScrollTween.elapsed + dt,
+      );
+      const u = clamp(narrativeScrollTween.elapsed / narrativeScrollTween.duration, 0, 1);
+      // Cubic ease-out for crisp immediate response
+      const eased = 1 - Math.pow(1 - u, 3);
+      narrativeCol.scrollTop =
+        narrativeScrollTween.from + (narrativeScrollTween.to - narrativeScrollTween.from) * eased;
+      manualStageLockUntil = performance.now() + 180;
+      if (u >= 1) {
+        narrativeCol.scrollTop = narrativeScrollTween.to;
+        narrativeScrollTween.active = false;
       }
     }
 
@@ -1528,9 +1560,9 @@ export async function mountLightSurface(
     destroy(): void {
       destroyed = true;
       if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('wheel', onUserScrollIntent);
-      window.removeEventListener('touchmove', onUserScrollIntent);
+      narrativeCol?.removeEventListener('scroll', onScroll);
+      narrativeCol?.removeEventListener('wheel', onNarrativeUserScroll);
+      narrativeCol?.removeEventListener('touchmove', onNarrativeUserScroll);
       window.removeEventListener('keydown', onKeyDown);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
