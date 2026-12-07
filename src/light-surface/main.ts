@@ -1,51 +1,129 @@
 import type {
+  BakedWavefieldManifest,
+  ComposedWavefield,
   LightSurfaceController,
+  LoadedScenarioBasis,
+  PhysicsSpec,
   RenderControlState,
-  TopologyMode,
+  ScenarioMetadata,
+  StageIndex,
 } from './types';
 import {
   CHAPTERS,
-  activeChapterFromProgress,
+  MAX_STAGE_PROGRESS,
+  STAGES,
+  activeStageFromProgress,
   clamp,
+  computeStageChoreography,
+  slitAlphaFromRamp,
   smoothstep,
+  type SlitAlphaTuple,
 } from './chapters';
-import { loadLightSurfaceData, type LoadedLightSurfaceData } from './loader';
 import {
-  WebGLLightSurfaceEngine,
-  type LightSurfaceRenderer,
-} from './engine-webgl';
+  computeBlankSlabBasis,
+  loadManifest,
+  loadScenarioBasis,
+} from './loader';
+import { composeWavefield } from './compose';
+import { WebGLLightSurfaceEngine } from './engine-webgl';
 import { Fallback2DLightSurfaceEngine } from './engine-fallback2d';
 import { LightSurfaceHUD } from './hud';
 
-export { CHAPTERS } from './chapters';
-export { loadLightSurfaceData } from './loader';
+export { CHAPTERS, STAGES } from './chapters';
+
+export interface LightSurfaceEngine {
+  readonly kind?: 'webgl' | 'canvas2d';
+  render(
+    composed: ComposedWavefield,
+    meta: ScenarioMetadata,
+    state: RenderControlState,
+  ): void;
+  resize(): void;
+  destroy(): void;
+}
 
 export interface MountOptions {
-  readonly bakedBaseUrl?: string;
+  readonly bakedBasePath?: string;
   readonly preferCanvas2D?: boolean;
   readonly autoTour?: boolean;
 }
 
 export interface StandaloneOptions {
-  readonly bakedBaseUrl?: string;
+  readonly bakedBasePath?: string;
   readonly preferCanvas2D?: boolean;
-  readonly data?: LoadedLightSurfaceData;
 }
 
 declare global {
   interface Window {
     __ASPHERIC_CONTROLLER__?: LightSurfaceController;
+    __ASPHERIC_MANUAL_MOUNT__?: boolean;
+    AsphericLightSurface?: LightSurfaceController & {
+      mountLightSurface: typeof mountLightSurface;
+      createStandaloneEngine: typeof createStandaloneEngine;
+      CHAPTERS: typeof CHAPTERS;
+      STAGES: typeof STAGES;
+    };
   }
 }
 
-function createRenderer(
+interface ScalarTween {
+  active: boolean;
+  from: number;
+  to: number;
+  elapsed: number;
+  duration: number;
+}
+
+function makeSlitTuple(src?: readonly number[]): SlitAlphaTuple {
+  return [
+    clamp(src?.[0] ?? 0, 0, 1),
+    clamp(src?.[1] ?? 0, 0, 1),
+    clamp(src?.[2] ?? 0, 0, 1),
+    clamp(src?.[3] ?? 0, 0, 1),
+    clamp(src?.[4] ?? 0, 0, 1),
+    clamp(src?.[5] ?? 0, 0, 1),
+    clamp(src?.[6] ?? 0, 0, 1),
+    clamp(src?.[7] ?? 0, 0, 1),
+  ];
+}
+
+function getPresetInputVector(meta: ScenarioMetadata, presetIndex: number): readonly number[] {
+  const presets = meta.modality.presetInputs;
+  if (presets.length === 0) return meta.inputVector;
+  const idx = clamp(Math.round(presetIndex), 0, presets.length - 1);
+  return presets[idx] ?? meta.inputVector;
+}
+
+function sumSlitAlpha(alpha: readonly number[]): number {
+  let s = 0;
+  for (let i = 0; i < 8; i++) {
+    s += clamp(alpha[i] ?? 0, 0, 1);
+  }
+  return s;
+}
+
+/**
+ * Staircase curve over t in [0, 1] mapping cleanly from 1 slit -> 8 slits
+ * with gentle micro-dwells near each integer step so the superlinear pillar
+ * climb (~2% -> 12% -> 27% -> 48% -> 100%) reads unmistakably.
+ */
+function evaluateStaircaseRamp(t: number): number {
+  const u = clamp(t, 0, 1) * 7; // 7 transitions: 1->2..7->8
+  const step = Math.floor(u);
+  const frac = u - step;
+  const eased = smoothstep(0.18, 0.88, frac);
+  return clamp(1 + step + eased, 1, 8);
+}
+
+function createEngine(
   canvas: HTMLCanvasElement,
-  data: LoadedLightSurfaceData,
+  physics: PhysicsSpec,
   preferCanvas2D = false,
-): LightSurfaceRenderer {
+): { engine: LightSurfaceEngine; kind: 'webgl' | 'canvas2d' } {
   if (!preferCanvas2D) {
     try {
-      return new WebGLLightSurfaceEngine(canvas, data.wavefields);
+      const engine = new WebGLLightSurfaceEngine(canvas, physics);
+      return { engine, kind: 'webgl' };
     } catch (err) {
       console.warn(
         '[AsphericLightSurface] WebGL unavailable, falling back to Canvas2D:',
@@ -53,8 +131,28 @@ function createRenderer(
       );
     }
   }
-  return new Fallback2DLightSurfaceEngine(canvas, data.wavefields);
+  const engine = new Fallback2DLightSurfaceEngine(canvas, physics);
+  return { engine, kind: 'canvas2d' };
 }
+
+function defaultState(): RenderControlState {
+  const initChoreo = computeStageChoreography(0);
+  return {
+    stageProgress: 0,
+    scenarioIndex: 0,
+    inputPresetIndex: 4,
+    slitAlpha: makeSlitTuple(initChoreo.slitAlpha),
+    weightGamma: initChoreo.weightGamma,
+    incoherentCompare: 0,
+    rampOrder: 'lr',
+    scanZ: 0.28,
+    opticalPhase: 0.4,
+    orbitYawOffset: 0,
+    orbitPitchOffset: 0,
+  };
+}
+
+let activeController: LightSurfaceController | null = null;
 
 /**
  * Standalone headless/canvas-only engine for HyperFrames 1080p deterministic rendering
@@ -64,76 +162,154 @@ export async function createStandaloneEngine(
   canvas: HTMLCanvasElement,
   options: StandaloneOptions = {},
 ): Promise<LightSurfaceController> {
-  const data = options.data ?? (await loadLightSurfaceData(options.bakedBaseUrl));
-  const renderer = createRenderer(canvas, data, options.preferCanvas2D);
+  const basePath = options.bakedBasePath;
+  const manifest: BakedWavefieldManifest = await loadManifest(basePath);
+  const blankBasis = computeBlankSlabBasis(manifest.physics);
 
+  // Preload all scenarios so deterministic single-frame renders are 100% synchronous
+  const basisCache = new Map<number, LoadedScenarioBasis>();
+  await Promise.all(
+    manifest.scenarios.map(async (_sc: ScenarioMetadata, idx: number) => {
+      const basis: LoadedScenarioBasis = await loadScenarioBasis(manifest, idx, basePath);
+      basisCache.set(idx, basis);
+    }),
+  );
+
+  const { engine, kind: rendererKind } = createEngine(
+    canvas,
+    manifest.physics,
+    options.preferCanvas2D,
+  );
+
+  const firstMeta = manifest.scenarios[0];
+  if (!firstMeta) {
+    throw new Error('Light Surface manifest contains no scenarios');
+  }
   const state: RenderControlState = {
-    chapterProgress: 0,
-    scenarioIndex: 0,
-    targetScenarioIndex: 0,
-    scenarioBlend: 0,
-    scanZ: 0.35,
-    opticalPhase: 0,
-    orbitYawOffset: 0,
-    orbitPitchOffset: 0,
+    ...defaultState(),
+    inputPresetIndex: firstMeta.modality.defaultPresetIndex,
   };
 
-  const syncSize = (): void => {
-    const rect = canvas.getBoundingClientRect();
-    const w = rect.width || canvas.width || 1280;
-    const h = rect.height || canvas.height || 720;
-    renderer.resize(w, h, window.devicePixelRatio || 1);
+  let lastComposed: ComposedWavefield | null = null;
+  let lastComposeKey = '';
+
+  const renderNow = (): void => {
+    const n = manifest.scenarios.length;
+    if (n === 0) return;
+    const scIdx = ((state.scenarioIndex % n) + n) % n;
+    const meta = manifest.scenarios[scIdx];
+    const basis = basisCache.get(scIdx);
+    if (!basis) return;
+
+    const inputVec = getPresetInputVector(meta, state.inputPresetIndex);
+    const key = [
+      scIdx,
+      state.inputPresetIndex,
+      Math.round(state.weightGamma * 1000),
+      ...state.slitAlpha.map((a) => Math.round(a * 1000)),
+    ].join('|');
+
+    let composed: ComposedWavefield;
+    if (key !== lastComposeKey || !lastComposed) {
+      lastComposeKey = key;
+      composed = composeWavefield(
+        basis,
+        blankBasis,
+        manifest.physics,
+        inputVec,
+        state.slitAlpha,
+        state.weightGamma,
+      );
+      lastComposed = composed;
+    } else {
+      composed = lastComposed;
+    }
+
+    engine.resize();
+    engine.render(composed, meta, state);
   };
 
-  syncSize();
-  renderer.render(state);
+  renderNow();
 
-  return {
-    setChapter(index: TopologyMode): void {
-      state.chapterProgress = clamp(index, 0, 4);
-      renderer.render(state);
+  const controller: LightSurfaceController = {
+    setStage(index: StageIndex): void {
+      state.stageProgress = clamp(index, 0, MAX_STAGE_PROGRESS);
+      const ch = computeStageChoreography(state.stageProgress);
+      state.slitAlpha = makeSlitTuple(ch.slitAlpha);
+      state.weightGamma = ch.weightGamma;
+      renderNow();
     },
-    setChapterProgress(progress: number): void {
-      state.chapterProgress = clamp(progress, 0, 4);
-      renderer.render(state);
+    setStageProgress(progress: number): void {
+      state.stageProgress = clamp(progress, 0, MAX_STAGE_PROGRESS);
+      const ch = computeStageChoreography(state.stageProgress);
+      state.slitAlpha = makeSlitTuple(ch.slitAlpha);
+      state.weightGamma = ch.weightGamma;
+      renderNow();
     },
     setScenario(index: number): void {
-      const n = data.wavefields.length;
+      const n = manifest.scenarios.length;
       state.scenarioIndex = ((index % n) + n) % n;
-      state.targetScenarioIndex = state.scenarioIndex;
-      state.scenarioBlend = 0;
-      renderer.render(state);
+      state.inputPresetIndex =
+        manifest.scenarios[state.scenarioIndex]?.modality.defaultPresetIndex ?? 0;
+      renderNow();
+    },
+    setInputPreset(presetIndex: number): void {
+      const meta = manifest.scenarios[state.scenarioIndex];
+      const maxP = Math.max(0, (meta?.modality.presetInputs.length ?? 1) - 1);
+      state.inputPresetIndex = clamp(Math.round(presetIndex), 0, maxP);
+      renderNow();
+    },
+    setSlitAlpha(alpha: readonly number[]): void {
+      state.slitAlpha = makeSlitTuple(alpha);
+      renderNow();
+    },
+    setWeightGamma(gamma: number): void {
+      state.weightGamma = clamp(gamma, 0, 1);
+      renderNow();
+    },
+    setIncoherentCompare(mix: number): void {
+      state.incoherentCompare = clamp(mix, 0, 1);
+      renderNow();
     },
     setAutoTour(): void {
       // Standalone engine is externally driven
     },
     renderDeterministic(next: RenderControlState): void {
-      state.chapterProgress = clamp(next.chapterProgress, 0, 4);
-      state.scenarioIndex = next.scenarioIndex;
-      state.targetScenarioIndex = next.targetScenarioIndex ?? next.scenarioIndex;
-      state.scenarioBlend = clamp(next.scenarioBlend ?? 0, 0, 1);
+      const n = manifest.scenarios.length;
+      state.stageProgress = clamp(next.stageProgress, 0, MAX_STAGE_PROGRESS);
+      state.scenarioIndex = ((next.scenarioIndex % n) + n) % n;
+      const meta = manifest.scenarios[state.scenarioIndex];
+      const maxP = Math.max(0, (meta?.modality.presetInputs.length ?? 1) - 1);
+      state.inputPresetIndex = clamp(Math.round(next.inputPresetIndex), 0, maxP);
+      state.slitAlpha = makeSlitTuple(next.slitAlpha);
+      state.weightGamma = clamp(next.weightGamma, 0, 1);
+      state.incoherentCompare = clamp(next.incoherentCompare, 0, 1);
+      state.rampOrder = next.rampOrder === 'center' ? 'center' : 'lr';
       state.scanZ = clamp(next.scanZ, 0, 1);
       state.opticalPhase = next.opticalPhase;
       state.orbitYawOffset = next.orbitYawOffset ?? 0;
       state.orbitPitchOffset = next.orbitPitchOffset ?? 0;
-      syncSize();
-      renderer.render(state);
+      renderNow();
     },
     getState() {
       return {
         ...state,
-        activeChapter: activeChapterFromProgress(state.chapterProgress),
-        renderer: renderer.kind,
+        slitAlpha: makeSlitTuple(state.slitAlpha),
+        activeStage: activeStageFromProgress(state.stageProgress),
+        renderer: rendererKind,
       };
     },
     destroy(): void {
-      renderer.dispose();
+      engine.destroy();
     },
   };
+
+  activeController = controller;
+  return controller;
 }
 
 /**
- * Mounts the full Helion-Energy-caliber sticky scrollytelling Light Surface experience.
+ * Mounts the full 6-stage Helion-style Light Surface v2 sticky scrollytelling experience.
  */
 export async function mountLightSurface(
   rootOrSelector: HTMLElement | string = '#light-surface-root',
@@ -154,49 +330,365 @@ export async function mountLightSurface(
     throw new Error('Light Surface markup missing [data-ls="canvas"] or [data-ls="hud-rail"]');
   }
 
-  const data = await loadLightSurfaceData(options.bakedBaseUrl);
-  const renderer = createRenderer(canvas, data, options.preferCanvas2D);
+  const basePath = options.bakedBasePath;
+  const manifest: BakedWavefieldManifest = await loadManifest(basePath);
+  const blankBasis = computeBlankSlabBasis(manifest.physics);
 
+  const basisCache = new Map<number, LoadedScenarioBasis>();
+  const basisPromises = new Map<number, Promise<LoadedScenarioBasis>>();
+
+  const ensureScenarioBasis = (idx: number): Promise<LoadedScenarioBasis> => {
+    const existing = basisCache.get(idx);
+    if (existing) return Promise.resolve(existing);
+    const inFlight = basisPromises.get(idx);
+    if (inFlight) return inFlight;
+    const created: Promise<LoadedScenarioBasis> = loadScenarioBasis(
+      manifest,
+      idx,
+      basePath,
+    ).then((basis: LoadedScenarioBasis) => {
+      basisCache.set(idx, basis);
+      return basis;
+    });
+    basisPromises.set(idx, created);
+    return created;
+  };
+
+  // Load initial scenario 0 immediately for fast first paint
+  await ensureScenarioBasis(0);
+  // Preload remaining scenarios lazily in background so switches & renderDeterministic are instant
+  for (let i = 1; i < manifest.scenarios.length; i++) {
+    void ensureScenarioBasis(i);
+  }
+
+  const { engine, kind: rendererKind } = createEngine(
+    canvas,
+    manifest.physics,
+    options.preferCanvas2D,
+  );
+
+  // Locate DOM controls & footer readouts
   const badgeEl = root.querySelector('[data-ls="topology-badge"]') as HTMLElement | null;
   const zScanOverlayEl = root.querySelector('[data-ls="z-scan-overlay"]') as HTMLElement | null;
   const pdeFooterEl = root.querySelector('[data-ls="footer-pde"]') as HTMLElement | null;
+  const slitsFooterEl = root.querySelector('[data-ls="footer-slits"]') as HTMLElement | null;
+  const gainFooterEl = root.querySelector('[data-ls="footer-gain"]') as HTMLElement | null;
+  const relocatedFooterEl = root.querySelector('[data-ls="footer-relocated"]') as HTMLElement | null;
   const fidelityFooterEl = root.querySelector('[data-ls="footer-fidelity"]') as HTMLElement | null;
-  const energyFooterEl = root.querySelector('[data-ls="footer-energy"]') as HTMLElement | null;
   const latencyFooterEl = root.querySelector('[data-ls="footer-latency"]') as HTMLElement | null;
+
   const scenarioBar = root.querySelector('[data-ls="scenario-bar"]') as HTMLElement | null;
-  const chapterStepBar = root.querySelector('[data-ls="chapter-steps"]') as HTMLElement | null;
+  const stageStepBar = root.querySelector('[data-ls="stage-steps"], [data-ls="chapter-steps"]') as HTMLElement | null;
   const autoTourBtn = root.querySelector('[data-ls="auto-tour"]') as HTMLButtonElement | null;
-  const chapterCards = Array.from(
-    root.querySelectorAll<HTMLElement>('[data-ls-chapter]'),
+  const stageCards = Array.from(
+    root.querySelectorAll<HTMLElement>('[data-ls-stage], [data-ls-chapter]'),
   );
   const mobileNarrativeEl = root.querySelector(
     '[data-ls="mobile-narrative"]',
   ) as HTMLElement | null;
 
+  const reducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const firstMeta = manifest.scenarios[0];
+  if (!firstMeta) {
+    throw new Error('Light Surface manifest contains no scenarios');
+  }
+  const state: RenderControlState = {
+    ...defaultState(),
+    inputPresetIndex: firstMeta.modality.defaultPresetIndex,
+  };
+
+  // Smooth interactive state & tweens
+  let targetStageProgress = 0;
+  let targetOrbitYaw = 0;
+  let targetOrbitPitch = 0;
+  let autoTour = Boolean(options.autoTour);
+  let autoTourClock = 0;
+  let deterministicLocked = false;
+  let inView = true;
+  let destroyed = false;
+  let rafId = 0;
+  let lastFrameMs = 0;
+  let lastActiveStage: StageIndex = 0;
+  let manualStageLockUntil = 0;
+
+  // Scroll ownership: manual overrides hold until user scrolls > 0.5 stage away
+  let manualOverride = false;
+  let overrideStageAnchor = 0;
+  let stage6AutoRampArmed = true;
+
+  // Progressive 1->8 ramp playback state (6s buildup)
+  let rampPlaying = false;
+  let rampClock = 0;
+  let rampValue = sumSlitAlpha(state.slitAlpha);
+  const RAMP_PLAY_DURATION_S = 6.0;
+
+  // Per-slit 280ms smooth tweens
+  const targetSlitAlpha: SlitAlphaTuple = makeSlitTuple(state.slitAlpha);
+  const slitTweens: ScalarTween[] = Array.from({ length: 8 }, (_, m) => ({
+    active: false,
+    from: state.slitAlpha[m],
+    to: state.slitAlpha[m],
+    elapsed: 0,
+    duration: 0.28,
+  }));
+
+  // Weight gamma smooth tween (320ms)
+  let targetWeightGamma = state.weightGamma;
+  const gammaTween: ScalarTween = {
+    active: false,
+    from: state.weightGamma,
+    to: state.weightGamma,
+    elapsed: 0,
+    duration: 0.32,
+  };
+
+  // Hold-to-compare incoherent blend target (120ms snap)
+  let targetIncoherentCompare = 0;
+
+  // Input preset linear vector tween (200ms — exact PDE solution by linearity!)
+  const initialInputVec = getPresetInputVector(firstMeta, state.inputPresetIndex);
+  let currentInputVector: number[] = Array.from(initialInputVec);
+  let inputFromVector: number[] = Array.from(initialInputVec);
+  let inputTargetVector: number[] = Array.from(initialInputVec);
+  let inputTweenElapsed = 1;
+  const INPUT_TWEEN_DURATION_S = 0.2;
+
+  // Scenario fade-through-darkness transition (NEVER illegal PDE crossfading!)
+  let fadePhase: 'idle' | 'fading-out' | 'fading-in' = 'idle';
+  let fadeEnvelope = 1;
+  let fadeElapsed = 0;
+  let pendingScenarioIndex: number | null = null;
+  const FADE_OUT_DURATION_S = 0.22;
+  const FADE_IN_DURATION_S = 0.28;
+
+  // Cached exact wavefield composition
+  let cachedComposed: ComposedWavefield | null = null;
+  let cachedComposeKey = '';
+
+  const isDesktopScrolly = (): boolean => window.innerWidth >= 1024;
+
+  function claimManualOverride(): void {
+    manualOverride = true;
+    overrideStageAnchor = targetStageProgress;
+    if (autoTour) {
+      setAutoTourInternal(false);
+    }
+  }
+
+  function tweenSlitTo(m: number, nextVal: number, duration = 0.28): void {
+    const clamped = clamp(nextVal, 0, 1);
+    targetSlitAlpha[m] = clamped;
+    if (reducedMotion || deterministicLocked) {
+      state.slitAlpha[m] = clamped;
+      slitTweens[m].active = false;
+      return;
+    }
+    slitTweens[m] = {
+      active: true,
+      from: state.slitAlpha[m],
+      to: clamped,
+      elapsed: 0,
+      duration,
+    };
+  }
+
+  function tweenGammaTo(nextGamma: number, duration = 0.32): void {
+    const clamped = clamp(nextGamma, 0, 1);
+    targetWeightGamma = clamped;
+    if (reducedMotion || deterministicLocked) {
+      state.weightGamma = clamped;
+      gammaTween.active = false;
+      return;
+    }
+    gammaTween.active = true;
+    gammaTween.from = state.weightGamma;
+    gammaTween.to = clamped;
+    gammaTween.elapsed = 0;
+    gammaTween.duration = duration;
+  }
+
+  function applySlitAlphaImmediate(nextAlpha: SlitAlphaTuple): void {
+    for (let m = 0; m < 8; m++) {
+      state.slitAlpha[m] = nextAlpha[m];
+      targetSlitAlpha[m] = nextAlpha[m];
+      slitTweens[m].active = false;
+    }
+    rampValue = sumSlitAlpha(state.slitAlpha);
+  }
+
+  function selectInputPresetInternal(presetIndex: number, immediate = false): void {
+    const meta = manifest.scenarios[state.scenarioIndex];
+    if (!meta) return;
+    const maxP = Math.max(0, meta.modality.presetInputs.length - 1);
+    const clamped = clamp(Math.round(presetIndex), 0, maxP);
+    state.inputPresetIndex = clamped;
+    const nextVec = getPresetInputVector(meta, clamped);
+
+    if (immediate || reducedMotion || deterministicLocked) {
+      currentInputVector = Array.from(nextVec);
+      inputFromVector = Array.from(nextVec);
+      inputTargetVector = Array.from(nextVec);
+      inputTweenElapsed = INPUT_TWEEN_DURATION_S;
+      renderFrameNow();
+      return;
+    }
+
+    inputFromVector = Array.from(currentInputVector);
+    inputTargetVector = Array.from(nextVec);
+    inputTweenElapsed = 0;
+  }
+
+  function startScenarioDarknessFade(nextIdx: number): void {
+    const n = manifest.scenarios.length;
+    if (n === 0) return;
+    const target = ((nextIdx % n) + n) % n;
+
+    // Kick off basis load immediately if not cached
+    void ensureScenarioBasis(target);
+    syncScenarioButtons(target);
+
+    if (target === state.scenarioIndex && fadePhase === 'idle') {
+      return;
+    }
+
+    if (reducedMotion || deterministicLocked) {
+      pendingScenarioIndex = null;
+      fadePhase = 'idle';
+      fadeEnvelope = 1;
+      void ensureScenarioBasis(target).then(() => {
+        state.scenarioIndex = target;
+        const meta = manifest.scenarios[target];
+        selectInputPresetInternal(meta?.modality.defaultPresetIndex ?? 0, true);
+        renderFrameNow();
+      });
+      return;
+    }
+
+    pendingScenarioIndex = target;
+    if (fadePhase !== 'fading-out') {
+      fadePhase = 'fading-out';
+      fadeElapsed = (1 - fadeEnvelope) * FADE_OUT_DURATION_S;
+    }
+  }
+
+  function startPlayRamp(userInitiated: boolean): void {
+    if (userInitiated) {
+      claimManualOverride();
+    }
+    rampPlaying = true;
+    rampClock = 0;
+    rampValue = 1;
+    // Ensure compiled weights are on so superlinear gain is crystal clear
+    tweenGammaTo(1, 0.35);
+    applySlitAlphaImmediate(slitAlphaFromRamp(1, state.rampOrder));
+    if (reducedMotion) {
+      rampPlaying = false;
+      rampValue = 8;
+      applySlitAlphaImmediate(slitAlphaFromRamp(8, state.rampOrder));
+      state.weightGamma = 1;
+      renderFrameNow();
+    }
+  }
+
+  function stopPlayRamp(): void {
+    rampPlaying = false;
+  }
+
+  // Build HUD with interactive callbacks
   const hud = new LightSurfaceHUD(
     {
       railContainer: hudRail,
       badgeEl,
       zScanOverlayEl,
       pdeFooterEl,
+      slitsFooterEl,
+      gainFooterEl,
+      relocatedFooterEl,
       fidelityFooterEl,
-      energyFooterEl,
       latencyFooterEl,
     },
-    data.manifest.scenarios,
-    data.manifest.physics,
+    manifest.physics,
+    {
+      onSelectInputPreset(presetIndex: number): void {
+        deterministicLocked = false;
+        selectInputPresetInternal(presetIndex);
+      },
+      onToggleSlit(slitIndex: number): void {
+        deterministicLocked = false;
+        stopPlayRamp();
+        claimManualOverride();
+        const nextVal = targetSlitAlpha[slitIndex] > 0.5 ? 0 : 1;
+        tweenSlitTo(slitIndex, nextVal, 0.28);
+        rampValue = sumSlitAlpha(targetSlitAlpha);
+        if (reducedMotion) renderFrameNow();
+      },
+      onSoloSlit(slitIndex: number): void {
+        deterministicLocked = false;
+        stopPlayRamp();
+        claimManualOverride();
+        for (let m = 0; m < 8; m++) {
+          tweenSlitTo(m, m === slitIndex ? 1 : 0, 0.28);
+        }
+        rampValue = 1;
+        if (reducedMotion) renderFrameNow();
+      },
+      onRampChange(nextRamp: number): void {
+        deterministicLocked = false;
+        stopPlayRamp();
+        claimManualOverride();
+        rampValue = clamp(nextRamp, 0, 8);
+        applySlitAlphaImmediate(slitAlphaFromRamp(rampValue, state.rampOrder));
+        renderFrameNow();
+      },
+      onTogglePlayRamp(): void {
+        deterministicLocked = false;
+        if (rampPlaying) {
+          stopPlayRamp();
+        } else {
+          startPlayRamp(true);
+        }
+      },
+      onToggleRampOrder(): void {
+        deterministicLocked = false;
+        state.rampOrder = state.rampOrder === 'lr' ? 'center' : 'lr';
+        if (manualOverride || rampPlaying) {
+          applySlitAlphaImmediate(slitAlphaFromRamp(rampValue, state.rampOrder));
+        }
+        renderFrameNow();
+      },
+      onToggleWeightGamma(): void {
+        deterministicLocked = false;
+        claimManualOverride();
+        const nextGamma = targetWeightGamma >= 0.5 ? 0 : 1;
+        tweenGammaTo(nextGamma, 0.32);
+        if (reducedMotion) renderFrameNow();
+      },
+      onIncoherentHoldChange(held: boolean): void {
+        deterministicLocked = false;
+        targetIncoherentCompare = held ? 1 : 0;
+        if (reducedMotion) {
+          state.incoherentCompare = targetIncoherentCompare;
+          renderFrameNow();
+        }
+      },
+    },
   );
 
-  // Sync scenario buttons with loaded manifest metadata
+  // Build Scenario Radiogroup (Image · Audio · LLM)
   const scenarioButtons: HTMLButtonElement[] = [];
   if (scenarioBar) {
+    scenarioBar.setAttribute('role', 'radiogroup');
     scenarioBar.innerHTML = '';
-    data.manifest.scenarios.forEach((sc, idx) => {
+    manifest.scenarios.forEach((sc, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `ls-pill-btn${idx === 0 ? ' is-active' : ''}`;
-      btn.setAttribute('role', 'tab');
-      btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', idx === 0 ? 'true' : 'false');
       btn.dataset.scenario = String(idx);
       btn.textContent = sc.shortName;
       scenarioBar.appendChild(btn);
@@ -204,10 +696,10 @@ export async function mountLightSurface(
     });
   }
 
-  // Sync chapter step buttons (01..05)
-  const chapterButtons: HTMLButtonElement[] = [];
-  if (chapterStepBar) {
-    chapterStepBar.innerHTML = '';
+  // Build 6 Stage Step Buttons (01..06)
+  const stageButtons: HTMLButtonElement[] = [];
+  if (stageStepBar) {
+    stageStepBar.innerHTML = '';
     CHAPTERS.forEach((ch, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -215,48 +707,16 @@ export async function mountLightSurface(
       btn.setAttribute('role', 'tab');
       btn.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
       btn.setAttribute('title', `${ch.code} · ${ch.title}`);
-      btn.dataset.chapter = String(idx);
+      btn.dataset.stage = String(idx);
       btn.textContent = ch.code;
-      chapterStepBar.appendChild(btn);
-      chapterButtons.push(btn);
+      stageStepBar.appendChild(btn);
+      stageButtons.push(btn);
     });
   }
 
-  const reducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  const state: RenderControlState = {
-    chapterProgress: 0,
-    scenarioIndex: 0,
-    targetScenarioIndex: 0,
-    scenarioBlend: 0,
-    scanZ: 0.28,
-    opticalPhase: 0.4,
-    orbitYawOffset: 0,
-    orbitPitchOffset: 0,
-  };
-
-  let targetChapterProgress = 0;
-  let targetOrbitYaw = 0;
-  let targetOrbitPitch = 0;
-  let autoTour = Boolean(options.autoTour);
-  let autoTourClock = 0;
-  let scenarioMorphT = 1;
-  let deterministicLocked = false;
-  let inView = true;
-  let destroyed = false;
-  let rafId = 0;
-  let lastFrameMs = 0;
-  let lastActiveChapter: TopologyMode = 0;
-  let manualChapterLockUntil = 0;
-
-  const isDesktopScrolly = (): boolean => window.innerWidth >= 1024;
-
-  function updateMobileNarrative(chIdx: TopologyMode): void {
+  function updateMobileNarrative(stIdx: StageIndex): void {
     if (!mobileNarrativeEl) return;
-    const ch = CHAPTERS[chIdx];
+    const ch = CHAPTERS[stIdx];
     mobileNarrativeEl.innerHTML = `
       <div class="ls-card-tag">${ch.tag}</div>
       <h3 class="ls-card-title">${ch.title}</h3>
@@ -269,16 +729,17 @@ export async function mountLightSurface(
     `;
   }
 
-  function syncChapterUI(progress: number, force = false): void {
-    const active = activeChapterFromProgress(progress);
-    if (!force && active === lastActiveChapter) return;
-    lastActiveChapter = active;
+  function syncStageUI(progress: number, force = false): void {
+    const active = activeStageFromProgress(progress);
+    if (!force && active === lastActiveStage) return;
+    lastActiveStage = active;
 
-    chapterCards.forEach((card) => {
-      const idx = Number(card.dataset.lsChapter);
+    stageCards.forEach((card) => {
+      const rawIdx = card.dataset.lsStage ?? card.dataset.lsChapter;
+      const idx = Number(rawIdx);
       card.classList.toggle('is-active', idx === active);
     });
-    chapterButtons.forEach((btn, idx) => {
+    stageButtons.forEach((btn, idx) => {
       const on = idx === active;
       btn.classList.toggle('is-active', on);
       btn.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -290,7 +751,7 @@ export async function mountLightSurface(
     scenarioButtons.forEach((btn, idx) => {
       const on = idx === activeIdx;
       btn.classList.toggle('is-active', on);
-      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
     });
   }
 
@@ -302,82 +763,131 @@ export async function mountLightSurface(
       autoTourBtn.textContent = enabled ? 'Tour: On' : 'Auto-Tour';
     }
     if (enabled) {
-      autoTourClock = state.chapterProgress * 5.2;
+      manualOverride = false;
+      stopPlayRamp();
+      autoTourClock = state.stageProgress * 5.4;
     }
   }
 
-  function startScenarioMorph(nextIdx: number): void {
-    const n = data.wavefields.length;
-    const target = ((nextIdx % n) + n) % n;
-    const currentTarget = state.targetScenarioIndex ?? state.scenarioIndex;
-    if (target === currentTarget && scenarioMorphT >= 0.99) return;
-
-    // Commit current visual state as new source
-    if (scenarioMorphT >= 0.5) {
-      state.scenarioIndex = currentTarget;
-    }
-    state.targetScenarioIndex = target;
-    state.scenarioBlend = 0;
-    scenarioMorphT = 0;
-    syncScenarioButtons(target);
-
-    if (reducedMotion || deterministicLocked) {
-      state.scenarioIndex = target;
-      state.targetScenarioIndex = target;
-      state.scenarioBlend = 0;
-      scenarioMorphT = 1;
-      renderFrameNow();
-    }
-  }
-
-  function setChapterInternal(index: TopologyMode, immediate = false, scrollCard = false): void {
-    const clamped = clamp(index, 0, 4) as TopologyMode;
+  function setStageInternal(index: StageIndex, immediate = false, scrollCard = false): void {
+    const clamped = clamp(index, 0, MAX_STAGE_PROGRESS) as StageIndex;
     setAutoTourInternal(false);
-    targetChapterProgress = clamped;
-    if (immediate || reducedMotion) {
-      state.chapterProgress = clamped;
+    manualOverride = false;
+    stopPlayRamp();
+    targetStageProgress = clamped;
+
+    if (clamped < 5) {
+      stage6AutoRampArmed = true;
     }
+
+    if (immediate || reducedMotion) {
+      state.stageProgress = clamped;
+      const choreo = computeStageChoreography(clamped);
+      applySlitAlphaImmediate(choreo.slitAlpha);
+      state.weightGamma = choreo.weightGamma;
+      targetWeightGamma = choreo.weightGamma;
+      gammaTween.active = false;
+    }
+
     if (scrollCard && isDesktopScrolly()) {
-      const card = chapterCards.find((c) => Number(c.dataset.lsChapter) === clamped);
+      const card = stageCards.find(
+        (c) => Number(c.dataset.lsStage ?? c.dataset.lsChapter) === clamped,
+      );
       if (card) {
-        manualChapterLockUntil = performance.now() + 900;
+        manualStageLockUntil = performance.now() + 900;
         const rect = card.getBoundingClientRect();
         const targetScrollY =
           window.scrollY + rect.top - window.innerHeight * 0.34 + rect.height * 0.25;
         window.scrollTo({ top: Math.max(0, targetScrollY), behavior: 'smooth' });
       }
     }
-    syncChapterUI(clamped);
+
+    syncStageUI(clamped);
     if (immediate || reducedMotion) {
       renderFrameNow();
     }
   }
 
-  // Wire button & chapter card events
+  // Wire header controls & narrative cards
   scenarioButtons.forEach((btn, idx) => {
-    btn.addEventListener('click', () => startScenarioMorph(idx));
+    btn.addEventListener('click', () => {
+      deterministicLocked = false;
+      startScenarioDarknessFade(idx);
+    });
   });
 
-  chapterButtons.forEach((btn, idx) => {
-    btn.addEventListener('click', () =>
-      setChapterInternal(idx as TopologyMode, false, true),
-    );
+  stageButtons.forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+      deterministicLocked = false;
+      setStageInternal(idx as StageIndex, false, true);
+    });
   });
 
-  chapterCards.forEach((card) => {
-    card.addEventListener('click', () => {
-      const idx = Number(card.dataset.lsChapter) as TopologyMode;
-      setChapterInternal(idx, false, true);
+  stageCards.forEach((card) => {
+    const onActivate = (): void => {
+      deterministicLocked = false;
+      const idx = Number(card.dataset.lsStage ?? card.dataset.lsChapter) as StageIndex;
+      setStageInternal(idx, false, true);
+    };
+    card.addEventListener('click', onActivate);
+    card.addEventListener('keydown', (e: KeyboardEvent) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onActivate();
+      }
     });
   });
 
   if (autoTourBtn) {
     autoTourBtn.addEventListener('click', () => {
+      deterministicLocked = false;
       setAutoTourInternal(!autoTour);
     });
   }
 
-  // Pointer drag-to-orbit on the 3D canvas
+  // Keyboard shortcuts 1–8 (toggle slit; Shift+1–8 solos slit) when section is visible
+  const onKeyDown = (e: KeyboardEvent): void => {
+    if (!inView || deterministicLocked) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const target = e.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+
+    let slitIdx = -1;
+    if (e.code.startsWith('Digit') && e.code.length === 6) {
+      const n = Number(e.code.charAt(5));
+      if (n >= 1 && n <= 8) slitIdx = n - 1;
+    } else if (e.key >= '1' && e.key <= '8') {
+      slitIdx = Number(e.key) - 1;
+    }
+
+    if (slitIdx >= 0 && slitIdx < 8) {
+      e.preventDefault();
+      stopPlayRamp();
+      claimManualOverride();
+      if (e.shiftKey) {
+        for (let m = 0; m < 8; m++) {
+          tweenSlitTo(m, m === slitIdx ? 1 : 0, 0.28);
+        }
+        rampValue = 1;
+      } else {
+        const nextVal = targetSlitAlpha[slitIdx] > 0.5 ? 0 : 1;
+        tweenSlitTo(slitIdx, nextVal, 0.28);
+        rampValue = sumSlitAlpha(targetSlitAlpha);
+      }
+      if (reducedMotion) renderFrameNow();
+    }
+  };
+  window.addEventListener('keydown', onKeyDown);
+
+  // Pointer drag-to-orbit on 3D canvas
   let dragging = false;
   let dragStartX = 0;
   let dragStartY = 0;
@@ -395,7 +905,7 @@ export async function mountLightSurface(
     try {
       canvas.setPointerCapture(e.pointerId);
     } catch {
-      // Ignore capture errors on synthetic events
+      // Ignore synthetic capture failures
     }
   };
 
@@ -439,64 +949,69 @@ export async function mountLightSurface(
   canvas.addEventListener('pointercancel', onPointerUp);
   canvas.addEventListener('dblclick', onDoubleClick);
 
-  // Desktop sticky scrollytelling scroll sync
+  // Desktop sticky scrollytelling scroll sync across 6 stages [0, 5]
   let scrollRafPending = false;
-  const computeScrollChapterProgress = (): void => {
+  const computeScrollStageProgress = (): void => {
     scrollRafPending = false;
     if (
       deterministicLocked ||
       autoTour ||
       !isDesktopScrolly() ||
-      chapterCards.length < 2 ||
-      performance.now() < manualChapterLockUntil
+      stageCards.length < 2 ||
+      performance.now() < manualStageLockUntil
     ) {
       return;
     }
 
     const focalY = window.innerHeight * 0.42;
-    const centers = chapterCards.map((card) => {
+    const centers = stageCards.map((card) => {
       const r = card.getBoundingClientRect();
       return r.top + r.height * 0.42;
     });
 
+    let nextProgress = 0;
     if (focalY <= centers[0]) {
-      targetChapterProgress = 0;
-      return;
-    }
-    const lastIdx = centers.length - 1;
-    if (focalY >= centers[lastIdx]) {
-      targetChapterProgress = lastIdx;
-      return;
+      nextProgress = 0;
+    } else {
+      const lastIdx = centers.length - 1;
+      if (focalY >= centers[lastIdx]) {
+        nextProgress = Math.min(MAX_STAGE_PROGRESS, lastIdx);
+      } else {
+        for (let i = 0; i < lastIdx; i++) {
+          if (focalY >= centers[i] && focalY <= centers[i + 1]) {
+            const span = Math.max(1, centers[i + 1] - centers[i]);
+            nextProgress = i + clamp((focalY - centers[i]) / span, 0, 1);
+            break;
+          }
+        }
+      }
     }
 
-    for (let i = 0; i < lastIdx; i++) {
-      if (focalY >= centers[i] && focalY <= centers[i + 1]) {
-        const span = Math.max(1, centers[i + 1] - centers[i]);
-        targetChapterProgress = i + clamp((focalY - centers[i]) / span, 0, 1);
-        return;
-      }
+    targetStageProgress = clamp(nextProgress, 0, MAX_STAGE_PROGRESS);
+
+    // Release manual override smoothly once the user scrolls > 0.5 stage away
+    if (manualOverride && Math.abs(targetStageProgress - overrideStageAnchor) > 0.5) {
+      manualOverride = false;
+      stopPlayRamp();
+    }
+
+    if (targetStageProgress < 4.2) {
+      stage6AutoRampArmed = true;
     }
   };
 
   const onScroll = (): void => {
     if (!scrollRafPending) {
       scrollRafPending = true;
-      window.requestAnimationFrame(computeScrollChapterProgress);
+      window.requestAnimationFrame(computeScrollStageProgress);
     }
   };
   window.addEventListener('scroll', onScroll, { passive: true });
 
-  // ResizeObserver for crisp DPR-scaled WebGL canvas sizing
+  // ResizeObserver for crisp DPR-scaled WebGL/Canvas2D sizing
   const stageWrap = canvas.parentElement ?? root;
-  const syncCanvasSize = (): void => {
-    const rect = stageWrap.getBoundingClientRect();
-    const w = Math.max(260, rect.width);
-    const h = Math.max(220, rect.height);
-    renderer.resize(w, h, window.devicePixelRatio || 1);
-  };
-
   const resizeObserver = new ResizeObserver(() => {
-    syncCanvasSize();
+    engine.resize();
     renderFrameNow();
   });
   resizeObserver.observe(stageWrap);
@@ -511,18 +1026,76 @@ export async function mountLightSurface(
   visibilityObserver.observe(root);
 
   function renderFrameNow(): void {
-    renderer.render(state);
-    hud.update(state);
-    syncChapterUI(state.chapterProgress);
+    const n = manifest.scenarios.length;
+    if (n === 0) return;
+    const scIdx = ((state.scenarioIndex % n) + n) % n;
+    const meta = manifest.scenarios[scIdx];
+    const basis = basisCache.get(scIdx);
+    if (!basis) return;
+
+    // Effective slit amplitudes attenuated cleanly by darkness-fade envelope during scenario swaps
+    const effectiveAlpha: SlitAlphaTuple = [
+      state.slitAlpha[0] * fadeEnvelope,
+      state.slitAlpha[1] * fadeEnvelope,
+      state.slitAlpha[2] * fadeEnvelope,
+      state.slitAlpha[3] * fadeEnvelope,
+      state.slitAlpha[4] * fadeEnvelope,
+      state.slitAlpha[5] * fadeEnvelope,
+      state.slitAlpha[6] * fadeEnvelope,
+      state.slitAlpha[7] * fadeEnvelope,
+    ];
+
+    const key = [
+      scIdx,
+      Math.round(state.weightGamma * 1000),
+      ...effectiveAlpha.map((a) => Math.round(a * 1000)),
+      ...currentInputVector.map((x) => Math.round(x * 1000)),
+    ].join('|');
+
+    let composed: ComposedWavefield;
+    if (key !== cachedComposeKey || !cachedComposed) {
+      cachedComposeKey = key;
+      composed = composeWavefield(
+        basis,
+        blankBasis,
+        manifest.physics,
+        currentInputVector,
+        effectiveAlpha,
+        state.weightGamma,
+      );
+      cachedComposed = composed;
+    } else {
+      composed = cachedComposed;
+    }
+
+    const renderState: RenderControlState =
+      fadeEnvelope < 0.999
+        ? { ...state, slitAlpha: effectiveAlpha }
+        : state;
+
+    engine.render(composed, meta, renderState);
+    hud.update({
+      state: renderState,
+      meta,
+      composed,
+      inputVector: currentInputVector,
+      rampValue,
+      rampPlaying,
+    });
+    syncStageUI(state.stageProgress);
   }
 
-  // Initial state paint
+  // Initial paint
   updateMobileNarrative(0);
-  syncCanvasSize();
-  computeScrollChapterProgress();
-  state.chapterProgress = targetChapterProgress;
+  engine.resize();
+  computeScrollStageProgress();
+  state.stageProgress = targetStageProgress;
+  const startChoreo = computeStageChoreography(state.stageProgress);
+  applySlitAlphaImmediate(startChoreo.slitAlpha);
+  state.weightGamma = startChoreo.weightGamma;
+  targetWeightGamma = startChoreo.weightGamma;
   renderFrameNow();
-  root.setAttribute('data-ls-ready', renderer.kind);
+  root.setAttribute('data-ls-ready', rendererKind);
 
   // Main 60fps animation loop
   const tick = (nowMs: number): void => {
@@ -537,52 +1110,164 @@ export async function mountLightSurface(
     const dt = lastFrameMs > 0 ? Math.min(0.05, (nowMs - lastFrameMs) * 0.001) : 0.016;
     lastFrameMs = nowMs;
 
-    if (reducedMotion) {
-      return;
-    }
+    if (reducedMotion) return;
 
-    // Continuous smooth laser scan plane sweep along z in [0, 1]
+    // Continuous laser metrology scan plane sweep & carrier phase
     state.scanZ = (state.scanZ + dt * 0.145) % 1.0;
     state.opticalPhase += dt * 2.15;
 
-    // Auto-tour progression across chapters 0 -> 4 + scenario cycling
+    // Auto-tour progression across all 6 stages (0 -> 5) + clean darkness-fade scenario cycling
     if (autoTour) {
       autoTourClock += dt;
-      const segDur = 5.2;
-      const totalCycle = segDur * 5;
+      const segDur = 5.4;
+      const totalCycle = segDur * 6;
       const prevLap = Math.floor((autoTourClock - dt) / totalCycle);
       const currLap = Math.floor(autoTourClock / totalCycle);
-      if (currLap > prevLap && data.wavefields.length > 1) {
-        startScenarioMorph(((state.targetScenarioIndex ?? state.scenarioIndex) + 1) % data.wavefields.length);
+      if (currLap > prevLap && manifest.scenarios.length > 1) {
+        const nextScenario =
+          ((pendingScenarioIndex ?? state.scenarioIndex) + 1) % manifest.scenarios.length;
+        startScenarioDarknessFade(nextScenario);
+        stage6AutoRampArmed = true;
       }
 
       const cycleT = autoTourClock % totalCycle;
       const segIdx = Math.floor(cycleT / segDur);
       const segFrac = (cycleT % segDur) / segDur;
-      // Hold cleanly for first 68% of each chapter, glide smoothly in final 32%
-      const moveFrac = smoothstep(0.68, 1.0, segFrac);
-      if (segIdx < 4) {
-        targetChapterProgress = segIdx + moveFrac;
+      const moveFrac = smoothstep(0.70, 1.0, segFrac);
+      if (segIdx < 5) {
+        targetStageProgress = segIdx + moveFrac;
       } else {
-        targetChapterProgress = 4 * (1 - moveFrac);
+        targetStageProgress = 5 * (1 - moveFrac);
       }
     }
 
-    // Smooth scenario GPU morph
-    if (scenarioMorphT < 1) {
-      scenarioMorphT = Math.min(1, scenarioMorphT + dt / 0.82);
-      state.scenarioBlend = smoothstep(0, 1, scenarioMorphT);
-      if (scenarioMorphT >= 1 && state.targetScenarioIndex !== undefined) {
-        state.scenarioIndex = state.targetScenarioIndex;
-        state.scenarioBlend = 0;
+    // Scenario darkness-fade transition (α -> 0, swap basis, re-ignite — zero PDE crossfade)
+    if (fadePhase === 'fading-out') {
+      fadeElapsed += dt;
+      const t = clamp(fadeElapsed / FADE_OUT_DURATION_S, 0, 1);
+      fadeEnvelope = 1 - smoothstep(0, 1, t);
+      if (t >= 1 && pendingScenarioIndex !== null && basisCache.has(pendingScenarioIndex)) {
+        state.scenarioIndex = pendingScenarioIndex;
+        pendingScenarioIndex = null;
+        const meta = manifest.scenarios[state.scenarioIndex];
+        state.inputPresetIndex = meta?.modality.defaultPresetIndex ?? 0;
+        const freshVec = getPresetInputVector(meta, state.inputPresetIndex);
+        currentInputVector = Array.from(freshVec);
+        inputFromVector = Array.from(freshVec);
+        inputTargetVector = Array.from(freshVec);
+        inputTweenElapsed = INPUT_TWEEN_DURATION_S;
+        fadePhase = 'fading-in';
+        fadeElapsed = 0;
+        fadeEnvelope = 0;
+      }
+    } else if (fadePhase === 'fading-in') {
+      fadeElapsed += dt;
+      const t = clamp(fadeElapsed / FADE_IN_DURATION_S, 0, 1);
+      fadeEnvelope = smoothstep(0, 1, t);
+      if (t >= 1) {
+        fadeEnvelope = 1;
+        fadePhase = 'idle';
       }
     }
 
-    // Smoothly damp chapter progress & pointer orbit
+    // Input preset vector tween (within same scenario — linear PDE exact!)
+    if (inputTweenElapsed < INPUT_TWEEN_DURATION_S) {
+      inputTweenElapsed = Math.min(INPUT_TWEEN_DURATION_S, inputTweenElapsed + dt);
+      const t = smoothstep(0, 1, inputTweenElapsed / INPUT_TWEEN_DURATION_S);
+      for (let m = 0; m < 8; m++) {
+        currentInputVector[m] =
+          (inputFromVector[m] ?? 0) + ((inputTargetVector[m] ?? 0) - (inputFromVector[m] ?? 0)) * t;
+      }
+    }
+
+    // Damped stage progress & pointer orbit
     const damp = 1 - Math.exp(-dt * 8.5);
-    state.chapterProgress += (targetChapterProgress - state.chapterProgress) * damp;
-    state.orbitYawOffset = (state.orbitYawOffset ?? 0) + (targetOrbitYaw - (state.orbitYawOffset ?? 0)) * damp;
-    state.orbitPitchOffset = (state.orbitPitchOffset ?? 0) + (targetOrbitPitch - (state.orbitPitchOffset ?? 0)) * damp;
+    state.stageProgress += (targetStageProgress - state.stageProgress) * damp;
+    state.orbitYawOffset =
+      (state.orbitYawOffset ?? 0) + (targetOrbitYaw - (state.orbitYawOffset ?? 0)) * damp;
+    state.orbitPitchOffset =
+      (state.orbitPitchOffset ?? 0) + (targetOrbitPitch - (state.orbitPitchOffset ?? 0)) * damp;
+
+    // Hold-to-compare incoherent blend (fast 120ms snap)
+    const incohRate = targetIncoherentCompare > state.incoherentCompare ? 22 : 16;
+    state.incoherentCompare +=
+      (targetIncoherentCompare - state.incoherentCompare) * (1 - Math.exp(-dt * incohRate));
+    if (Math.abs(targetIncoherentCompare - state.incoherentCompare) < 0.002) {
+      state.incoherentCompare = targetIncoherentCompare;
+    }
+
+    // Auto-trigger live 1->8 staircase on entering Stage 6 (index 5) if not manually overridden
+    if (
+      !manualOverride &&
+      !rampPlaying &&
+      stage6AutoRampArmed &&
+      state.stageProgress >= 4.72
+    ) {
+      stage6AutoRampArmed = false;
+      state.rampOrder = 'lr';
+      startPlayRamp(false);
+    }
+
+    // Drive slitAlpha & weightGamma from either Play 1->8, Manual Tweens, or 6-Stage Choreography
+    if (rampPlaying) {
+      rampClock += dt;
+      const rampDur = autoTour ? 4.2 : RAMP_PLAY_DURATION_S;
+      const frac = clamp(rampClock / rampDur, 0, 1);
+      rampValue = evaluateStaircaseRamp(frac);
+      const nextAlpha = slitAlphaFromRamp(rampValue, state.rampOrder);
+      for (let m = 0; m < 8; m++) {
+        state.slitAlpha[m] = nextAlpha[m];
+        targetSlitAlpha[m] = nextAlpha[m];
+        slitTweens[m].active = false;
+      }
+      if (gammaTween.active) {
+        gammaTween.elapsed = Math.min(gammaTween.duration, gammaTween.elapsed + dt);
+        const gt = smoothstep(0, 1, gammaTween.elapsed / gammaTween.duration);
+        state.weightGamma = gammaTween.from + (gammaTween.to - gammaTween.from) * gt;
+        if (gammaTween.elapsed >= gammaTween.duration) gammaTween.active = false;
+      }
+      if (frac >= 1) {
+        rampPlaying = false;
+        rampValue = 8;
+        applySlitAlphaImmediate([1, 1, 1, 1, 1, 1, 1, 1]);
+      }
+    } else if (manualOverride) {
+      for (let m = 0; m < 8; m++) {
+        const tw = slitTweens[m];
+        if (tw.active) {
+          tw.elapsed = Math.min(tw.duration, tw.elapsed + dt);
+          const t = smoothstep(0, 1, tw.elapsed / tw.duration);
+          state.slitAlpha[m] = tw.from + (tw.to - tw.from) * t;
+          if (tw.elapsed >= tw.duration) {
+            state.slitAlpha[m] = tw.to;
+            tw.active = false;
+          }
+        }
+      }
+      if (gammaTween.active) {
+        gammaTween.elapsed = Math.min(gammaTween.duration, gammaTween.elapsed + dt);
+        const t = smoothstep(0, 1, gammaTween.elapsed / gammaTween.duration);
+        state.weightGamma = gammaTween.from + (gammaTween.to - gammaTween.from) * t;
+        if (gammaTween.elapsed >= gammaTween.duration) {
+          state.weightGamma = gammaTween.to;
+          gammaTween.active = false;
+        }
+      }
+      rampValue = sumSlitAlpha(state.slitAlpha);
+    } else {
+      // Scripted 6-stage physical choreography smoothly tracked
+      const choreo = computeStageChoreography(state.stageProgress);
+      const physDamp = 1 - Math.exp(-dt * 11.0);
+      for (let m = 0; m < 8; m++) {
+        state.slitAlpha[m] += (choreo.slitAlpha[m] - state.slitAlpha[m]) * physDamp;
+        targetSlitAlpha[m] = choreo.slitAlpha[m];
+        slitTweens[m].active = false;
+      }
+      state.weightGamma += (choreo.weightGamma - state.weightGamma) * physDamp;
+      targetWeightGamma = choreo.weightGamma;
+      gammaTween.active = false;
+      rampValue = sumSlitAlpha(state.slitAlpha);
+    }
 
     renderFrameNow();
   };
@@ -592,19 +1277,55 @@ export async function mountLightSurface(
   }
 
   const controller: LightSurfaceController = {
-    setChapter(index: TopologyMode, immediate = false): void {
+    setStage(index: StageIndex, immediate = false): void {
       deterministicLocked = false;
-      setChapterInternal(index, immediate, false);
+      setStageInternal(index, immediate, false);
     },
-    setChapterProgress(progress: number): void {
+    setStageProgress(progress: number): void {
       deterministicLocked = false;
       setAutoTourInternal(false);
-      targetChapterProgress = clamp(progress, 0, 4);
-      state.chapterProgress = targetChapterProgress;
+      manualOverride = false;
+      stopPlayRamp();
+      targetStageProgress = clamp(progress, 0, MAX_STAGE_PROGRESS);
+      state.stageProgress = targetStageProgress;
+      const choreo = computeStageChoreography(state.stageProgress);
+      applySlitAlphaImmediate(choreo.slitAlpha);
+      state.weightGamma = choreo.weightGamma;
+      targetWeightGamma = choreo.weightGamma;
       renderFrameNow();
     },
     setScenario(index: number): void {
-      startScenarioMorph(index);
+      deterministicLocked = false;
+      startScenarioDarknessFade(index);
+    },
+    setInputPreset(presetIndex: number): void {
+      deterministicLocked = false;
+      selectInputPresetInternal(presetIndex);
+    },
+    setSlitAlpha(alpha: readonly number[]): void {
+      deterministicLocked = false;
+      stopPlayRamp();
+      claimManualOverride();
+      const next = makeSlitTuple(alpha);
+      for (let m = 0; m < 8; m++) {
+        tweenSlitTo(m, next[m], 0.28);
+      }
+      rampValue = sumSlitAlpha(next);
+      if (reducedMotion) renderFrameNow();
+    },
+    setWeightGamma(gamma: number): void {
+      deterministicLocked = false;
+      claimManualOverride();
+      tweenGammaTo(gamma, 0.32);
+      if (reducedMotion) renderFrameNow();
+    },
+    setIncoherentCompare(mix: number): void {
+      deterministicLocked = false;
+      targetIncoherentCompare = clamp(mix, 0, 1);
+      if (reducedMotion) {
+        state.incoherentCompare = targetIncoherentCompare;
+        renderFrameNow();
+      }
     },
     setAutoTour(enabled: boolean): void {
       deterministicLocked = false;
@@ -613,16 +1334,35 @@ export async function mountLightSurface(
     renderDeterministic(next: RenderControlState): void {
       deterministicLocked = true;
       autoTour = false;
-      state.chapterProgress = clamp(next.chapterProgress, 0, 4);
-      targetChapterProgress = state.chapterProgress;
-      const n = data.wavefields.length;
+      rampPlaying = false;
+      manualOverride = true;
+      fadePhase = 'idle';
+      fadeEnvelope = 1;
+      pendingScenarioIndex = null;
+
+      const n = manifest.scenarios.length;
+      state.stageProgress = clamp(next.stageProgress, 0, MAX_STAGE_PROGRESS);
+      targetStageProgress = state.stageProgress;
       state.scenarioIndex = ((next.scenarioIndex % n) + n) % n;
-      state.targetScenarioIndex =
-        next.targetScenarioIndex !== undefined
-          ? ((next.targetScenarioIndex % n) + n) % n
-          : state.scenarioIndex;
-      state.scenarioBlend = clamp(next.scenarioBlend ?? 0, 0, 1);
-      scenarioMorphT = state.scenarioBlend > 0 ? state.scenarioBlend : 1;
+
+      const meta = manifest.scenarios[state.scenarioIndex];
+      const maxP = Math.max(0, (meta?.modality.presetInputs.length ?? 1) - 1);
+      state.inputPresetIndex = clamp(Math.round(next.inputPresetIndex), 0, maxP);
+
+      const vec = getPresetInputVector(meta, state.inputPresetIndex);
+      currentInputVector = Array.from(vec);
+      inputFromVector = Array.from(vec);
+      inputTargetVector = Array.from(vec);
+      inputTweenElapsed = INPUT_TWEEN_DURATION_S;
+
+      applySlitAlphaImmediate(makeSlitTuple(next.slitAlpha));
+      state.weightGamma = clamp(next.weightGamma, 0, 1);
+      targetWeightGamma = state.weightGamma;
+      gammaTween.active = false;
+
+      state.incoherentCompare = clamp(next.incoherentCompare, 0, 1);
+      targetIncoherentCompare = state.incoherentCompare;
+      state.rampOrder = next.rampOrder === 'center' ? 'center' : 'lr';
       state.scanZ = clamp(next.scanZ, 0, 1);
       state.opticalPhase = next.opticalPhase;
       state.orbitYawOffset = next.orbitYawOffset ?? 0;
@@ -630,24 +1370,29 @@ export async function mountLightSurface(
       targetOrbitYaw = state.orbitYawOffset;
       targetOrbitPitch = state.orbitPitchOffset;
 
-      syncScenarioButtons(
-        state.scenarioBlend > 0.5 ? state.targetScenarioIndex : state.scenarioIndex,
-      );
-      syncChapterUI(state.chapterProgress, true);
-      syncCanvasSize();
-      renderFrameNow();
+      syncScenarioButtons(state.scenarioIndex);
+      syncStageUI(state.stageProgress, true);
+      engine.resize();
+
+      if (basisCache.has(state.scenarioIndex)) {
+        renderFrameNow();
+      } else {
+        void ensureScenarioBasis(state.scenarioIndex).then(() => renderFrameNow());
+      }
     },
     getState() {
       return {
         ...state,
-        activeChapter: activeChapterFromProgress(state.chapterProgress),
-        renderer: renderer.kind,
+        slitAlpha: makeSlitTuple(state.slitAlpha),
+        activeStage: activeStageFromProgress(state.stageProgress),
+        renderer: rendererKind,
       };
     },
     destroy(): void {
       destroyed = true;
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('keydown', onKeyDown);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
@@ -655,15 +1400,75 @@ export async function mountLightSurface(
       canvas.removeEventListener('dblclick', onDoubleClick);
       resizeObserver.disconnect();
       visibilityObserver.disconnect();
-      renderer.dispose();
+      hud.destroy();
+      engine.destroy();
+      if (activeController === controller) {
+        activeController = null;
+      }
     },
   };
 
+  activeController = controller;
   window.__ASPHERIC_CONTROLLER__ = controller;
   return controller;
 }
 
-// Auto-mount on page load unless explicitly controlled externally
+// Top-level LightSurfaceController exports so `window.AsphericLightSurface`
+// directly implements LightSurfaceController (plus mountLightSurface / createStandaloneEngine)
+export function setStage(index: StageIndex, immediate?: boolean): void {
+  activeController?.setStage(index, immediate);
+}
+
+export function setStageProgress(progress: number): void {
+  activeController?.setStageProgress(progress);
+}
+
+export function setScenario(index: number): void {
+  activeController?.setScenario(index);
+}
+
+export function setInputPreset(presetIndex: number): void {
+  activeController?.setInputPreset(presetIndex);
+}
+
+export function setSlitAlpha(alpha: readonly number[]): void {
+  activeController?.setSlitAlpha(alpha);
+}
+
+export function setWeightGamma(gamma: number): void {
+  activeController?.setWeightGamma(gamma);
+}
+
+export function setIncoherentCompare(mix: number): void {
+  activeController?.setIncoherentCompare(mix);
+}
+
+export function setAutoTour(enabled: boolean): void {
+  activeController?.setAutoTour(enabled);
+}
+
+export function renderDeterministic(state: RenderControlState): void {
+  activeController?.renderDeterministic(state);
+}
+
+export function getState(): Readonly<
+  RenderControlState & { activeStage: StageIndex; renderer: 'webgl' | 'canvas2d' }
+> {
+  if (activeController) {
+    return activeController.getState();
+  }
+  return {
+    ...defaultState(),
+    activeStage: 0,
+    renderer: 'webgl',
+  };
+}
+
+export function destroy(): void {
+  activeController?.destroy();
+}
+
+// Auto-mount on page load unless explicitly controlled externally (e.g. HyperFrames)
 if (typeof document !== 'undefined') {
   const autoInit = (): void => {
     if (window.__ASPHERIC_MANUAL_MOUNT__) return;
