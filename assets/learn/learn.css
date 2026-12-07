@@ -1121,7 +1121,8 @@ nav .container {
 .dock-slider {
   -webkit-appearance: none;
   appearance: none;
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
   height: 6px;
   border-radius: 999px;
   background: rgba(148, 184, 224, 0.2);
@@ -1185,9 +1186,11 @@ nav .container {
   font-size: 0.75rem;
   font-weight: 600;
   color: #e0f2fe;
-  min-width: 68px;
+  min-width: 48px;
+  flex-shrink: 0;
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Telemetry Footer Strip */

@@ -12,104 +12,105 @@
   var STAGE_META = [
     {
       index: 0,
-      badge: 'LAB 01 · 2D WAVE TANK · RIPPLES OF LIGHT',
-      cornerTL: 'CYAN = + PEAK · AMBER = − VALLEY',
-      cornerBL: 'TAP ANYWHERE IN THE POND TO DROP A SPLASH',
+      badge: 'LAB 01 · 2D WAVE TANK · ELECTROMAGNETIC WAVES',
+      cornerTL: 'CYAN = + CREST (+1) · AMBER = − TROUGH (−1)',
+      cornerBL: 'CLICK ANYWHERE IN THE TANK TO EMIT A RIPPLE',
       tag: '[01 / LIGHT AS A WAVE]',
-      title: 'Light Travels Like Ripples on a Pond',
-      lead: 'Light isn\u2019t just a straight laser pointer \u2014 up close, it\u2019s a tiny wave with high peaks and low valleys.',
-      body: 'Imagine dropping a pebble into a still dark pond. Smooth rings race outward: bright cyan peaks (+) rise up, followed by warm amber valleys (\u2212) dipping down. Every laser beam is made of trillions of these tiny waves marching forward in step!',
-      tryText: 'Tap anywhere in the pond to drop extra ripples, or switch to \u201cLaser Beam\u201d and hit Freeze to inspect one full wavelength (\u03bb).',
-      ideaLabel: 'BIG IDEA #1',
-      ideaText: 'Light is a marching wave of + Peaks (cyan) and \u2212 Valleys (amber).',
+      title: 'Light Travels as an Oscillating Wave',
+      lead: 'A laser beam isn\u2019t just a static ray \u2014 it is a coherent electromagnetic wave oscillating between positive crests (+) and negative troughs (\u2212).',
+      body: 'Think of ripples across a dark tank. Bright cyan crests (+) represent positive electric-field amplitude, while warm amber troughs (\u2212) represent negative amplitude. The distance between consecutive crests is one wavelength (\u03bb). Because wave fields carry both + and \u2212 signs naturally, light can encode signed numbers directly.',
+      tryText: 'Click in the tank to trigger secondary ripples, switch between \u201cPoint Source\u201d and \u201cPlane Wave\u201d, or hit Freeze to measure one wavelength (\u03bb).',
+      ideaLabel: 'KEY PRINCIPLE #1',
+      ideaText: 'Light oscillates between + Crests (cyan) and \u2212 Troughs (amber) every wavelength \u03bb.',
     },
     {
       index: 1,
-      badge: 'LAB 02 · DOUBLE-SLIT EXPERIMENT · INTERFERENCE',
-      cornerTL: 'YOUNG DOUBLE-SLIT WAVE LAB',
-      cornerBL: 'DRAG THE PROBE ON THE RIGHT SCREEN TO INSPECT STRIPES',
-      tag: '[02 / WHEN TWO WAVES MEET]',
-      title: 'When Two Waves Meet (The Double-Slit Lab)',
-      lead: 'Two lights can actually make DARKNESS when a peak meets a valley!',
-      body: 'When a single light wave squeezes through two tiny doorways (Slit 1 and Slit 2), two new sets of ripples spread out and overlap. Where two cyan peaks meet (+ and +), they build a super-bright stripe. Where a peak meets an amber valley (+ and \u2212), they cancel out to pure darkness!',
-      tryText: 'Turn Slit 2 OFF to see one smooth glow. Then turn Slit 2 BACK ON and watch dark stripes appear out of nowhere!',
-      ideaLabel: 'BIG IDEA #2',
-      ideaText: '+ Peak + Peak = SUPER BRIGHT  \u00b7  + Peak + \u2212 Valley = DARK!',
+      badge: 'LAB 02 · YOUNG DOUBLE-SLIT · INTERFERENCE',
+      cornerTL: 'COHERENT SUPERPOSITION · 2 SLITS',
+      cornerBL: 'DRAG THE PROBE ON THE DETECTOR SCREEN TO INSPECT FRINGES',
+      tag: '[02 / SUPERPOSITION & INTERFERENCE]',
+      title: 'Adding & Subtracting Light (Double-Slit Lab)',
+      lead: 'When two coherent light waves overlap, their signed amplitudes add before producing brightness \u2014 so two beams can cancel into pure darkness.',
+      body: 'Passing a laser through two narrow slits creates two overlapping wavefields. Where crests meet crests (+ and +), amplitudes double and intensity jumps 4\u00d7 (constructive interference). Where a crest meets a trough (+ and \u2212), the fields sum to zero and leave a dark nodal fringe (destructive interference).',
+      tryText: 'Turn Slit 2 OFF to see a single smooth diffraction pattern. Turn Slit 2 BACK ON and watch dark cancellation fringes carve straight through the glow.',
+      ideaLabel: 'KEY PRINCIPLE #2',
+      ideaText: 'Constructive (+ + = 4\u00d7 bright)  \u00b7  Destructive (+ \u2212 = 0 dark)',
     },
     {
       index: 2,
-      badge: 'LAB 03 · MICHELSON INTERFEROMETER · PHASE SWITCH',
-      cornerTL: 'BEAM SPLITTER + PHASE-DELAY GLASS',
-      cornerBL: 'DRAG THE EMERALD GLASS OR SLIDER FROM 0 TO \u00bd WAVE',
-      tag: '[03 / THE SECRET SWITCH]',
-      title: 'Shifting a Wave\u2019s Timing (Phase)',
-      lead: 'By nudging a wave\u2019s timing (its phase), one single beam can carry BOTH positive (+) and negative (\u2212) numbers \u2014 that\u2019s how light learns to subtract!',
-      body: 'A half-mirror splits one laser into two paths: Top and Right. Slide the emerald glass into the Right path to hold that wave back by just half a wavelength (\u00bd \u03bb). When the two halves recombine at the detector, every peak hits a valley \u2014 flipping the light cleanly from 100% BRIGHT (YES) to 0% DARK (NO)!',
-      tryText: 'Slide the Phase-Delay Glass to exactly 0.50 \u03bb (\u00bd wave) and watch the output light drop all the way to 0% DARK!',
-      ideaLabel: 'BIG IDEA #3',
-      ideaText: '0 \u03bb shift = YES (+1 Bright)  \u00b7  \u00bd \u03bb shift = NO (\u22121 Cancels to Dark)',
+      badge: 'LAB 03 · MICHELSON INTERFEROMETER · PHASE ENCODING',
+      cornerTL: 'BEAM SPLITTER + PHASE-DELAY PLATE',
+      cornerBL: 'DRAG THE PHASE-DELAY BLOCK OR SLIDER FROM 0 TO \u00bd \u03bb',
+      tag: '[03 / PHASE AS A SIGN BIT]',
+      title: 'Controlling Sign with Timing (Phase Shift)',
+      lead: 'Delaying a wave by half a wavelength (\u00bd \u03bb = 180\u00b0) multiplies its amplitude by \u22121 \u2014 letting a photonic chip perform exact signed subtraction.',
+      body: 'A 50/50 beam splitter sends one laser down two arms: a fixed reference arm (Top) and a phase-shifted arm (Right). Increasing the emerald glass delay from 0 to \u00bd \u03bb shifts Arm B\u2019s crests onto Arm A\u2019s troughs, smoothly modulating detector intensity I = cos\u00b2(\u03c0\u0394\u03c6) from 100% BRIGHT (+1) to 0% DARK (\u22121 cancels +1).',
+      tryText: 'Slide the Phase-Delay Plate to 0.50 \u03bb (180\u00b0) and watch the Arm A + Arm B output waveform flatten to zero at the detector.',
+      ideaLabel: 'KEY PRINCIPLE #3',
+      ideaText: '0 \u03bb shift = +1 weight (in-phase)  \u00b7  \u00bd \u03bb shift = \u22121 weight (phase flip)',
     },
     {
       index: 3,
-      badge: 'LAB 04 · CRYSTAL WEIGHT MASK · STEERING LIGHT',
-      cornerTL: 'EMERALD PATCHES = SLOWER GLASS (+Δn)',
-      cornerBL: 'CLICK OR DRAG INSIDE THE CRYSTAL TO PAINT SLOW-GLASS PATCHES',
-      tag: '[04 / SLOWING LIGHT TO STEER IT]',
-      title: 'Slowing Light Down to Steer It',
-      lead: 'When we shine a pattern onto our special crystal, tiny patches slow light down just a hair \u2014 bending and steering waves right where we want. That pattern IS the AI model\u2019s memory (its weights)!',
-      body: 'Picture a marching band walking straight ahead. If the kids on the top side step into thick mud and slow down, the kids on the bottom keep marching fast \u2014 and the whole line swings toward the mud! Emerald slow-glass patches bend light waves the exact same way.',
-      tryText: 'Try \u201cConvex Lens\u201d to focus light into the middle, \u201cTop Prism\u201d to steer it upward, or paint your own emerald glass right on the crystal!',
-      ideaLabel: 'BIG IDEA #4',
-      ideaText: 'Slower glass bends waves toward it \u2014 a light pattern programs the AI weights!',
+      badge: 'LAB 04 · REFRACTIVE INDEX MASK · WAVE STEERING',
+      cornerTL: 'DARK = BASE CRYSTAL (n\u2080) · EMERALD = SLOW GLASS (+\u0394n)',
+      cornerBL: 'CLICK OR DRAG CELLS TO PAINT EMERALD SLOW-GLASS REGIONS',
+      tag: '[04 / REFRACTIVE INDEX & WEIGHTS]',
+      title: 'Steering Waves with Refractive Index (+\u0394n)',
+      lead: 'Dark cells are ordinary fast crystal (n\u2080); emerald blocks have a slightly higher refractive index (n\u2080 + \u0394n) that slows light and bends wavefronts toward them.',
+      body: 'Just like a car axle or marching row turning when one side hits slower pavement, the portion of a wavefront inside an emerald slow-glass block lags behind the fast side \u2014 pivoting the entire beam (Snell\u2019s Law). Projecting a pattern of +\u0394n blocks onto lithium niobate physically writes the neural network\u2019s weights into the crystal.',
+      tryText: 'Switch between Convex Lens (focuses 90% to Center) and Steer Up, or paint emerald slow-glass blocks directly across the dark crystal cells.',
+      ideaLabel: 'KEY PRINCIPLE #4',
+      ideaText: 'Dark cell = fast crystal (n\u2080)  \u00b7  Emerald block = slow glass (+\u0394n) that bends light',
     },
     {
       index: 4,
-      badge: 'LAB 05 · 4-BEAM TEAMWORK · SUPERLINEAR GAIN',
-      cornerTL: 'COHERENT WAVE TEAMWORK (1 \u2192 4 BEAMS)',
-      cornerBL: 'CLICK ANY ANSWER BUCKET TO REPROGRAM THE CRYSTAL LIVE',
-      tag: '[05 / TEAMWORK MAKES THE ANSWER GLOW]',
-      title: 'Teamwork Makes the Answer Glow',
-      lead: 'Add beams 1, 2, 3, and 4: all four crests line up at the right answer (16\u00d7 brighter!) while canceling to zero everywhere else!',
-      body: 'One beam alone is weak and blurry \u2014 every answer gets a tiny 6% glow. But when our crystal steers 4 waves so their peaks lock in step at the right answer, wave energy grows by the SQUARE of the beams (4\u00b2 = 16\u00d7!), while the wrong buckets cancel straight to 0%!',
-      tryText: 'Slide Active Beams from 1 \u2192 4, click \u201cDog\u201d or \u201cRocket\u201d, then toggle \u201cPlain Flashlights\u201d to see why wave teamwork beats ordinary light!',
-      ideaLabel: 'BIG IDEA #5',
-      ideaText: '4 teamed-up waves = 4\u00b2 = 16\u00d7 brighter winner & 0% on wrong answers!',
+      badge: 'LAB 05 · OPTICAL DIGIT CLASSIFIER · 4\u00d74 WEIGHT MATRIX',
+      cornerTL: 'INPUT HANDWRITING \u2192 FIXED 4\u00d74 PHASE WEIGHTS \u2192 DIGIT DETECTORS',
+      cornerBL: 'PICK A HANDWRITTEN DIGIT BELOW \u2014 WATCH THE SAME FIXED WEIGHTS RECOGNIZE IT',
+      tag: '[05 / HANDWRITING RECOGNITION WITH LIGHT]',
+      title: 'Recognizing Handwritten Digits via Coherent Interference',
+      lead: 'Feed a real handwritten digit (8, 4, 7, or 1) into 4 stroke lasers: a single fixed 4\u00d74 optical weight matrix routes all 4 waves in-phase onto the matching digit detector (16\u00d7 gain) while canceling the other three to 0%.',
+      body: 'Each input laser encodes one visual stroke of the handwritten digit: Right stem (|), Top bar (\u203e), Middle bar (\u2014), and Base (_) as +1 (cyan, 0 \u03bb) if ink is present or \u22121 (amber, \u00bd \u03bb) if blank. Inside the crystal, each row holds the fixed trained weights for one digit: Emerald [+] blocks pass phase unchanged (+1), while Amber [\u2212] blocks flip phase by \u00bd \u03bb (\u22121). Because \u22121 \u00d7 \u22121 = +1, only the matching digit\u2019s row aligns all 4 waves constructively (4\u00b2 = 16\u00d7 brightness)!',
+      tryText: 'Switch the handwritten input between 8, 4, 7, and 1 (notice the crystal weights stay fixed!), scrub Active Strokes 1 \u2192 4, then toggle \u201cIncoherent (No Phase)\u201d to see why interference is essential.',
+      ideaLabel: 'KEY PRINCIPLE #5',
+      ideaText: 'Output I_j = |\u03a3 w_ji \u00b7 x_i|\u00b2  \u00b7  Matching digit = 4\u00b2 (100%)  \u00b7  Wrong digits = 0\u00b2 (0%)',
     },
     {
       index: 5,
-      badge: 'LAB 06 · ASPHERIC LIGHT SURFACE · REAL CHIP',
-      cornerTL: 'THIN-FILM LITHIUM NIOBATE (LiNbO\u2083) · ~18 ps',
-      cornerBL: 'CLICK ANY SUPERPOWER BELOW TO HIGHLIGHT IT ON THE CHIP',
+      badge: 'LAB 06 · ASPHERIC LIGHT SURFACE · LiNbO\u2083 CHIP',
+      cornerTL: 'THIN-FILM LITHIUM NIOBATE (LiNbO\u2083) · ~18 ps PASS',
+      cornerBL: 'CLICK ANY SUBSYSTEM BELOW TO HIGHLIGHT IT ON THE CHIP',
       tag: '[06 / THE REAL ASPHERIC CHIP]',
-      title: 'From Simple Waves to the Real Light Surface',
-      lead: 'Everything you just discovered \u2014 waves, slits, phase shifts, slow-glass weights, and beam teamwork \u2014 happens at once inside Aspheric\u2019s lithium niobate crystal!',
-      body: 'Instead of moving billions of electrons through hot copper wires, Aspheric shines an AI weight pattern onto a tiny slab of lithium niobate and flashes input lasers across it. In one 18-picosecond flash of light, the waves interfere and light up the winning answer.',
-      tryText: 'Tap each of the 5 superpowers below to spot where it lives on the real chip, or switch workloads between Digit 4, 440 Hz Audio, and Next Word!',
-      ideaLabel: 'YOU JUST LEARNED PHOTONIC AI',
-      ideaText: 'Waves + Slits + Phase + Slow Glass + Teamwork = Aspheric Light Surface',
+      title: 'From 4-Stroke Digits to the Real Aspheric Light Surface',
+      lead: 'Every mechanism from Labs 1\u20135 \u2014 coherent waves, diffraction slits, phase-flip subtraction, projected +\u0394n/\u2212\u0394n weights, and k\u00b2 detector gain \u2014 runs simultaneously in thin-film lithium niobate.',
+      body: 'Instead of shuttling electrons through resistive copper interconnects, Aspheric projects trained neural weights optically onto a LiNbO\u2083 slab via the electro-optic Pockels effect and flashes coherent input beams across it. One ~18-picosecond pass executes the full optical matrix multiply for image recognition, audio classification, or LLM inference.',
+      tryText: 'Highlight each physical subsystem on the chip below, or switch live workloads between Handwritten Digit 4, 440 Hz Audio, and LLM Next-Token prediction.',
+      ideaLabel: 'READY FOR THE 3D WAVEGUIDE ENGINE?',
+      ideaText: 'Inspect exact 8-slit Green\u2019s superposition & 3D Poynting flow on the Pro Light Surface.',
     },
   ];
 
-  // Hadamard 4x4 orthogonal rows for Stage 5 exact wave cancellation
-  // Row 0 = all +1 (constructive winner); Rows 1..3 = exact zero sum at k=4
-  var HADAMARD_4 = [
-    [1, 1, 1, 1],
-    [1, -1, 1, -1],
-    [1, 1, -1, -1],
-    [1, -1, -1, 1],
+  // Fixed trained 4x4 optical weight matrix W for recognizing handwritten digits 8, 4, 7, 1
+  // Features (columns): x1 = Right stem (|), x2 = Top bar (‾), x3 = Mid bar (—), x4 = Base (_)
+  // Exact Hadamard-4 orthogonality: self dot-product = +4 (I = 16/16 = 100%), cross = 0 (I = 0%)
+  var STROKE_FEATURES = [
+    { id: 0, code: 'x\u2081', short: 'Right |', label: 'Right Stem' },
+    { id: 1, code: 'x\u2082', short: 'Top \u203e', label: 'Top Bar' },
+    { id: 2, code: 'x\u2083', short: 'Mid \u2014', label: 'Mid Bar' },
+    { id: 3, code: 'x\u2084', short: 'Base _', label: 'Base Bar' },
   ];
 
-  var BUCKETS = [
-    { id: 0, name: 'Cat', color: '#38bdf8' },
-    { id: 1, name: 'Dog', color: '#34d399' },
-    { id: 2, name: 'Star', color: '#fbbf24' },
-    { id: 3, name: 'Rocket', color: '#a78bfa' },
+  var DIGIT_CLASSES = [
+    { id: 0, digit: '8', name: 'Digit 8', color: '#38bdf8', vec: [1, 1, 1, 1] },
+    { id: 1, digit: '4', name: 'Digit 4', color: '#34d399', vec: [1, -1, 1, -1] },
+    { id: 2, digit: '7', name: 'Digit 7', color: '#fbbf24', vec: [1, 1, -1, -1] },
+    { id: 3, digit: '1', name: 'Digit 1', color: '#a78bfa', vec: [1, -1, -1, 1] },
   ];
 
   var CHIP_WORKLOADS = [
     { id: 0, label: 'Image: Digit 4', winnerIdx: 4, winnerText: 'DIGIT 4 (98%)' },
     { id: 1, label: 'Sound: 440 Hz', winnerIdx: 2, winnerText: 'NOTE A4 (96%)' },
-    { id: 2, label: 'AI: Next Word', winnerIdx: 6, winnerText: 'WORD "LIGHT" (97%)' },
+    { id: 2, label: 'LLM: Next Token', winnerIdx: 6, winnerText: 'TOKEN "LIGHT" (97%)' },
   ];
 
   var CHIP_HIGHLIGHTS = [
@@ -117,8 +118,8 @@
     { id: 'waves', label: '1. Input Waves' },
     { id: 'slits', label: '2. 8 Laser Slits' },
     { id: 'phase', label: '3. Phase Mixing' },
-    { id: 'weights', label: '4. Slow-Glass Weights' },
-    { id: 'teamwork', label: '5. Answer Sensors' },
+    { id: 'weights', label: '4. +\u0394n/\u2212\u0394n Weights' },
+    { id: 'teamwork', label: '5. Output Photodiodes' },
   ];
 
   function clamp(v, lo, hi) {
@@ -287,9 +288,9 @@
       s4PaintValue: 1,
       s4Painting: false,
 
-      // Stage 4: 4-beam teamwork
-      s5Target: 0, // 0..3 (Cat, Dog, Star, Rocket)
-      s5Beams: 4, // 1..4
+      // Stage 4: Optical handwritten digit classifier (8, 4, 7, 1)
+      s5Target: 1, // default to handwritten Digit 4!
+      s5Beams: 4, // 1..4 active stroke features
       s5Incoherent: false,
       s5Animating: false,
       s5AnimClock: 0,
@@ -379,7 +380,7 @@
         state.s4Grid = makeCrystalPreset('empty');
         state.s4ShowDots = true;
       } else if (stageIdx === 4) {
-        state.s5Target = 0;
+        state.s5Target = 1; // Digit 4
         state.s5Beams = 1;
         state.s5Incoherent = false;
         state.s5Animating = false;
@@ -410,7 +411,7 @@
         state.s4Grid = makeCrystalPreset('lens');
         state.s4ShowDots = true;
       } else if (idx === 4) {
-        state.s5Target = 0;
+        state.s5Target = 1;
         state.s5Beams = 4;
         state.s5Incoherent = false;
         state.s5Animating = false;
@@ -508,9 +509,9 @@
         dockEl.innerHTML =
           '<div class="dock-row">' +
             '<div class="dock-group">' +
-              '<span class="dock-label">Wave Shape</span>' +
-              '<button type="button" class="dock-btn' + (state.s1Mode === 'pond' ? ' is-active' : '') + '" data-s1-mode="pond">Pond Ripples</button>' +
-              '<button type="button" class="dock-btn' + (state.s1Mode === 'beam' ? ' is-active' : '') + '" data-s1-mode="beam">Laser Beam</button>' +
+              '<span class="dock-label">Wavefront</span>' +
+              '<button type="button" class="dock-btn' + (state.s1Mode === 'pond' ? ' is-active' : '') + '" data-s1-mode="pond">Point Source</button>' +
+              '<button type="button" class="dock-btn' + (state.s1Mode === 'beam' ? ' is-active' : '') + '" data-s1-mode="beam">Plane Wave</button>' +
             '</div>' +
             '<div class="dock-group">' +
               '<span class="dock-label">Motion</span>' +
@@ -656,27 +657,27 @@
           });
         }
       } else if (idx === 4) {
-        var bucketBtns = BUCKETS.map(function (bk) {
-          var cls = state.s5Target === bk.id ? ' dock-btn is-violet is-active' : ' dock-btn';
-          return '<button type="button" class="' + cls.trim() + '" data-s5-target="' + bk.id + '">' + bk.name + '</button>';
+        var digitBtns = DIGIT_CLASSES.map(function (dc) {
+          var cls = state.s5Target === dc.id ? ' dock-btn is-violet is-active' : ' dock-btn';
+          return '<button type="button" class="' + cls.trim() + '" data-s5-target="' + dc.id + '">' + dc.name + '</button>';
         }).join('');
 
         dockEl.innerHTML =
           '<div class="dock-row">' +
             '<div class="dock-group">' +
-              '<span class="dock-label">Target Answer</span>' +
-              bucketBtns +
+              '<span class="dock-label">Handwritten Input</span>' +
+              digitBtns +
             '</div>' +
             '<div class="dock-group">' +
-              '<button type="button" class="dock-btn is-emerald' + (state.s5Animating ? ' is-active' : '') + '" data-s5-play>' + (state.s5Animating ? 'Playing 1\u21924...' : 'Play 1 \u2192 4') + '</button>' +
-              '<button type="button" class="dock-btn is-amber' + (state.s5Incoherent ? ' is-on' : '') + '" data-s5-incoh><span class="dock-btn-dot"></span>Plain Flashlights</button>' +
+              '<button type="button" class="dock-btn is-emerald' + (state.s5Animating ? ' is-active' : '') + '" data-s5-play>' + (state.s5Animating ? 'Stepping 1\u21924...' : 'Step 1 \u2192 4') + '</button>' +
+              '<button type="button" class="dock-btn is-amber' + (state.s5Incoherent ? ' is-on' : '') + '" data-s5-incoh><span class="dock-btn-dot"></span>Incoherent (No Phase)</button>' +
             '</div>' +
           '</div>' +
           '<div class="dock-row">' +
             '<div class="dock-slider-wrap">' +
-              '<span class="dock-label">Active Beams</span>' +
-              '<input type="range" class="dock-slider is-violet" min="1" max="4" step="1" value="' + state.s5Beams + '" data-s5-beams aria-label="Number of active beams">' +
-              '<span class="dock-value" data-s5-beams-val>' + state.s5Beams + ' / 4 Beams</span>' +
+              '<span class="dock-label">Active Strokes</span>' +
+              '<input type="range" class="dock-slider is-violet" min="1" max="4" step="1" value="' + state.s5Beams + '" data-s5-beams aria-label="Number of active stroke laser inputs">' +
+              '<span class="dock-value" data-s5-beams-val>' + state.s5Beams + ' / 4</span>' +
             '</div>' +
           '</div>';
 
@@ -694,7 +695,7 @@
             state.s5Animating = false;
             state.s5Beams = parseInt(bmInput.value, 10);
             var out = dockEl.querySelector('[data-s5-beams-val]');
-            if (out) out.textContent = state.s5Beams + ' / 4 Beams';
+            if (out) out.textContent = state.s5Beams + ' / 4';
           });
         }
         var playBtn = dockEl.querySelector('[data-s5-play]');
@@ -839,7 +840,7 @@
       ctx.font = '600 11px "JetBrains Mono", monospace';
       ctx.fillStyle = '#e0f2fe';
       ctx.textAlign = 'center';
-      ctx.fillText(state.s1Mode === 'pond' ? 'LIGHT DROPLET' : 'LASER SOURCE', ex, ey - 16);
+      ctx.fillText(state.s1Mode === 'pond' ? 'POINT SOURCE' : 'PLANE-WAVE LASER', ex, ey - 16);
 
       // Embedded Side-View 1D Wave Cutaway Card at bottom of viewport
       var cardW = Math.min(W - 28, 490);
@@ -946,9 +947,9 @@
 
       var nm = Math.round(lerp(420, 740, state.s1Wavelength));
       setTelemetry([
-        { k: 'WAVE SHAPE', v: state.s1Mode === 'pond' ? 'Pond Ripples (Expanding)' : 'Laser Beam (Flat Fronts)', tone: 'cyan' },
-        { k: 'WAVELENGTH (\u03bb)', v: nm + ' nm (' + (nm < 520 ? 'Short & Tight' : nm > 620 ? 'Long & Wide' : 'Medium') + ')', tone: 'emerald' },
-        { k: 'FLOATING BUOY', v: buoyVal > 0.25 ? 'Riding + Cyan Peak' : buoyVal < -0.25 ? 'In \u2212 Amber Valley' : 'Crossing Zero (Flat)', tone: buoyVal >= 0 ? 'cyan' : 'amber' },
+        { k: 'WAVEFRONT', v: state.s1Mode === 'pond' ? 'Point Source (Radial)' : 'Plane Wave (Collimated)', tone: 'cyan' },
+        { k: 'WAVELENGTH (\u03bb)', v: nm + ' nm (' + (nm < 520 ? 'High Freq / Blue' : nm > 620 ? 'Lower Freq / Red' : 'Mid Visible') + ')', tone: 'emerald' },
+        { k: 'FIELD AMPLITUDE', v: buoyVal > 0.25 ? '+ Crest (Positive Field)' : buoyVal < -0.25 ? '\u2212 Trough (Negative Field)' : 'Zero Crossing (Node)', tone: buoyVal >= 0 ? 'cyan' : 'amber' },
       ]);
     }
 
@@ -1682,11 +1683,15 @@
         ctx.fillText(pct + '%', rx + rw * 0.5, by + rh * 0.72);
       }
 
-      // Top label on crystal slab
-      ctx.font = '600 10px "JetBrains Mono", monospace';
+      // Top label on crystal slab (explicitly explains dark vs emerald cells!)
+      ctx.font = (W < 480 ? '600 8.5px' : '600 9.8px') + ' "JetBrains Mono", monospace';
       ctx.fillStyle = '#34d399';
       ctx.textAlign = 'center';
-      ctx.fillText('ASPHERIC CRYSTAL SLAB (TAP/DRAG TO PAINT SLOW GLASS)', g.slabX + g.slabW * 0.5, g.slabY - 9);
+      ctx.fillText(
+        W < 480 ? 'DARK = FAST (n\u2080) · EMERALD = SLOW (+\u0394n)' : 'DARK CELL = BASE CRYSTAL (n\u2080)  ·  EMERALD BLOCK = SLOW GLASS (+\u0394n)  ·  TAP TO PAINT',
+        g.slabX + g.slabW * 0.5,
+        g.slabY - 9
+      );
 
       if (cornerTR) cornerTR.textContent = patchCount + ' SLOW-GLASS PATCHES';
       if (cornerBR) cornerBR.textContent = 'BEAM AIMED: ' + labels[bestIdx] + ' (' + Math.round((bucketEnergy[bestIdx] / N_RAYS) * 100) + '%)';
@@ -1699,60 +1704,81 @@
     }
 
     // ========================================================================
-    // STAGE 5 RENDERER — TEAMWORK MAKES THE ANSWER GLOW (1 -> 4 BEAMS)
+    // STAGE 5 RENDERER — HANDWRITTEN DIGIT RECOGNITION (4x4 OPTICAL MATRIX)
     // ========================================================================
-    function drawBucketIcon(id, cx, cy, r, color) {
+    function drawHandwrittenDigitPreview(digitClass, x, y, w, h) {
+      // Draw a crisp glowing handwritten digit (8, 4, 7, 1) with subtle 4-stroke guides
+      var vec = digitClass.vec; // [Right |, Top ‾, Mid —, Base _]
       ctx.save();
-      ctx.strokeStyle = color;
-      ctx.fillStyle = color;
-      ctx.lineWidth = 1.8;
+      ctx.fillStyle = 'rgba(8, 16, 32, 0.94)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.42)';
+      ctx.lineWidth = 1.4;
+      roundRect(ctx, x, y, w, h, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '600 8.5px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#7dd3fc';
+      ctx.textAlign = 'center';
+      ctx.fillText('INPUT IMAGE', x + w * 0.5, y + 13);
+
+      // Digit drawing box inside preview
+      var gx = x + w * 0.24;
+      var gy = y + 21;
+      var gw = w * 0.52;
+      var gh = h - 30;
+      var midY = gy + gh * 0.48;
+
+      // Subtle dashed ghost guides for all 4 measurable strokes
+      ctx.strokeStyle = 'rgba(148, 184, 224, 0.14)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(gx + gw, gy); ctx.lineTo(gx + gw, gy + gh); // Right |
+      ctx.moveTo(gx, gy); ctx.lineTo(gx + gw, gy);           // Top ‾
+      ctx.moveTo(gx, midY); ctx.lineTo(gx + gw, midY);       // Mid —
+      ctx.moveTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh); // Base _
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw actual handwritten strokes for the selected digit
+      ctx.strokeStyle = '#38bdf8';
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.72)';
+      ctx.shadowBlur = 10;
+      ctx.lineWidth = 4.2;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
-      if (id === 0) {
-        // Cat silhouette (ears + round face)
-        ctx.beginPath();
-        ctx.arc(cx, cy + 2, r * 0.62, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(cx - r * 0.52, cy - r * 0.15);
-        ctx.lineTo(cx - r * 0.45, cy - r * 0.78);
-        ctx.lineTo(cx - r * 0.08, cy - r * 0.42);
-        ctx.moveTo(cx + r * 0.52, cy - r * 0.15);
-        ctx.lineTo(cx + r * 0.45, cy - r * 0.78);
-        ctx.lineTo(cx + r * 0.08, cy - r * 0.42);
-        ctx.stroke();
-      } else if (id === 1) {
-        // Dog (floppy ears + snout)
-        ctx.beginPath();
-        ctx.arc(cx, cy + 1, r * 0.56, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.ellipse(cx - r * 0.64, cy + 2, r * 0.24, r * 0.48, 0.2, 0, Math.PI * 2);
-        ctx.ellipse(cx + r * 0.64, cy + 2, r * 0.24, r * 0.48, -0.2, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (id === 2) {
-        // 5-point Star
-        ctx.beginPath();
-        for (var i = 0; i < 10; i++) {
-          var ang = -Math.PI / 2 + (i * Math.PI) / 5;
-          var rad = i % 2 === 0 ? r * 0.82 : r * 0.36;
-          var sx = cx + Math.cos(ang) * rad;
-          var sy = cy + Math.sin(ang) * rad;
-          if (i === 0) ctx.moveTo(sx, sy);
-          else ctx.lineTo(sx, sy);
-        }
-        ctx.closePath();
-        ctx.stroke();
+      ctx.beginPath();
+      if (digitClass.digit === '8') {
+        // Full 8 (all 4 strokes present!)
+        ctx.moveTo(gx, gy); ctx.lineTo(gx + gw, gy);
+        ctx.lineTo(gx + gw, gy + gh); ctx.lineTo(gx, gy + gh);
+        ctx.lineTo(gx, gy);
+        ctx.moveTo(gx, midY); ctx.lineTo(gx + gw, midY);
+      } else if (digitClass.digit === '4') {
+        // Handwritten 4: upper-left stem + mid bar + full right stem
+        ctx.moveTo(gx + 1, gy + 1); ctx.lineTo(gx + 1, midY);
+        ctx.lineTo(gx + gw, midY);
+        ctx.moveTo(gx + gw, gy); ctx.lineTo(gx + gw, gy + gh);
+      } else if (digitClass.digit === '7') {
+        // Handwritten 7: top bar + full right stem
+        ctx.moveTo(gx, gy); ctx.lineTo(gx + gw, gy);
+        ctx.lineTo(gx + gw - 3, gy + gh);
       } else {
-        // Rocket
+        // Serif handwritten 1: slight top hook + right/center stem + flat base
+        ctx.moveTo(gx + gw * 0.65, gy + 5); ctx.lineTo(gx + gw, gy);
+        ctx.lineTo(gx + gw, gy + gh);
+        ctx.moveTo(gx + 2, gy + gh); ctx.lineTo(gx + gw + 2, gy + gh);
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Tiny stroke indicator dots (+ cyan / - amber) along bottom edge
+      for (var s = 0; s < 4; s++) {
+        var dotX = x + w * (0.20 + s * 0.20);
+        ctx.fillStyle = vec[s] > 0 ? '#38bdf8' : '#f59e0b';
         ctx.beginPath();
-        ctx.moveTo(cx, cy - r * 0.85);
-        ctx.quadraticCurveTo(cx + r * 0.46, cy - r * 0.1, cx + r * 0.34, cy + r * 0.52);
-        ctx.lineTo(cx - r * 0.34, cy + r * 0.52);
-        ctx.quadraticCurveTo(cx - r * 0.46, cy - r * 0.1, cx, cy - r * 0.85);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cx, cy - r * 0.1, r * 0.18, 0, Math.PI * 2);
+        ctx.arc(dotX, y + h - 5, 2.2, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -1761,13 +1787,13 @@
     function getStage5BucketRects() {
       var W = canvasWidth;
       var H = canvasHeight;
-      var compact = W < 480;
-      var topPad = compact ? H * 0.14 : H * 0.14;
-      var usableH = compact ? H * 0.70 : H * 0.72;
-      var gap = compact ? 8 : 10;
+      var compact = W < 540;
+      var topPad = compact ? H * 0.16 : H * 0.18;
+      var usableH = compact ? H * 0.66 : H * 0.64;
+      var gap = compact ? 7 : 9;
       var bh = (usableH - gap * 3) / 4;
-      var bx = compact ? W * 0.58 : W * 0.66;
-      var bw = compact ? W * 0.39 : W * 0.30;
+      var bx = compact ? W * 0.65 : W * 0.70;
+      var bw = compact ? W * 0.32 : W * 0.27;
       var rects = [];
       for (var i = 0; i < 4; i++) {
         rects.push({ x: bx, y: topPad + i * (bh + gap), w: bw, h: bh, id: i });
@@ -1782,193 +1808,309 @@
       ctx.fillRect(0, 0, W, H);
 
       var kBeams = state.s5Beams;
-      var target = state.s5Target;
+      var inputDigit = DIGIT_CLASSES[state.s5Target];
+      var xVec = inputDigit.vec; // [+1 or -1] for 4 visual strokes
       var rects = getStage5BucketRects();
+      var compact5 = W < 540;
 
-      var compact5 = W < 480;
-      var emitterX = compact5 ? W * 0.10 : W * 0.11;
-      var crystalX = compact5 ? W * 0.21 : W * 0.24;
-      var crystalW = compact5 ? W * 0.32 : W * 0.36;
-      var crystalY = H * 0.13;
-      var crystalH = H * 0.72;
+      // Layout columns: Left (Handwritten Input + 4 Stroke Lasers) | Center (Fixed 4x4 Weight Matrix) | Right (4 Digit Detectors)
+      var inputCardW = compact5 ? 0 : Math.min(82, W * 0.098);
+      var inputCardX = W * 0.022;
+      var emitterX = compact5 ? W * 0.025 : inputCardX + inputCardW + 10;
+      var emitterW = compact5 ? W * 0.22 : Math.min(108, W * 0.135);
+      var crystalX = compact5 ? W * 0.275 : emitterX + emitterW + 22;
+      var crystalW = rects[0].x - crystalX - (compact5 ? 14 : 26);
+      var crystalY = rects[0].y;
+      var crystalH = rects[3].y + rects[3].h - rects[0].y;
 
-      // Compute exact coherent vs incoherent brightness for all 4 buckets
+      // Compute exact coherent amplitude sum & optical intensity for every output digit detector
+      // FIXED trained weights: row r = DIGIT_CLASSES[r].vec!
+      var ampSums = [0, 0, 0, 0];
       var brightness = [0, 0, 0, 0];
-      var wrongSlot = 1;
-      var bucketRows = [];
-      for (var b = 0; b < 4; b++) {
-        if (b === target) {
-          bucketRows[b] = HADAMARD_4[0];
-        } else {
-          bucketRows[b] = HADAMARD_4[wrongSlot++];
+      for (var r = 0; r < 4; r++) {
+        var wRow = DIGIT_CLASSES[r].vec;
+        var sum = 0;
+        for (var m = 0; m < kBeams; m++) {
+          sum += wRow[m] * xVec[m];
         }
-      }
-
-      for (var bi = 0; bi < 4; bi++) {
+        ampSums[r] = sum;
         if (state.s5Incoherent) {
-          // Plain flashlights: intensities add linearly (k * 6.25% equally to every bucket)
-          brightness[bi] = (kBeams / 16);
+          // Incoherent: phase signs lost -> every detector receives identical linear sum k / 16
+          brightness[r] = kBeams / 16;
         } else {
-          // Coherent wave teamwork: signed amplitudes add BEFORE squaring!
-          var ampSum = 0;
-          for (var m = 0; m < kBeams; m++) {
-            ampSum += bucketRows[bi][m];
-          }
-          brightness[bi] = (ampSum * ampSum) / 16; // 1/16, 4/16, 9/16, 16/16
+          // Coherent: signed wave amplitudes sum BEFORE squaring -> |sum|^2 / 16
+          brightness[r] = (sum * sum) / 16;
         }
       }
 
-      // Draw Crystal Slab
-      ctx.fillStyle = 'rgba(10, 20, 38, 0.78)';
-      ctx.strokeStyle = 'rgba(52, 211, 153, 0.38)';
-      ctx.lineWidth = 1.6;
-      roundRect(ctx, crystalX, crystalY, crystalW, crystalH, 12);
-      ctx.fill();
-      ctx.stroke();
+      // 1. Desktop Handwritten Input Image Card (left edge)
+      if (!compact5) {
+        var imgH = Math.min(118, crystalH * 0.44);
+        var imgY = crystalY + (crystalH - imgH) * 0.5;
+        drawHandwrittenDigitPreview(inputDigit, inputCardX, imgY, inputCardW, imgH);
 
-      // Subtle emerald weight mosaic inside crystal (changes per chosen target!)
-      for (var wr = 0; wr < 4; wr++) {
-        for (var wc = 0; wc < 4; wc++) {
-          var sign = bucketRows[wr][wc];
-          var wx = crystalX + 12 + wc * ((crystalW - 24) / 4);
-          var wy = crystalY + 12 + wr * ((crystalH - 24) / 4);
-          var ww = (crystalW - 24) / 4 - 6;
-          var wh = (crystalH - 24) / 4 - 6;
-          ctx.fillStyle = sign > 0 ? 'rgba(52, 211, 153, 0.12)' : 'rgba(245, 158, 11, 0.10)';
-          ctx.strokeStyle = sign > 0 ? 'rgba(52, 211, 153, 0.25)' : 'rgba(245, 158, 11, 0.22)';
-          ctx.lineWidth = 1;
-          roundRect(ctx, wx, wy, ww, wh, 5);
-          ctx.fill();
+        // Connector fan from Input Image -> 4 Stroke Feature Lasers
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+        ctx.lineWidth = 1.2;
+        for (var cf = 0; cf < 4; cf++) {
+          var cfy = rects[cf].y + rects[cf].h * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(inputCardX + inputCardW, imgY + imgH * 0.5);
+          ctx.lineTo(emitterX, cfy);
           ctx.stroke();
         }
       }
 
-      // Draw Animated Waves from Active Emitters -> All 4 Buckets
+      // 2. Center Fixed 4x4 Optical Weight Matrix Crystal
+      ctx.fillStyle = 'rgba(10, 19, 36, 0.88)';
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.42)';
+      ctx.lineWidth = 1.6;
+      roundRect(ctx, crystalX, crystalY, crystalW, crystalH, 11);
+      ctx.fill();
+      ctx.stroke();
+
+      // Column headers above crystal (x1..x4 stroke features)
+      var padX = compact5 ? 6 : 10;
+      var padY = compact5 ? 6 : 9;
+      var cellStepX = (crystalW - padX * 2) / 4;
+      var cellStepY = (crystalH - padY * 2) / 4;
+
+      ctx.font = (compact5 ? '600 8px' : '600 9px') + ' "JetBrains Mono", monospace';
+      ctx.fillStyle = '#9aa9c2';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        compact5 ? 'FIXED 4\u00d74 WEIGHTS' : 'FIXED TRAINED WEIGHTS W (4\u00d74 PHASE MATRIX)',
+        crystalX + crystalW * 0.5,
+        crystalY - (compact5 ? 8 : 22)
+      );
+
+      if (!compact5) {
+        for (var ch = 0; ch < 4; ch++) {
+          var chx = crystalX + padX + (ch + 0.5) * cellStepX;
+          ctx.fillStyle = ch < kBeams ? (xVec[ch] > 0 ? '#7dd3fc' : '#fbbf24') : '#475569';
+          ctx.fillText(STROKE_FEATURES[ch].code + ' ' + STROKE_FEATURES[ch].short.split(' ')[1], chx, crystalY - 7);
+        }
+      }
+
+      // Draw all 16 explicitly labeled phase weight blocks (+1 Emerald / -1 Amber)
+      for (var wr = 0; wr < 4; wr++) {
+        var rowW = DIGIT_CLASSES[wr].vec;
+        for (var wc = 0; wc < 4; wc++) {
+          var wSign = rowW[wc];
+          var isColActive = wc < kBeams;
+          var product = wSign * xVec[wc]; // +1 constructive, -1 destructive
+          var wx = crystalX + padX + wc * cellStepX + 2.5;
+          var wy = crystalY + padY + wr * cellStepY + 2.5;
+          var ww = cellStepX - 5;
+          var wh = cellStepY - 5;
+
+          var fillAlpha = isColActive ? (wr === state.s5Target ? 0.28 : 0.16) : 0.06;
+          var strokeAlpha = isColActive ? (wr === state.s5Target ? 0.78 : 0.36) : 0.14;
+          ctx.fillStyle = wSign > 0
+            ? 'rgba(52, 211, 153, ' + fillAlpha.toFixed(2) + ')'
+            : 'rgba(245, 158, 11, ' + fillAlpha.toFixed(2) + ')';
+          ctx.strokeStyle = wSign > 0
+            ? 'rgba(52, 211, 153, ' + strokeAlpha.toFixed(2) + ')'
+            : 'rgba(245, 158, 11, ' + strokeAlpha.toFixed(2) + ')';
+          ctx.lineWidth = wr === state.s5Target && isColActive ? 1.5 : 1;
+          roundRect(ctx, wx, wy, ww, wh, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          // Explicit '+' or '−' weight symbol inside every crystal block!
+          ctx.font = (compact5 ? '700 11px' : '700 13px') + ' "JetBrains Mono", monospace';
+          ctx.fillStyle = isColActive
+            ? (wSign > 0 ? '#6ee7b7' : '#fcd34d')
+            : 'rgba(148, 184, 224, 0.28)';
+          ctx.textAlign = 'center';
+          ctx.fillText(wSign > 0 ? '+' : '\u2212', wx + ww * 0.5, wy + wh * 0.5 + (compact5 ? 4 : 3));
+
+          // Small phase-product indicator dot in corner when active (cyan = +1 in-phase, amber = -1 out-of-phase)
+          if (isColActive && !compact5 && !state.s5Incoherent) {
+            ctx.fillStyle = product > 0 ? '#38bdf8' : '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(wx + ww - 6, wy + 6, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Explicit Weight Legend right underneath the crystal slab (answers "what are the light and dark blocks?")
+      if (!compact5) {
+        var legY = crystalY + crystalH + 17;
+        ctx.font = '600 9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#6ee7b7';
+        ctx.fillText('EMERALD [+] = +1 WEIGHT (0 \u03bb)    \u00b7    AMBER [\u2212] = \u22121 WEIGHT (\u00bd \u03bb FLIP)', crystalX + crystalW * 0.5, legY);
+      }
+
+      // 3. Animated Coherent Waves from Active Input Strokes -> Crystal -> Output Detectors
       var omega = 5.0;
       for (var em = 0; em < 4; em++) {
         var ey = rects[em].y + rects[em].h * 0.5;
         var active = em < kBeams;
+        var xSign = xVec[em];
 
         if (active) {
           for (var dst = 0; dst < 4; dst++) {
             var dy = rects[dst].y + rects[dst].h * 0.5;
-            var isTarget = dst === target;
-            var signPhase = bucketRows[dst][em] > 0 ? 0 : Math.PI;
-            var alpha = isTarget ? (state.s5Incoherent ? 0.35 : 0.78) : 0.18;
-            var colP = isTarget ? 'rgba(56, 189, 248, ' + alpha + ')' : 'rgba(148, 184, 224, ' + alpha + ')';
-            var colM = isTarget ? 'rgba(167, 139, 250, ' + alpha + ')' : 'rgba(245, 158, 11, ' + alpha + ')';
-            var phaseOffset = state.s5Incoherent ? omega * t + em * 1.7 + dst * 0.9 : omega * t + signPhase;
+            var isMatch = dst === state.s5Target;
+            var prod = DIGIT_CLASSES[dst].vec[em] * xSign;
+            var signPhase = prod > 0 ? 0 : Math.PI;
+            var alpha = isMatch ? (state.s5Incoherent ? 0.34 : 0.72) : 0.14;
+            var colP = prod > 0 ? 'rgba(56, 189, 248, ' + alpha + ')' : 'rgba(245, 158, 11, ' + alpha + ')';
+            var colM = isMatch ? 'rgba(125, 211, 252, ' + alpha + ')' : 'rgba(245, 158, 11, ' + (alpha * 0.85) + ')';
+            var phaseOffset = state.s5Incoherent ? omega * t + em * 1.9 + dst * 1.1 : omega * t + signPhase;
             drawWaveSegment(
-              emitterX + 26,
+              emitterX + emitterW + 3,
               ey,
-              rects[dst].x - 6,
+              rects[dst].x - 5,
               dy,
               phaseOffset,
-              isTarget ? 5.2 : 3.0,
-              0.16,
+              isMatch ? 4.4 : 2.5,
+              0.17,
               colP,
               colM,
-              isTarget ? 2.1 : 1.1
+              isMatch ? 2.0 : 1.0
             );
           }
         }
 
-        // Emitter badge
-        ctx.fillStyle = active ? 'rgba(56, 189, 248, 0.22)' : 'rgba(15, 23, 42, 0.8)';
-        ctx.strokeStyle = active ? '#38bdf8' : 'rgba(148, 184, 224, 0.2)';
-        ctx.lineWidth = active ? 2 : 1.2;
-        roundRect(ctx, emitterX - 24, ey - 16, 48, 32, 8);
+        // Input Stroke Laser Pill (shows exact feature name + signed phase!)
+        var emBg = active
+          ? (xSign > 0 ? 'rgba(56, 189, 248, 0.18)' : 'rgba(245, 158, 11, 0.16)')
+          : 'rgba(13, 21, 38, 0.75)';
+        var emStroke = active
+          ? (xSign > 0 ? '#38bdf8' : '#f59e0b')
+          : 'rgba(148, 184, 224, 0.18)';
+        var pillH = Math.min(44, rects[em].h - 4);
+        ctx.fillStyle = emBg;
+        ctx.strokeStyle = emStroke;
+        ctx.lineWidth = active ? 1.8 : 1.1;
+        roundRect(ctx, emitterX, ey - pillH * 0.5, emitterW, pillH, 7);
         ctx.fill();
         ctx.stroke();
 
-        ctx.font = '600 10px "JetBrains Mono", monospace';
-        ctx.fillStyle = active ? '#e0f2fe' : '#64748b';
-        ctx.textAlign = 'center';
-        ctx.fillText('B' + (em + 1), emitterX, ey + 4);
+        ctx.textAlign = 'left';
+        ctx.font = (compact5 ? '600 8.5px' : '600 9.5px') + ' "JetBrains Mono", monospace';
+        ctx.fillStyle = active ? '#f1f5f9' : '#64748b';
+        ctx.fillText(
+          compact5 ? STROKE_FEATURES[em].code + ' ' + STROKE_FEATURES[em].short.split(' ')[1] : STROKE_FEATURES[em].code + ' ' + STROKE_FEATURES[em].short,
+          emitterX + (compact5 ? 6 : 8),
+          ey - (compact5 ? 0 : 4)
+        );
+
+        if (!compact5) {
+          ctx.font = '500 8.5px "JetBrains Mono", monospace';
+          ctx.fillStyle = active ? (xSign > 0 ? '#7dd3fc' : '#fcd34d') : '#475569';
+          ctx.fillText(xSign > 0 ? '+1 (ink · 0\u03bb)' : '\u22121 (blank · \u00bd\u03bb)', emitterX + 8, ey + 11);
+        } else {
+          ctx.textAlign = 'right';
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          ctx.fillStyle = active ? (xSign > 0 ? '#38bdf8' : '#fbbf24') : '#475569';
+          ctx.fillText(xSign > 0 ? '+' : '\u2212', emitterX + emitterW - 6, ey + 3);
+        }
       }
 
-      // Draw 4 Clickable Answer Buckets
+      // Column header above inputs & outputs
+      if (!compact5) {
+        ctx.font = '600 9px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#7dd3fc';
+        ctx.textAlign = 'center';
+        ctx.fillText('4 STROKE LASERS', emitterX + emitterW * 0.5, crystalY - 12);
+        ctx.fillText('OUTPUT DIGIT DETECTORS', rects[0].x + rects[0].w * 0.5, crystalY - 12);
+      }
+
+      // 4. Right Column: 4 Digit Recognition Photodiode Detectors (8, 4, 7, 1)
       for (var k = 0; k < 4; k++) {
         var rc = rects[k];
-        var bk = BUCKETS[k];
+        var dc = DIGIT_CLASSES[k];
         var pct = Math.round(brightness[k] * 100);
-        var isWin = k === target && !state.s5Incoherent && kBeams >= 2;
+        var isMatchDet = k === state.s5Target;
+        var isWin = isMatchDet && !state.s5Incoherent && kBeams >= 2;
 
         if (isWin && pct >= 25) {
           ctx.save();
-          ctx.shadowColor = bk.color;
+          ctx.shadowColor = dc.color;
           ctx.shadowBlur = 18 * brightness[k];
-          ctx.strokeStyle = bk.color;
+          ctx.strokeStyle = dc.color;
           ctx.lineWidth = 2.2;
           roundRect(ctx, rc.x, rc.y, rc.w, rc.h, 10);
           ctx.stroke();
           ctx.restore();
         }
 
-        ctx.fillStyle = k === target ? 'rgba(18, 30, 56, 0.92)' : 'rgba(10, 17, 32, 0.86)';
-        ctx.strokeStyle = k === target ? bk.color : 'rgba(148, 184, 224, 0.2)';
-        ctx.lineWidth = k === target ? 2 : 1.2;
+        ctx.fillStyle = isMatchDet ? 'rgba(18, 30, 56, 0.94)' : 'rgba(10, 17, 32, 0.88)';
+        ctx.strokeStyle = isMatchDet ? dc.color : 'rgba(148, 184, 224, 0.2)';
+        ctx.lineWidth = isMatchDet ? 2 : 1.2;
         roundRect(ctx, rc.x, rc.y, rc.w, rc.h, 10);
         ctx.fill();
         ctx.stroke();
 
-        // Glowing fill bar proportional to exact brightness
-        var barPad = 6;
+        // Fill bar proportional to exact optical intensity
+        var barPad = 5;
         var barMaxW = rc.w - barPad * 2;
         var fillW = Math.max(4, barMaxW * brightness[k]);
         ctx.fillStyle = state.s5Incoherent
-          ? 'rgba(245, 158, 11, 0.34)'
-          : k === target
-            ? 'rgba(56, 189, 248, ' + (0.22 + 0.34 * brightness[k]).toFixed(3) + ')'
-            : 'rgba(148, 184, 224, 0.18)';
+          ? 'rgba(245, 158, 11, 0.32)'
+          : isMatchDet
+            ? 'rgba(56, 189, 248, ' + (0.20 + 0.36 * brightness[k]).toFixed(3) + ')'
+            : 'rgba(148, 184, 224, 0.16)';
         roundRect(ctx, rc.x + barPad, rc.y + barPad, fillW, rc.h - barPad * 2, 6);
         ctx.fill();
 
-        // Icon + Name + Percentage
-        var iconR = Math.min(compact5 ? 10 : 13, rc.h * 0.28);
-        var iconX = rc.x + (compact5 ? 17 : 24);
-        drawBucketIcon(bk.id, iconX, rc.y + rc.h * 0.5, iconR, k === target ? bk.color : '#94a3b8');
+        // Crisp Digit Badge on left of detector card
+        var badgeSize = Math.min(compact5 ? 22 : 30, rc.h - 12);
+        var bx = rc.x + (compact5 ? 7 : 10);
+        var by = rc.y + (rc.h - badgeSize) * 0.5;
+        ctx.fillStyle = isMatchDet ? 'rgba(56, 189, 248, 0.24)' : 'rgba(15, 23, 42, 0.9)';
+        ctx.strokeStyle = isMatchDet ? dc.color : 'rgba(148, 184, 224, 0.25)';
+        ctx.lineWidth = 1.4;
+        roundRect(ctx, bx, by, badgeSize, badgeSize, 6);
+        ctx.fill();
+        ctx.stroke();
 
-        ctx.font = (compact5 ? '600 11.5px' : '600 13px') + ' "Space Grotesk", sans-serif';
-        ctx.fillStyle = k === target ? '#f8fafc' : '#9aa9c2';
+        ctx.font = (compact5 ? '700 13px' : '700 16px') + ' "Space Grotesk", sans-serif';
+        ctx.fillStyle = isMatchDet ? '#ffffff' : '#94a3b8';
+        ctx.textAlign = 'center';
+        ctx.fillText(dc.digit, bx + badgeSize * 0.5, by + badgeSize * 0.5 + (compact5 ? 5 : 6));
+
+        // Detector label & live interference equation
+        var textX = bx + badgeSize + (compact5 ? 6 : 10);
         ctx.textAlign = 'left';
-        ctx.fillText(bk.name, rc.x + (compact5 ? 32 : 44), rc.y + rc.h * (compact5 ? 0.58 : 0.48));
+        ctx.font = (compact5 ? '600 10.5px' : '600 12.5px') + ' "Space Grotesk", sans-serif';
+        ctx.fillStyle = isMatchDet ? '#f8fafc' : '#9aa9c2';
+        ctx.fillText(compact5 ? 'D' + dc.digit : dc.name, textX, rc.y + rc.h * (compact5 ? 0.57 : 0.45));
 
         if (!compact5) {
-          ctx.font = '500 9.5px "JetBrains Mono", monospace';
-          ctx.fillStyle = k === target ? '#7dd3fc' : '#64748b';
+          ctx.font = '500 9px "JetBrains Mono", monospace';
+          ctx.fillStyle = isMatchDet ? '#7dd3fc' : '#64748b';
+          var sumVal = ampSums[k];
+          var sumStr = (sumVal > 0 ? '+' : '') + sumVal;
           var subNote = state.s5Incoherent
-            ? 'No teamwork'
-            : k === target
-              ? kBeams + '\u00b2 = ' + (kBeams * kBeams) + '\u00d7 boost'
-              : pct === 0
-                ? 'Canceled to 0!'
-                : 'Weak ripple';
-          ctx.fillText(subNote, rc.x + 44, rc.y + rc.h * 0.76);
+            ? 'No phase \u2192 flat tie'
+            : pct === 0
+              ? '\u03a3 = 0 \u2192 canceled'
+              : '\u03a3 = ' + sumStr + ' \u2192 ' + (sumVal * sumVal) + '\u00d7 gain';
+          ctx.fillText(subNote, textX, rc.y + rc.h * 0.74);
         }
 
-        ctx.font = (compact5 ? '700 12px' : '700 15px') + ' "JetBrains Mono", monospace';
+        ctx.font = (compact5 ? '700 11.5px' : '700 14.5px') + ' "JetBrains Mono", monospace';
         ctx.fillStyle = pct >= 50 ? '#e0f2fe' : pct === 0 ? '#64748b' : '#cbd5e1';
         ctx.textAlign = 'right';
-        ctx.fillText(pct + '%', rc.x + rc.w - (compact5 ? 8 : 12), rc.y + rc.h * 0.58);
+        ctx.fillText(pct + '%', rc.x + rc.w - (compact5 ? 7 : 11), rc.y + rc.h * 0.57);
       }
 
-      // Label above crystal
-      ctx.font = '600 10px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#34d399';
-      ctx.textAlign = 'center';
-      ctx.fillText('PROGRAMMED FOR: ' + BUCKETS[target].name.toUpperCase(), crystalX + crystalW * 0.5, crystalY - 9);
+      var winPct = Math.round(brightness[state.s5Target] * 100);
+      var gainLabel = state.s5Incoherent ? kBeams + '\u00d7 (Flat Tie \u2014 Fails!)' : (kBeams * kBeams) + '\u00d7 (Coherent k\u00b2)';
 
-      var winPct = Math.round(brightness[target] * 100);
-      var gainLabel = state.s5Incoherent ? kBeams + '\u00d7 (Linear)' : (kBeams * kBeams) + '\u00d7 (Superlinear!)';
-
-      if (cornerTR) cornerTR.textContent = state.s5Incoherent ? 'PLAIN FLASHLIGHTS (LINEAR)' : 'WAVE TEAMWORK (' + kBeams + '\u00b2 = ' + (kBeams * kBeams) + '\u00d7)';
-      if (cornerBR) cornerBR.textContent = BUCKETS[target].name.toUpperCase() + ': ' + winPct + '%';
+      if (cornerTR) cornerTR.textContent = state.s5Incoherent ? 'INCOHERENT (CANNOT CLASSIFY)' : 'COHERENT MVM (' + kBeams + '\u00b2 = ' + (kBeams * kBeams) + '\u00d7)';
+      if (cornerBR) cornerBR.textContent = 'INPUT "' + inputDigit.digit + '" \u2192 ' + (state.s5Incoherent ? 'TIE 25%' : 'DETECTED ' + inputDigit.digit + ' (' + winPct + '%)');
 
       setTelemetry([
-        { k: 'ACTIVE BEAMS', v: kBeams + ' of 4 Beams Firing', tone: 'cyan' },
-        { k: 'WINNER MULTIPLIER', v: gainLabel, tone: state.s5Incoherent ? 'amber' : 'emerald' },
-        { k: 'RIGHT VS WRONG', v: BUCKETS[target].name + ' ' + winPct + '% · Others ' + Math.round(brightness[(target + 1) % 4] * 100) + '%', tone: winPct >= 56 ? 'cyan' : 'amber' },
+        { k: 'HANDWRITTEN INPUT', v: inputDigit.name + ' (' + kBeams + '/4 Strokes On)', tone: 'cyan' },
+        { k: 'SIGNAL GAIN', v: gainLabel, tone: state.s5Incoherent ? 'amber' : 'emerald' },
+        { k: 'CLASSIFICATION', v: state.s5Incoherent ? 'All 4 Digits Tied at ' + winPct + '%' : inputDigit.name + ' ' + winPct + '% · Others ' + Math.round(brightness[(state.s5Target + 1) % 4] * 100) + '%', tone: !state.s5Incoherent && winPct >= 56 ? 'emerald' : 'amber' },
       ]);
     }
 
@@ -2046,16 +2188,21 @@
       ctx.fill();
       ctx.stroke();
 
-      // Subtle slow-glass emerald cells inside slab
-      ctx.globalAlpha = dimAlpha('weights') * 0.9;
+      // Subtle +Δn (emerald) and -Δn (amber) Pockels weight blocks inside slab
+      ctx.globalAlpha = dimAlpha('weights') * 0.92;
       for (var r = 0; r < 5; r++) {
         for (var c = 0; c < 8; c++) {
           var seed = Math.sin((r + 1) * 3.1 + (c + 1) * 2.3 + wk.id * 1.9);
-          if (seed > 0.18) {
-            var cw = (chipW - 24) / 8;
-            var ch = (chipH - 24) / 5;
-            ctx.fillStyle = 'rgba(52, 211, 153, 0.16)';
-            ctx.fillRect(chipX + 12 + c * cw + 2, chipY + 12 + r * ch + 2, cw - 4, ch - 4);
+          var cw = (chipW - 24) / 8;
+          var ch = (chipH - 24) / 5;
+          var bx6 = chipX + 12 + c * cw + 2;
+          var by6 = chipY + 12 + r * ch + 2;
+          if (seed > 0.22) {
+            ctx.fillStyle = 'rgba(52, 211, 153, 0.20)';
+            ctx.fillRect(bx6, by6, cw - 4, ch - 4);
+          } else if (seed < -0.28) {
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+            ctx.fillRect(bx6, by6, cw - 4, ch - 4);
           }
         }
       }
@@ -2155,10 +2302,10 @@
 
       // Bottom Caption Strip
       if (!compact6) {
-        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.font = '600 9.5px "JetBrains Mono", monospace';
         ctx.fillStyle = '#9aa9c2';
         ctx.textAlign = 'center';
-        ctx.fillText('ONE 18-PICOSECOND FLASH OF LIGHT = AN ENTIRE AI LAYER', W * 0.5, H * 0.89);
+        ctx.fillText('EMERALD = +\u0394n WEIGHT  \u00b7  AMBER = \u2212\u0394n WEIGHT  \u00b7  ~18 ps OPTICAL MATRIX MULTIPLY', W * 0.5, H * 0.89);
       }
 
       if (cornerTR) cornerTR.textContent = wk.label.toUpperCase();
@@ -2240,7 +2387,7 @@
           if (pos.x >= rc.x && pos.x <= rc.x + rc.w && pos.y >= rc.y && pos.y <= rc.y + rc.h) {
             state.s5Target = rc.id;
             renderControlsDock();
-            showToast('Crystal reprogrammed for ' + BUCKETS[rc.id].name + '!');
+            showToast('Handwritten input switched to ' + DIGIT_CLASSES[rc.id].name + '!');
             break;
           }
         }
