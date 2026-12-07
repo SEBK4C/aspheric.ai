@@ -1,0 +1,896 @@
+/* ============================================================================
+   ASPHERIC AI — LIGHT SURFACE 3D INTERACTIVE SCROLLYTELLING UI
+   Helion Energy / Industrial Photonic Instrumentation Aesthetic
+   ============================================================================ */
+
+.ls-section {
+  position: relative;
+  z-index: 2;
+  padding: 28px 0 96px;
+}
+
+.ls-container {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding-left: max(24px, env(safe-area-inset-left));
+  padding-right: max(24px, env(safe-area-inset-right));
+}
+
+.ls-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(148, 184, 224, 0.12);
+}
+
+.ls-section-kicker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #38bdf8;
+  margin-bottom: 8px;
+}
+
+.ls-section-title {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: clamp(1.55rem, 2.8vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  color: var(--text-primary, #eef1f7);
+}
+
+.ls-section-sub {
+  max-width: 440px;
+  font-size: 0.92rem;
+  line-height: 1.62;
+  color: var(--text-secondary, #95a3bc);
+}
+
+/* ============================================================================
+   2-COLUMN HELION-STYLE STICKY SCROLLYTELLING GRID (DESKTOP >= 1024px)
+   ============================================================================ */
+.ls-scrolly-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 33.5%) minmax(0, 66.5%);
+  gap: 28px;
+  align-items: start;
+}
+
+/* Left Column: 5 Narrative Chapter Cards */
+.ls-narrative-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-bottom: 48px;
+}
+
+.ls-chapter-card {
+  position: relative;
+  min-height: 46vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 26px 24px 24px 26px;
+  border-radius: 12px;
+  background: rgba(11, 17, 32, 0.52);
+  border: 1px solid rgba(148, 184, 224, 0.1);
+  cursor: pointer;
+  transition:
+    border-color 0.3s ease,
+    background 0.3s ease,
+    box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.3s ease;
+  opacity: 0.62;
+}
+
+.ls-chapter-card::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 0;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
+  background: transparent;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+
+.ls-chapter-card:hover {
+  opacity: 0.92;
+  border-color: rgba(74, 147, 212, 0.28);
+  background: rgba(13, 21, 38, 0.78);
+}
+
+.ls-chapter-card.is-active {
+  opacity: 1;
+  background: linear-gradient(160deg, rgba(16, 26, 48, 0.92), rgba(10, 16, 30, 0.94));
+  border-color: rgba(56, 189, 248, 0.38);
+  box-shadow:
+    0 20px 56px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(186, 230, 253, 0.08);
+}
+
+.ls-chapter-card.is-active::before {
+  background: linear-gradient(180deg, #38bdf8, #2e75b6);
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
+}
+
+.ls-card-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.69rem;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #38bdf8;
+  margin-bottom: 12px;
+}
+
+.ls-chapter-card[data-ls-chapter='1'] .ls-card-tag {
+  color: #34d399;
+}
+
+.ls-card-title {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 1.32rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--text-primary, #eef1f7);
+  margin-bottom: 10px;
+}
+
+.ls-card-lead {
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #d6e2f2;
+  margin-bottom: 10px;
+}
+
+.ls-card-body {
+  font-size: 0.89rem;
+  line-height: 1.68;
+  color: var(--text-secondary, #95a3bc);
+  margin-bottom: 18px;
+}
+
+.ls-card-formula {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(7, 11, 20, 0.72);
+  border: 1px solid rgba(148, 184, 224, 0.12);
+}
+
+.ls-card-formula span {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.61rem;
+  letter-spacing: 0.12em;
+  color: var(--text-dim, #62728f);
+}
+
+.ls-card-formula code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: #bae6fd;
+  word-break: break-word;
+}
+
+/* Right Column: Sticky Hardware Stage Card */
+.ls-stage-col {
+  position: sticky;
+  top: 72px;
+  min-width: 0;
+}
+
+.ls-stage-card {
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(13, 21, 38, 0.96), rgba(7, 11, 20, 0.98));
+  border: 1px solid rgba(148, 184, 224, 0.18);
+  box-shadow:
+    0 32px 92px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+/* Top Precision Instrument Header Bar */
+.ls-stage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 11px 16px;
+  background: rgba(7, 11, 20, 0.78);
+  border-bottom: 1px solid rgba(148, 184, 224, 0.12);
+}
+
+.ls-stage-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ls-status-led {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #34d399;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.85);
+}
+
+.ls-topology-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #dbeafe;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ls-controls-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ls-scenario-bar,
+.ls-chapter-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 184, 224, 0.14);
+}
+
+.ls-pill-btn,
+.ls-step-btn,
+.ls-tour-btn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary, #95a3bc);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  padding: 5px 9px;
+  min-height: 28px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.22s ease;
+}
+
+.ls-step-btn {
+  padding: 5px 7px;
+  min-width: 28px;
+  text-align: center;
+}
+
+.ls-tour-btn {
+  border-color: rgba(148, 184, 224, 0.16);
+  background: rgba(15, 23, 42, 0.72);
+}
+
+.ls-pill-btn:hover,
+.ls-step-btn:hover,
+.ls-tour-btn:hover {
+  color: var(--text-primary, #eef1f7);
+  background: rgba(74, 147, 212, 0.12);
+}
+
+.ls-pill-btn.is-active,
+.ls-step-btn.is-active {
+  color: #e0f2fe;
+  background: rgba(46, 117, 182, 0.34);
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.ls-tour-btn.is-active {
+  color: #a7f3d0;
+  background: rgba(52, 211, 153, 0.18);
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+/* Main Stage Body: 3D WebGL Canvas + Side Neural Telemetry Rail */
+.ls-stage-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 256px;
+  min-height: 492px;
+}
+
+.ls-viewport {
+  position: relative;
+  min-width: 0;
+  min-height: 492px;
+  background: #070b14;
+  overflow: hidden;
+}
+
+.ls-viewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+
+.ls-viewport canvas.is-dragging {
+  cursor: grabbing;
+}
+
+/* Minimal Non-Overlapping Corner Micro-Telemetry */
+.ls-corner {
+  position: absolute;
+  pointer-events: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.63rem;
+  letter-spacing: 0.06em;
+  color: rgba(186, 214, 244, 0.78);
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: rgba(7, 11, 20, 0.68);
+  border: 1px solid rgba(148, 184, 224, 0.12);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.ls-corner-tl {
+  top: 10px;
+  left: 10px;
+}
+
+.ls-corner-tr {
+  top: 10px;
+  right: 10px;
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.24);
+}
+
+.ls-corner-bl {
+  bottom: 10px;
+  left: 10px;
+  font-size: 0.59rem;
+  color: rgba(148, 163, 184, 0.68);
+  border-color: rgba(148, 184, 224, 0.08);
+}
+
+/* ============================================================================
+   SYNCHRONIZED SIDE NEURAL / OPTICAL TELEMETRY RAIL
+   ============================================================================ */
+.ls-hud-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: rgba(8, 13, 24, 0.96);
+  border-left: 1px solid rgba(148, 184, 224, 0.12);
+  min-width: 0;
+}
+
+.ls-hud-module {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(148, 184, 224, 0.08);
+  min-width: 0;
+}
+
+.ls-hud-module:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.ls-hud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ls-hud-kicker {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.61rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: #93c5fd;
+  white-space: nowrap;
+}
+
+.ls-hud-sub,
+.ls-hud-stage,
+.ls-hud-fidelity {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.59rem;
+  color: var(--text-dim, #62728f);
+  white-space: nowrap;
+}
+
+.ls-hud-stage {
+  color: #38bdf8;
+}
+
+.ls-hud-fidelity {
+  color: #34d399;
+}
+
+/* 1. Input Vector x Bars */
+.ls-input-bars {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+  align-items: end;
+}
+
+.ls-input-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.ls-input-track {
+  width: 100%;
+  height: 22px;
+  border-radius: 3px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(148, 184, 224, 0.1);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.ls-input-fill {
+  width: 100%;
+  height: 45%;
+  background: linear-gradient(180deg, #38bdf8, #2e75b6);
+  transition: height 0.25s ease;
+}
+
+.ls-input-lbl {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.55rem;
+  color: var(--text-dim, #62728f);
+}
+
+/* 2. 8x8 Signed Neural Weight Matrix Heatmap */
+.ls-matrix-subrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.56rem;
+  color: var(--text-dim, #62728f);
+}
+
+.ls-matrix-layer {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ls-matrix-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.ls-dot-pos,
+.ls-dot-neg {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+}
+
+.ls-dot-pos {
+  background: #34d399;
+}
+
+.ls-dot-neg {
+  background: #fb7185;
+}
+
+.ls-matrix-colheads {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.ls-matrix-ch {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.52rem;
+  text-align: center;
+  color: var(--text-dim, #62728f);
+  padding: 1px 0;
+  border-radius: 2px;
+}
+
+.ls-matrix-ch.is-active {
+  color: #e0f2fe;
+  background: rgba(56, 189, 248, 0.28);
+}
+
+.ls-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border-radius: 6px;
+  background: rgba(5, 9, 18, 0.92);
+  border: 1px solid rgba(148, 184, 224, 0.12);
+}
+
+.ls-matrix-cell {
+  height: 17px;
+  border-radius: 2px;
+  background: rgba(52, 211, 153, 0.25);
+  transition: box-shadow 0.14s ease, transform 0.14s ease;
+}
+
+.ls-matrix-cell.is-scan {
+  box-shadow: inset 0 0 0 1px rgba(224, 242, 254, 0.95), 0 0 6px rgba(56, 189, 248, 0.55);
+  z-index: 1;
+}
+
+/* 3. Interference Balance Meter */
+.ls-interf-bar {
+  display: flex;
+  height: 7px;
+  width: 100%;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(15, 23, 42, 0.95);
+  border: 1px solid rgba(148, 184, 224, 0.12);
+}
+
+.ls-interf-pos {
+  width: 62%;
+  background: linear-gradient(90deg, #2e75b6, #38bdf8, #34d399);
+}
+
+.ls-interf-neg {
+  width: 38%;
+  background: linear-gradient(90deg, #e11d48, #fb7185);
+}
+
+.ls-interf-nums {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.56rem;
+}
+
+.ls-interf-pos-txt {
+  color: #7dd3fc;
+}
+
+.ls-interf-neg-txt {
+  color: #fda4af;
+}
+
+/* 4. Optical Matrix Output & Softmax Logit Readout */
+.ls-top-prediction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(46, 117, 182, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+
+.ls-top-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary, #95a3bc);
+}
+
+.ls-top-token {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: #38bdf8;
+}
+
+.ls-logit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ls-logit-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 26px;
+  align-items: center;
+  gap: 5px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.56rem;
+  line-height: 1.25;
+}
+
+.ls-logit-lbl {
+  color: var(--text-dim, #62728f);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ls-logit-track {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(15, 23, 42, 0.95);
+  overflow: hidden;
+}
+
+.ls-logit-fill {
+  height: 100%;
+  width: 20%;
+  border-radius: 3px;
+  background: rgba(74, 147, 212, 0.55);
+  transition: width 0.22s ease;
+}
+
+.ls-logit-val {
+  text-align: right;
+  color: var(--text-dim, #62728f);
+}
+
+.ls-logit-row.is-top .ls-logit-lbl,
+.ls-logit-row.is-top .ls-logit-val {
+  color: #e0f2fe;
+  font-weight: 500;
+}
+
+.ls-logit-row.is-top .ls-logit-fill {
+  background: linear-gradient(90deg, #2e75b6, #38bdf8);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+}
+
+/* Hardware Telemetry Footer Strip */
+.ls-stage-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) repeat(3, minmax(0, 1fr));
+  gap: 10px 14px;
+  padding: 10px 16px;
+  background: rgba(7, 11, 20, 0.84);
+  border-top: 1px solid rgba(148, 184, 224, 0.12);
+}
+
+.ls-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ls-metric-k {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.56rem;
+  letter-spacing: 0.1em;
+  color: var(--text-dim, #62728f);
+}
+
+.ls-metric-v {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.69rem;
+  color: #d6e2f2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Mobile-only active chapter narrative card (hidden on desktop) */
+.ls-mobile-narrative {
+  display: none;
+  margin-top: 14px;
+  padding: 20px 18px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(16, 26, 48, 0.92), rgba(10, 16, 30, 0.94));
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+
+/* Hero subtle scroll cue */
+.hero-scroll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 34px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7dd3fc;
+  text-decoration: none;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  background: rgba(13, 20, 35, 0.68);
+  transition: border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
+}
+
+.hero-scroll-cue:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(46, 117, 182, 0.2);
+  transform: translateY(1px);
+}
+
+/* ============================================================================
+   TABLET & MOBILE RESPONSIVE (< 1024px, ZERO OVERFLOW AT 360px & 390px)
+   ============================================================================ */
+@media (max-width: 1023px) {
+  .ls-section {
+    padding: 16px 0 72px;
+  }
+
+  .ls-scrolly-grid {
+    display: block;
+  }
+
+  .ls-narrative-col {
+    display: none;
+  }
+
+  .ls-stage-col {
+    position: static;
+  }
+
+  .ls-stage-body {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .ls-viewport {
+    min-height: 270px;
+    aspect-ratio: 4 / 3;
+    max-height: 440px;
+  }
+
+  .ls-hud-rail {
+    border-left: none;
+    border-top: 1px solid rgba(148, 184, 224, 0.12);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 14px;
+  }
+
+  .ls-hud-module {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .ls-hud-input,
+  .ls-hud-interf {
+    grid-column: 1 / -1;
+  }
+
+  .ls-mobile-narrative {
+    display: block;
+  }
+
+  .ls-stage-footer {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .ls-container {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+
+  .ls-section-head {
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+  }
+
+  .ls-stage-header {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .ls-topology-badge {
+    font-size: 0.61rem;
+    letter-spacing: 0.06em;
+  }
+
+  .ls-controls-group {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .ls-scenario-bar {
+    flex: 1 1 auto;
+    justify-content: space-between;
+    max-width: 100%;
+  }
+
+  .ls-pill-btn {
+    font-size: 0.58rem;
+    padding: 4px 6px;
+    flex: 1 1 0;
+    text-align: center;
+  }
+
+  .ls-chapter-steps {
+    flex: 1 1 auto;
+    justify-content: space-between;
+  }
+
+  .ls-step-btn {
+    font-size: 0.62rem;
+    padding: 4px 5px;
+    flex: 1 1 0;
+  }
+
+  .ls-tour-btn {
+    font-size: 0.6rem;
+    padding: 4px 8px;
+  }
+
+  .ls-viewport {
+    min-height: 245px;
+    aspect-ratio: 4 / 3;
+  }
+
+  .ls-corner {
+    font-size: 0.56rem;
+    padding: 3px 6px;
+  }
+
+  .ls-corner-bl {
+    display: none;
+  }
+
+  .ls-hud-rail {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .ls-stage-footer {
+    padding: 10px 12px;
+    gap: 8px 10px;
+  }
+
+  .ls-metric:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .ls-mobile-narrative {
+    padding: 16px 14px;
+  }
+
+  .ls-card-title {
+    font-size: 1.15rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .ls-hud-rail {
+    grid-template-columns: 1fr;
+  }
+}

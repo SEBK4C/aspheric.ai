@@ -21,6 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/light-surface/light-surface.css">
   <style>
     /* ========================================
        RESET & BASE
@@ -449,11 +450,11 @@
     }
 
     /* ========================================
-       HERO & LIGHT SURFACE SIMULATION BENCH
+       HERO
        ======================================== */
     .hero {
       padding-top: calc(122px + env(safe-area-inset-top));
-      padding-bottom: 84px;
+      padding-bottom: 52px;
       text-align: center;
     }
 
@@ -515,119 +516,6 @@
       gap: 12px;
       flex-wrap: wrap;
       justify-content: center;
-    }
-
-    /* Interactive Corporate Optical Bench */
-    .optical-bench {
-      margin: 48px auto 0;
-      max-width: 900px;
-      border-radius: 16px;
-      background: linear-gradient(180deg, rgba(13, 20, 35, 0.9), rgba(9, 14, 26, 0.94));
-      border: 1px solid rgba(148, 184, 224, 0.16);
-      box-shadow:
-        0 28px 80px rgba(0, 0, 0, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.05);
-      overflow: hidden;
-      text-align: left;
-    }
-
-    .bench-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding: 14px 20px;
-      border-bottom: 1px solid rgba(148, 184, 224, 0.1);
-      background: rgba(7, 11, 20, 0.55);
-    }
-
-    .bench-title {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.7rem;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--text-secondary);
-    }
-
-    .bench-status {
-      width: 7px;
-      height: 7px;
-      border-radius: 999px;
-      background: var(--green-light);
-      box-shadow: 0 0 8px rgba(61, 168, 107, 0.7);
-    }
-
-    .bench-modes {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .mode-btn {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.68rem;
-      letter-spacing: 0.04em;
-      color: var(--text-dim);
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: 6px;
-      padding: 6px 11px;
-      min-height: 34px;
-      cursor: pointer;
-      transition: all 0.25s var(--ease-out-expo);
-    }
-
-    .mode-btn:hover {
-      color: var(--text-primary);
-      background: rgba(148, 184, 224, 0.07);
-    }
-
-    .mode-btn.active {
-      color: var(--blue-light);
-      background: rgba(46, 117, 182, 0.14);
-      border-color: rgba(74, 147, 212, 0.34);
-    }
-
-    .bench-stage {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 900 / 410;
-      min-height: 210px;
-    }
-
-    .bench-stage canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    .bench-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding: 11px 20px;
-      border-top: 1px solid rgba(148, 184, 224, 0.1);
-      background: rgba(7, 11, 20, 0.45);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.68rem;
-      color: var(--text-dim);
-    }
-
-    .bench-specs {
-      display: flex;
-      gap: 18px;
-      flex-wrap: wrap;
-    }
-
-    .bench-specs strong {
-      color: var(--text-secondary);
-      font-weight: 500;
     }
 
     /* ========================================
@@ -1051,11 +939,6 @@
 
       .hero-ctas .cta-button { width: 100%; }
 
-      .bench-stage { aspect-ratio: 900 / 430; }
-      .bench-bar { padding: 12px 14px; }
-      .bench-footer { padding: 10px 14px; }
-      .bench-specs { gap: 10px; }
-
       .autonomous-callout {
         flex-direction: column;
         align-items: stretch;
@@ -1083,20 +966,6 @@
         font-size: 0.6rem;
         letter-spacing: 0.09em;
         white-space: nowrap;
-      }
-
-      .bench-modes {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
-        width: 100%;
-      }
-
-      .mode-btn {
-        font-size: 0.56rem;
-        padding: 5px 7px;
-        white-space: nowrap;
-        text-align: center;
       }
     }
 
@@ -1137,6 +1006,7 @@
       </a>
 
       <div class="nav-actions">
+        <a href="#light-surface" class="nav-item">Light Surface</a>
         <a href="#approach" class="nav-item">Approach</a>
         <a href="#where" class="nav-item">Progress</a>
         <a href="#why-now" class="nav-item">Why Now</a>
@@ -1154,6 +1024,7 @@
     </div>
 
     <div class="mobile-menu" id="mobile-menu">
+      <a href="#light-surface">Light Surface</a>
       <a href="#problem">The Problem</a>
       <a href="#approach">Our Approach</a>
       <a href="#where">Where We Are</a>
@@ -1194,30 +1065,143 @@
         <a href="autonomous/" class="cta-button ghost">Autonomous Company &rarr;</a>
       </div>
 
-      <!-- Live 3D Split-Step BPM Light Surface Optical Bench -->
-      <div class="optical-bench" aria-label="Interactive 3D Light Surface thin-film lithium niobate waveguide simulation">
-        <div class="bench-bar">
-          <div class="bench-title">
-            <span class="bench-status" aria-hidden="true"></span>
-            <span>Light Surface &middot; Live 3D BPM Solver</span>
-          </div>
-          <div class="bench-modes" role="tablist" aria-label="3D Light Surface views">
-            <button type="button" class="mode-btn active" data-mode="0" role="tab" aria-selected="true">Glass Caustics</button>
-            <button type="button" class="mode-btn" data-mode="1" role="tab" aria-selected="false">Wave + Logits</button>
-            <button type="button" class="mode-btn" data-mode="2" role="tab" aria-selected="false">Pockels Cutaway</button>
-            <button type="button" class="mode-btn" data-mode="3" role="tab" aria-selected="false">Complex Phase</button>
-            <button type="button" class="mode-btn" data-mode="4" role="tab" aria-selected="false">Iso-Contours</button>
-          </div>
+      <a href="#light-surface" class="hero-scroll-cue">
+        <span>Explore the 3D Light Surface</span>
+        <span aria-hidden="true">&darr;</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Interactive 3D Light Surface Scrollytelling Showcase -->
+  <section class="ls-section" id="light-surface" aria-label="Interactive 3D Light Surface Photonic Waveguide">
+    <div class="ls-container" id="light-surface-root">
+      <div class="ls-section-head">
+        <div>
+          <div class="ls-section-kicker">[LIVE 3D PHOTONIC WAVEGUIDE &middot; SPLIT-STEP BPM]</div>
+          <h2 class="ls-section-title">Inside the Aspheric Light Surface</h2>
         </div>
-        <div class="bench-stage">
-          <canvas id="light-surface-canvas"></canvas>
+        <p class="ls-section-sub">
+          Scroll through the five optical stages to see compiled neural weights bend coherent light inside lithium niobate &mdash; or switch layers and drag to inspect the crystal in 3D.
+        </p>
+      </div>
+
+      <div class="ls-scrolly-grid">
+        <!-- Left column: 5 narrative chapter cards (desktop scroll-driven) -->
+        <div class="ls-narrative-col">
+          <article class="ls-chapter-card is-active" data-ls-chapter="0" tabindex="0">
+            <div class="ls-card-tag">[01 / INPUT ENCODING]</div>
+            <h3 class="ls-card-title">Dielectric Slab &amp; Laser Injection</h3>
+            <p class="ls-card-lead">Eight coherent 1550 nm input beams enter an unetched thin-film lithium niobate crystal.</p>
+            <p class="ls-card-body">An 8-channel input embedding vector modulates the amplitude of fiber-coupled lasers at z = 0. Inside the LiNbO&#x2083; slab, light immediately fans into volumetric multi-mode optical caustics &mdash; no etched waveguides, no discrete splitters, and zero fixed electrical wiring.</p>
+            <div class="ls-card-formula">
+              <span>INPUT COUPLING</span>
+              <code>E(x, 0) = &Sigma;&#x1D62; x&#x1D62; &middot; exp(&minus;(x &minus; x&#x1D62;)&sup2; / 2&sigma;&sup2;)</code>
+            </div>
+          </article>
+
+          <article class="ls-chapter-card" data-ls-chapter="1" tabindex="0">
+            <div class="ls-card-tag">[02 / WEIGHT COMPILATION]</div>
+            <h3 class="ls-card-title">Compiled Neural Weights &rarr; &Delta;n(x, z)</h3>
+            <p class="ls-card-lead">Existing neural network weights compile directly into a 3D refractive-index pattern.</p>
+            <p class="ls-card-body">A projected control field drives the electro-optic Pockels effect (r&#x2083;&#x2083; = 30.8 pm/V) across the slab, writing positive (+&Delta;n, emerald) and negative (&minus;&Delta;n, coral) index shifts that physically perform the additions and subtractions of neural weights. We can already take existing model weights and compile them directly into this Light Surface optical multiply &mdash; and reprogram it milliseconds later.</p>
+            <div class="ls-card-formula">
+              <span>POCKELS COUPLING</span>
+              <code>&Delta;n(x, z) = &minus;&frac12; n&#x2080;&sup3; r&#x2083;&#x2083; E_ctrl(x, z) &lArr; W</code>
+            </div>
+          </article>
+
+          <article class="ls-chapter-card" data-ls-chapter="2" tabindex="0">
+            <div class="ls-card-tag">[03 / COHERENT COMPUTATION]</div>
+            <h3 class="ls-card-title">Constructive &amp; Destructive Interference</h3>
+            <p class="ls-card-lead">Height encodes optical intensity |E|&sup2; while color tracks coherent phase arg(E).</p>
+            <p class="ls-card-body">As photons propagate through &Delta;n(x, z), phase shifts accumulate continuously under the paraxial Helmholtz wave equation. In-phase wavefronts reinforce constructively (+) into luminous electric-cyan crests while &pi;-shifted paths cancel destructively (&minus;) into dark rose-violet valleys, executing the entire signed matrix-vector multiply in flight.</p>
+            <div class="ls-card-formula">
+              <span>WAVE EVOLUTION</span>
+              <code>&part;_z E = (i / 2k) &part;_x&sup2; E + i k&#x2080; &Delta;n(x, z) E</code>
+            </div>
+          </article>
+
+          <article class="ls-chapter-card" data-ls-chapter="3" tabindex="0">
+            <div class="ls-card-tag">[04 / OPTICAL METROLOGY]</div>
+            <h3 class="ls-card-title">Precision Wavefield Iso-Contours</h3>
+            <p class="ls-card-lead">Sub-pixel topographic contours verify energy conservation and optical fidelity.</p>
+            <p class="ls-card-body">Precision elevation iso-contours trace constant-intensity wavefronts across the 4 mm slab while three live metrology planes inspect the field at z = 0 (input), z = L/2 (mid-slab interference), and z = L (output). Total optical power stays conserved across the sweep as the compiled wavefield locks onto the digital matrix reference.</p>
+            <div class="ls-card-formula">
+              <span>METROLOGY SLICES</span>
+              <code>z = 0 (Input) &middot; z = L/2 (Mix) &middot; z = L (Out)</code>
+            </div>
+          </article>
+
+          <article class="ls-chapter-card" data-ls-chapter="4" tabindex="0">
+            <div class="ls-card-tag">[05 / PHOTONIC READOUT]</div>
+            <h3 class="ls-card-title">Optical Ridgelines &amp; Logit Readout</h3>
+            <p class="ls-card-lead">Sixty-four continuous wavefront slices converge directly onto 8 output photodiodes.</p>
+            <p class="ls-card-body">At the far edge z = L, an integrated 8-channel silicon photodiode array measures spatial optical intensity |E(x_k, L)|&sup2; directly as neural network logits. The entire matrix-vector multiply completes in ~18 picoseconds of light transit &mdash; at femtojoules per MAC, ready for the next compiled layer.</p>
+            <div class="ls-card-formula">
+              <span>DETECTOR READOUT</span>
+              <code>y_k = &int;_{bin k} |E(x, L)|&sup2; dx &rarr; softmax(y)</code>
+            </div>
+          </article>
         </div>
-        <div class="bench-footer">
-          <div class="bench-specs">
-            <span>PDE: <strong>&part;<sub>z</sub>E = (i/2k)&part;<sub>x</sub>&sup2;E + ik<sub>0</sub>&Delta;n(x,z)E</strong></span>
-            <span>WEIGHTS: <strong>Model Weights &rarr; &Delta;n(x,z)</strong></span>
+
+        <!-- Right column: Sticky Hardware Stage Card -->
+        <div class="ls-stage-col">
+          <div class="ls-stage-card">
+            <div class="ls-stage-header">
+              <div class="ls-stage-status">
+                <span class="ls-status-led" aria-hidden="true"></span>
+                <span class="ls-topology-badge" data-ls="topology-badge">V06 &middot; DIELECTRIC GLASS + CAUSTICS</span>
+              </div>
+              <div class="ls-controls-group">
+                <div class="ls-scenario-bar" data-ls="scenario-bar" role="tablist" aria-label="Compiled neural weight scenarios">
+                  <button type="button" class="ls-pill-btn is-active" data-scenario="0" role="tab" aria-selected="true">MLP Layer 18</button>
+                  <button type="button" class="ls-pill-btn" data-scenario="1" role="tab" aria-selected="false">Attn Head 04</button>
+                  <button type="button" class="ls-pill-btn" data-scenario="2" role="tab" aria-selected="false">Conv Kernel 06</button>
+                </div>
+                <div class="ls-chapter-steps" data-ls="chapter-steps" role="tablist" aria-label="Optical topology chapters">
+                  <button type="button" class="ls-step-btn is-active" data-chapter="0" role="tab" aria-selected="true">01</button>
+                  <button type="button" class="ls-step-btn" data-chapter="1" role="tab" aria-selected="false">02</button>
+                  <button type="button" class="ls-step-btn" data-chapter="2" role="tab" aria-selected="false">03</button>
+                  <button type="button" class="ls-step-btn" data-chapter="3" role="tab" aria-selected="false">04</button>
+                  <button type="button" class="ls-step-btn" data-chapter="4" role="tab" aria-selected="false">05</button>
+                </div>
+                <button type="button" class="ls-tour-btn" data-ls="auto-tour" aria-pressed="false">Auto-Tour</button>
+              </div>
+            </div>
+
+            <div class="ls-stage-body">
+              <div class="ls-viewport">
+                <canvas data-ls="canvas" id="light-surface-canvas"></canvas>
+                <div class="ls-corner ls-corner-tl">&lambda;&#x2080; = 1550 nm &middot; LiNbO&#x2083;</div>
+                <div class="ls-corner ls-corner-tr" data-ls="z-scan-overlay">z-scan: 1.12 / 4.0 mm</div>
+                <div class="ls-corner ls-corner-bl">DRAG TO ORBIT &middot; DBL-CLICK RESET</div>
+              </div>
+
+              <aside class="ls-hud-rail" data-ls="hud-rail" aria-label="Synchronized neural weight matrix and optical logit telemetry"></aside>
+            </div>
+
+            <div class="ls-stage-footer">
+              <div class="ls-metric">
+                <span class="ls-metric-k">PARAXIAL WAVE PDE</span>
+                <span class="ls-metric-v" data-ls="footer-pde">&part;_z E = (i/2k)&part;_x&sup2; E + i k&#x2080; &Delta;n(x,z) E</span>
+              </div>
+              <div class="ls-metric">
+                <span class="ls-metric-k">COSINE FIDELITY</span>
+                <span class="ls-metric-v" data-ls="footer-fidelity">98.4%</span>
+              </div>
+              <div class="ls-metric">
+                <span class="ls-metric-k">ENERGY CONSERVED</span>
+                <span class="ls-metric-v" data-ls="footer-energy">99.2%</span>
+              </div>
+              <div class="ls-metric">
+                <span class="ls-metric-k">OPTICAL LATENCY</span>
+                <span class="ls-metric-v" data-ls="footer-latency">18.4 ps</span>
+              </div>
+            </div>
           </div>
-          <span id="bench-mode-note">Dielectric LiNbO3 Light Surface &mdash; volumetric multi-mode optical caustics</span>
+
+          <!-- Active chapter card on mobile / tablet (< 1024px) -->
+          <div class="ls-mobile-narrative" data-ls="mobile-narrative" aria-live="polite"></div>
         </div>
       </div>
     </div>
@@ -1485,468 +1469,8 @@
           });
         });
       }
-
-      // =========================================================================
-      // LIVE 3D SPLIT-STEP FOURIER BPM SOLVER FOR THE ASPHERIC LIGHT SURFACE
-      // Exact paraxial wave PDE: ∂z E(x,z) = (i/2k) ∂x² E(x,z) + i k₀ Δn(x,z) E(x,z)
-      // Modes (zero academic wafer — pure optical topologies):
-      //   0 = V06 Dielectric Glass + Volumetric Caustics
-      //   1 = V04 Corporate Optical Ridgeline + Logit Readout
-      //   2 = V03 Exploded Vertical Pockels Cutaway
-      //   3 = V07 Complex Phase Wavefield (|E|² + arg E)
-      //   4 = V10 Precision 3D Iso-Contour Metrology
-      // =========================================================================
-      var canvas = document.getElementById('light-surface-canvas');
-      if (!canvas) return;
-      var ctx = canvas.getContext('2d');
-      var modeButtons = document.querySelectorAll('.mode-btn');
-      var modeNote = document.getElementById('bench-mode-note');
-      var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      var NX = 128, NZ = 60;
-      var MODE_NOTES = [
-        'Dielectric LiNbO₃ Light Surface — volumetric multi-mode optical caustics',
-        '60-slice occluded BPM interference over Δn(x,z) + live spatial logit readout',
-        'Vertical Pockels coupling: upper Δn(x,z) weight pattern → lower LiNbO₃ wave',
-        'Complex optical field: height = |E(x,z)|², hue = coherent phase arg(E)',
-        '3D iso-intensity metrology contours with z=0, z=L/2, and z=L cross-sections'
-      ];
-
-      function fft(re, im, invert) {
-        var n = re.length;
-        for (var i = 1, j = 0; i < n; i++) {
-          var bit = n >> 1;
-          for (; j & bit; bit >>= 1) j ^= bit;
-          j ^= bit;
-          if (i < j) {
-            var tr = re[i]; re[i] = re[j]; re[j] = tr;
-            var ti = im[i]; im[i] = im[j]; im[j] = ti;
-          }
-        }
-        for (var len = 2; len <= n; len <<= 1) {
-          var ang = (2 * Math.PI / len) * (invert ? -1 : 1);
-          var wlenRe = Math.cos(ang), wlenIm = Math.sin(ang);
-          for (var i2 = 0; i2 < n; i2 += len) {
-            var wRe = 1, wIm = 0;
-            for (var j2 = 0; j2 < (len >> 1); j2++) {
-              var uRe = re[i2 + j2], uIm = im[i2 + j2];
-              var vRe = re[i2 + j2 + (len >> 1)] * wRe - im[i2 + j2 + (len >> 1)] * wIm;
-              var vIm = re[i2 + j2 + (len >> 1)] * wIm + im[i2 + j2 + (len >> 1)] * wRe;
-              re[i2 + j2] = uRe + vRe; im[i2 + j2] = uIm + vIm;
-              re[i2 + j2 + (len >> 1)] = uRe - vRe; im[i2 + j2 + (len >> 1)] = uIm - vIm;
-              var nwRe = wRe * wlenRe - wIm * wlenIm;
-              wIm = wRe * wlenIm + wIm * wlenRe;
-              wRe = nwRe;
-            }
-          }
-        }
-        if (invert) {
-          for (var k = 0; k < n; k++) { re[k] /= n; im[k] /= n; }
-        }
-      }
-
-      var dz = 0.046, kDiff = 0.0155, k0 = 12.8;
-      var propRe = new Float64Array(NX), propIm = new Float64Array(NX), absWin = new Float64Array(NX), xCoords = new Float32Array(NX), edgeWin = new Float32Array(NX);
-      for (var i0 = 0; i0 < NX; i0++) {
-        var kIdx = i0 < NX / 2 ? i0 : i0 - NX;
-        var phi = -kDiff * kIdx * kIdx * dz;
-        propRe[i0] = Math.cos(phi); propIm[i0] = Math.sin(phi);
-        var xv = (i0 / (NX - 1)) * 2 - 1;
-        xCoords[i0] = xv;
-        absWin[i0] = Math.exp(-0.14 * Math.pow(Math.abs(xv), 10));
-        edgeWin[i0] = Math.exp(-Math.pow(xv / 0.88, 8));
-      }
-
-      var inputRe = new Float64Array(NX);
-      var peaks = [
-        { c: -0.34, a: 0.52, s: 0.022 }, { c: -0.22, a: 1.00, s: 0.024 },
-        { c: -0.14, a: 0.72, s: 0.020 }, { c: -0.02, a: 0.88, s: 0.024 },
-        { c:  0.11, a: 0.64, s: 0.022 }, { c:  0.22, a: 0.78, s: 0.025 },
-        { c:  0.34, a: 0.42, s: 0.022 }
-      ];
-      for (var ix0 = 0; ix0 < NX; ix0++) {
-        var val0 = 0;
-        for (var pk = 0; pk < peaks.length; pk++) val0 += peaks[pk].a * Math.exp(-Math.pow((xCoords[ix0] - peaks[pk].c) / peaks[pk].s, 2));
-        inputRe[ix0] = val0;
-      }
-
-      var reBuf = new Float64Array(NX), imBuf = new Float64Array(NX);
-      var dnGrid = [], intGrid = [], phaseGrid = [];
-      for (var iz0 = 0; iz0 < NZ; iz0++) {
-        dnGrid.push(new Float32Array(NX));
-        intGrid.push(new Float32Array(NX));
-        phaseGrid.push(new Float32Array(NX));
-      }
-
-      function solveBPM(phaseShift) {
-        reBuf.set(inputRe);
-        imBuf.fill(0);
-        var maxI = 0.001;
-        for (var iz = 0; iz < NZ; iz++) {
-          var z = iz / (NZ - 1);
-          var dnRow = dnGrid[iz], iRow = intGrid[iz], pRow = phaseGrid[iz];
-          var sinZ5 = Math.sin(z * 5.2 + phaseShift), sinZ3 = Math.sin(z * 3.8 - phaseShift),
-              cosZ6 = Math.cos(z * 6.5 + phaseShift), sinZ4 = Math.sin(z * 4.1),
-              sinG = Math.sin(z * 3.2 + phaseShift) * 1.4;
-          for (var ix = 0; ix < NX; ix++) {
-            var x = xCoords[ix];
-            var I = reBuf[ix] * reBuf[ix] + imBuf[ix] * imBuf[ix];
-            iRow[ix] = I;
-            pRow[ix] = Math.atan2(imBuf[ix], reBuf[ix]);
-            if (I > maxI) maxI = I;
-            var s1 = Math.exp(-Math.pow((x + 0.34 * (1 - z) - 0.14 * sinZ5) / 0.10, 2));
-            var s2 = Math.exp(-Math.pow((x - 0.30 * (1 - 0.65 * z) + 0.18 * sinZ3) / 0.09, 2));
-            var s3 = Math.exp(-Math.pow((x + 0.06 * cosZ6 - 0.22 * z) / 0.085, 2));
-            var s4 = Math.exp(-Math.pow((x - 0.10 + 0.28 * z - 0.08 * sinZ4) / 0.11, 2));
-            var grating = 0.42 * Math.sin(x * 16.5 + sinG) + 0.28 * Math.cos(x * 27.0 - z * 4.2 + phaseShift) + 0.22 * Math.sin(x * 9.5 + z * 5.8);
-            var grin = 0.55 * Math.exp(-Math.pow((x - 0.12 * z) / 0.58, 2));
-            dnRow[ix] = edgeWin[ix] * (0.65 * s1 + 0.62 * s2 + 0.58 * s3 + 0.55 * s4 + 0.48 * grating + grin);
-          }
-          for (var ix2 = 0; ix2 < NX; ix2++) {
-            var th = k0 * dnRow[ix2] * dz * 0.5;
-            var c = Math.cos(th), s = Math.sin(th);
-            var nr = reBuf[ix2] * c - imBuf[ix2] * s;
-            imBuf[ix2] = reBuf[ix2] * s + imBuf[ix2] * c;
-            reBuf[ix2] = nr;
-          }
-          fft(reBuf, imBuf, false);
-          for (var ik = 0; ik < NX; ik++) {
-            var nr2 = reBuf[ik] * propRe[ik] - imBuf[ik] * propIm[ik];
-            imBuf[ik] = reBuf[ik] * propIm[ik] + imBuf[ik] * propRe[ik];
-            reBuf[ik] = nr2;
-          }
-          fft(reBuf, imBuf, true);
-          for (var ix3 = 0; ix3 < NX; ix3++) {
-            var th2 = k0 * dnRow[ix3] * dz * 0.5;
-            var c2 = Math.cos(th2), s2b = Math.sin(th2);
-            var nr3 = (reBuf[ix3] * c2 - imBuf[ix3] * s2b) * absWin[ix3];
-            imBuf[ix3] = (reBuf[ix3] * s2b + imBuf[ix3] * c2) * absWin[ix3];
-            reBuf[ix3] = nr3;
-          }
-        }
-        for (var iz2 = 0; iz2 < NZ; iz2++) {
-          var row = intGrid[iz2], rMax = 0.001;
-          for (var ix4 = 0; ix4 < NX; ix4++) if (row[ix4] > rMax) rMax = row[ix4];
-          var norm = maxI * 0.52 + rMax * 0.48;
-          for (var ix5 = 0; ix5 < NX; ix5++) row[ix5] = Math.min(1, Math.pow(row[ix5] / norm, 0.58));
-        }
-      }
-
-      function iso(u, v, h, ox, oy, ux, uy, vx, vy, hScale) {
-        return { x: ox + (u - 0.5) * ux + (v - 0.5) * vx, y: oy + (u - 0.5) * uy + (v - 0.5) * vy - h * hScale };
-      }
-
-      var VW = 900, VH = 410;
-      var activeMode = 0, inView = true, dpr = 1, cw = 900, ch = 410;
-
-      function setMode(idx) {
-        activeMode = idx % 5;
-        modeButtons.forEach(function(btn, i) {
-          var on = i === activeMode;
-          btn.classList.toggle('active', on);
-          btn.setAttribute('aria-selected', on ? 'true' : 'false');
-        });
-        if (modeNote) modeNote.textContent = MODE_NOTES[activeMode];
-        renderScene(lastPhase);
-      }
-
-      modeButtons.forEach(function(btn) {
-        btn.addEventListener('click', function() {
-          setMode(parseInt(btn.getAttribute('data-mode'), 10) || 0);
-        });
-      });
-
-      var lastPhase = 0.4;
-      function renderScene(phaseVal) {
-        lastPhase = phaseVal;
-        solveBPM(phaseVal);
-
-        ctx.save();
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, cw, ch);
-
-        var scale = Math.min(cw / VW, ch / VH);
-        var tx = (cw - VW * scale) * 0.5;
-        var ty = (ch - VH * scale) * 0.5;
-        ctx.translate(tx, ty);
-        ctx.scale(scale, scale);
-
-        ctx.strokeStyle = 'rgba(148,184,224,0.04)'; ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (var gx = 32; gx < VW; gx += 32) { ctx.moveTo(gx, 0); ctx.lineTo(gx, VH); }
-        for (var gy = 32; gy < VH; gy += 32) { ctx.moveTo(0, gy); ctx.lineTo(VW, gy); }
-        ctx.stroke();
-
-        if (activeMode === 0) {
-          // V06: Dielectric Glass Slab + Volumetric Caustics (zero academic wafer)
-          var ox = 450, oy = 232, ux = 355, uy = -88, vx = 315, vy = 122, hScale = 76;
-          var c00=iso(0,0,0,ox,oy,ux,uy,vx,vy,1), c10=iso(1,0,0,ox,oy,ux,uy,vx,vy,1),
-              c11=iso(1,1,0,ox,oy,ux,uy,vx,vy,1), c01=iso(0,1,0,ox,oy,ux,uy,vx,vy,1);
-          var th = 36;
-          var gL = ctx.createLinearGradient(c00.x,c00.y,c01.x,c01.y+th);
-          gL.addColorStop(0,'rgba(74,147,212,0.34)'); gL.addColorStop(0.5,'rgba(15,24,44,0.88)'); gL.addColorStop(1,'rgba(74,147,212,0.24)');
-          ctx.fillStyle = gL;
-          ctx.beginPath(); ctx.moveTo(c00.x,c00.y); ctx.lineTo(c01.x,c01.y); ctx.lineTo(c01.x,c01.y+th); ctx.lineTo(c00.x,c00.y+th); ctx.closePath(); ctx.fill();
-          var gR = ctx.createLinearGradient(c01.x,c01.y,c11.x,c11.y+th);
-          gR.addColorStop(0,'rgba(74,147,212,0.26)'); gR.addColorStop(0.5,'rgba(10,16,30,0.92)'); gR.addColorStop(1,'rgba(186,230,253,0.22)');
-          ctx.fillStyle = gR;
-          ctx.beginPath(); ctx.moveTo(c01.x,c01.y); ctx.lineTo(c11.x,c11.y); ctx.lineTo(c11.x,c11.y+th); ctx.lineTo(c01.x,c01.y+th); ctx.closePath(); ctx.fill();
-          var gT = ctx.createLinearGradient(c00.x,c00.y,c11.x,c11.y);
-          gT.addColorStop(0,'rgba(30,52,88,0.6)'); gT.addColorStop(0.5,'rgba(12,20,38,0.82)'); gT.addColorStop(1,'rgba(46,117,182,0.24)');
-          ctx.fillStyle = gT;
-          ctx.beginPath(); ctx.moveTo(c00.x,c00.y); ctx.lineTo(c10.x,c10.y); ctx.lineTo(c11.x,c11.y); ctx.lineTo(c01.x,c01.y); ctx.closePath(); ctx.fill();
-
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          for (var iz = 0; iz < NZ; iz += 2) {
-            var v = iz/(NZ-1), row = intGrid[iz];
-            ctx.beginPath();
-            for (var ix = 0; ix < NX; ix++) {
-              var pt = iso(ix/(NX-1), v, row[ix], ox, oy + 6, ux, uy, vx, vy, hScale);
-              if (ix === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
-            }
-            ctx.strokeStyle = 'rgba(110,179,240,' + (0.14 + 0.28 * v).toFixed(2) + ')';
-            ctx.lineWidth = 1.25; ctx.stroke();
-          }
-          for (var ix2 = 8; ix2 < NX - 8; ix2 += 3) {
-            var u = ix2/(NX-1);
-            ctx.beginPath();
-            for (var iz2 = 0; iz2 < NZ; iz2++) {
-              var pt2 = iso(u, iz2/(NZ-1), intGrid[iz2][ix2], ox, oy + 6, ux, uy, vx, vy, hScale);
-              if (iz2 === 0) ctx.moveTo(pt2.x, pt2.y); else ctx.lineTo(pt2.x, pt2.y);
-            }
-            var hue = (350 - u * 185 + 360) % 360;
-            ctx.strokeStyle = 'hsla(' + hue.toFixed(0) + ', 78%, 62%, 0.24)';
-            ctx.lineWidth = 1.3; ctx.stroke();
-          }
-          ctx.restore();
-          ctx.strokeStyle = 'rgba(186,230,253,0.48)'; ctx.lineWidth = 1.3;
-          ctx.beginPath(); ctx.moveTo(c00.x,c00.y); ctx.lineTo(c10.x,c10.y); ctx.lineTo(c11.x,c11.y); ctx.lineTo(c01.x,c01.y); ctx.closePath(); ctx.stroke();
-        } else if (activeMode === 1) {
-          // V04: Corporate Optical Ridgeline + 10-Bin Logit Detector Readout
-          var ox3 = 392, oy3 = 240, ux3 = 325, uy3 = -86, vx3 = 315, vy3 = 124, hS3 = 86;
-          var f00=iso(0,0,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3), f10=iso(1,0,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3),
-              f11=iso(1,1,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3), f01=iso(0,1,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3);
-          ctx.save();
-          ctx.beginPath(); ctx.moveTo(f00.x,f00.y); ctx.lineTo(f10.x,f10.y); ctx.lineTo(f11.x,f11.y); ctx.lineTo(f01.x,f01.y); ctx.closePath();
-          ctx.fillStyle = 'rgba(10,18,32,0.92)'; ctx.fill(); ctx.clip();
-          for (var izF = 0; izF < NZ; izF += 2) {
-            var vF0 = izF/(NZ-1), vF1 = Math.min(1,(izF+2)/(NZ-1));
-            for (var ixF = 0; ixF < NX; ixF += 3) {
-              var valF = Math.max(0, Math.min(1, (dnGrid[izF][ixF]+0.2)*0.48));
-              if (valF < 0.16) continue;
-              var uF0 = ixF/(NX-1), uF1 = Math.min(1,(ixF+3)/(NX-1));
-              var s00=iso(uF0,vF0,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3), s10=iso(uF1,vF0,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3),
-                  s11=iso(uF1,vF1,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3), s01=iso(uF0,vF1,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3);
-              ctx.fillStyle = 'rgba(52,211,153,' + (valF * 0.28).toFixed(2) + ')';
-              ctx.beginPath(); ctx.moveTo(s00.x,s00.y); ctx.lineTo(s10.x,s10.y); ctx.lineTo(s11.x,s11.y); ctx.lineTo(s01.x,s01.y); ctx.closePath(); ctx.fill();
-            }
-          }
-          ctx.restore();
-          for (var izR = 0; izR < NZ; izR++) {
-            var vR = izR/(NZ-1), rowR = intGrid[izR];
-            var pSR=iso(0,vR,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3), pER=iso(1,vR,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3);
-            ctx.beginPath();
-            for (var ixR = 0; ixR < NX; ixR++) {
-              var ptR = iso(ixR/(NX-1), vR, rowR[ixR], ox3, oy3, ux3, uy3, vx3, vy3, hS3);
-              if (ixR === 0) ctx.moveTo(ptR.x, ptR.y); else ctx.lineTo(ptR.x, ptR.y);
-            }
-            ctx.lineTo(pER.x,pER.y); ctx.lineTo(pSR.x,pSR.y); ctx.closePath();
-            var fg = ctx.createLinearGradient(0, pSR.y - 84, 0, pER.y);
-            fg.addColorStop(0, 'rgba(74,147,212,' + (0.18 + 0.18 * vR).toFixed(2) + ')');
-            fg.addColorStop(1, 'rgba(9,14,26,0.88)');
-            ctx.fillStyle = fg; ctx.fill();
-            ctx.beginPath();
-            for (var ixR2 = 0; ixR2 < NX; ixR2++) {
-              var ptR2 = iso(ixR2/(NX-1), vR, rowR[ixR2], ox3, oy3, ux3, uy3, vx3, vy3, hS3);
-              if (ixR2 === 0) ctx.moveTo(ptR2.x, ptR2.y); else ctx.lineTo(ptR2.x, ptR2.y);
-            }
-            var isE = izR === 0 || izR === NZ - 1;
-            ctx.strokeStyle = isE ? '#e0f2fe' : 'rgba(110,179,240,' + (0.24 + 0.7 * vR).toFixed(2) + ')';
-            ctx.lineWidth = isE ? 1.85 : 1.05; ctx.stroke();
-          }
-          var bins = 10, outR = intGrid[NZ - 1];
-          ctx.fillStyle = 'rgba(13,20,35,0.88)'; ctx.strokeStyle = 'rgba(148,184,224,0.22)';
-          ctx.beginPath(); ctx.roundRect(732, 108, 148, 188, 10); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#4a93d4'; ctx.font = '600 9.5px "JetBrains Mono", monospace'; ctx.fillText('LOGITS |E(x,L)|²', 746, 128);
-          var maxB = 0.01, bVals = [];
-          for (var b = 0; b < bins; b++) {
-            var sumB = 0, aB = Math.floor((b/bins)*NX), cB = Math.floor(((b+1)/bins)*NX);
-            for (var kB = aB; kB < cB; kB++) sumB += outR[kB];
-            var avgB = sumB / (cB - aB); bVals.push(avgB); if (avgB > maxB) maxB = avgB;
-          }
-          for (var b2 = 0; b2 < bins; b2++) {
-            var normB = bVals[b2] / maxB, bx = 746 + b2 * 12.2, bh = Math.max(5, normB * 124);
-            ctx.fillStyle = normB > 0.92 ? '#38bdf8' : 'rgba(148,184,224,0.34)';
-            ctx.beginPath(); ctx.roundRect(bx, 274 - bh, 8.5, bh, 2); ctx.fill();
-            ctx.fillStyle = '#64748b'; ctx.font = '400 8px "JetBrains Mono", monospace'; ctx.fillText(String(b2), bx + 2, 287);
-          }
-        } else if (activeMode === 2) {
-          // V03: Exploded Vertical Pockels Cutaway
-          var ox2 = 385, ux2 = 300, uy2 = -74, vx2 = 265, vy2 = 108, oyBot = 282, hS2 = 64;
-          var b00=iso(0,0,0,ox2,oyBot,ux2,uy2,vx2,vy2,hS2), b10=iso(1,0,0,ox2,oyBot,ux2,uy2,vx2,vy2,hS2),
-              b11=iso(1,1,0,ox2,oyBot,ux2,uy2,vx2,vy2,hS2), b01=iso(0,1,0,ox2,oyBot,ux2,uy2,vx2,vy2,hS2);
-          ctx.fillStyle = 'rgba(11,17,32,0.92)'; ctx.strokeStyle = 'rgba(74,147,212,0.45)'; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(b00.x,b00.y); ctx.lineTo(b10.x,b10.y); ctx.lineTo(b11.x,b11.y); ctx.lineTo(b01.x,b01.y); ctx.closePath(); ctx.fill(); ctx.stroke();
-          for (var izB = 0; izB < NZ; izB++) {
-            var vB = izB/(NZ-1), rowB = intGrid[izB];
-            ctx.beginPath();
-            for (var ixB = 0; ixB < NX; ixB++) {
-              var ptB = iso(ixB/(NX-1), vB, rowB[ixB], ox2, oyBot, ux2, uy2, vx2, vy2, hS2);
-              if (ixB === 0) ctx.moveTo(ptB.x, ptB.y); else ctx.lineTo(ptB.x, ptB.y);
-            }
-            var pEB=iso(1,vB,0,ox2,oyBot,ux2,uy2,vx2,vy2,hS2), pSB=iso(0,vB,0,ox2,oyBot,ux2,uy2,vx2,vy2,hS2);
-            ctx.lineTo(pEB.x,pEB.y); ctx.lineTo(pSB.x,pSB.y); ctx.closePath();
-            ctx.fillStyle = 'rgba(9,14,26,0.78)'; ctx.fill();
-            ctx.beginPath();
-            for (var ixB2 = 0; ixB2 < NX; ixB2++) {
-              var ptB2 = iso(ixB2/(NX-1), vB, rowB[ixB2], ox2, oyBot, ux2, uy2, vx2, vy2, hS2);
-              if (ixB2 === 0) ctx.moveTo(ptB2.x, ptB2.y); else ctx.lineTo(ptB2.x, ptB2.y);
-            }
-            ctx.strokeStyle = 'rgba(110,179,240,' + (0.22 + 0.72 * vB).toFixed(2) + ')'; ctx.lineWidth = 1.1; ctx.stroke();
-          }
-          var oyTop = 132;
-          ctx.strokeStyle = 'rgba(74,222,128,0.28)'; ctx.setLineDash([3,4]); ctx.lineWidth = 1;
-          for (var uL = 0.16; uL <= 0.85; uL += 0.34) {
-            for (var vL = 0.16; vL <= 0.85; vL += 0.34) {
-              var qT = iso(uL,vL,0,ox2,oyTop,ux2,uy2,vx2,vy2,1), qB = iso(uL,vL,0,ox2,oyBot,ux2,uy2,vx2,vy2,1);
-              ctx.beginPath(); ctx.moveTo(qT.x,qT.y); ctx.lineTo(qB.x,qB.y); ctx.stroke();
-            }
-          }
-          ctx.setLineDash([]);
-          var t00=iso(0,0,0,ox2,oyTop,ux2,uy2,vx2,vy2,1), t10=iso(1,0,0,ox2,oyTop,ux2,uy2,vx2,vy2,1),
-              t11=iso(1,1,0,ox2,oyTop,ux2,uy2,vx2,vy2,1), t01=iso(0,1,0,ox2,oyTop,ux2,uy2,vx2,vy2,1);
-          ctx.save();
-          ctx.beginPath(); ctx.moveTo(t00.x,t00.y); ctx.lineTo(t10.x,t10.y); ctx.lineTo(t11.x,t11.y); ctx.lineTo(t01.x,t01.y); ctx.closePath();
-          ctx.fillStyle = 'rgba(15,44,34,0.66)'; ctx.fill(); ctx.clip();
-          for (var izT = 0; izT < NZ; izT += 2) {
-            var vT0 = izT/(NZ-1), vT1 = Math.min(1,(izT+2)/(NZ-1));
-            for (var ixT = 0; ixT < NX; ixT += 3) {
-              var valT = Math.max(0, Math.min(1, (dnGrid[izT][ixT]+0.3)*0.48));
-              if (valT < 0.14) continue;
-              var uT0 = ixT/(NX-1), uT1 = Math.min(1,(ixT+3)/(NX-1));
-              var r00=iso(uT0,vT0,0,ox2,oyTop,ux2,uy2,vx2,vy2,1), r10=iso(uT1,vT0,0,ox2,oyTop,ux2,uy2,vx2,vy2,1),
-                  r11=iso(uT1,vT1,0,ox2,oyTop,ux2,uy2,vx2,vy2,1), r01=iso(uT0,vT1,0,ox2,oyTop,ux2,uy2,vx2,vy2,1);
-              ctx.fillStyle = 'rgba(74,222,128,' + (valT * 0.52).toFixed(2) + ')';
-              ctx.beginPath(); ctx.moveTo(r00.x,r00.y); ctx.lineTo(r10.x,r10.y); ctx.lineTo(r11.x,r11.y); ctx.lineTo(r01.x,r01.y); ctx.closePath(); ctx.fill();
-            }
-          }
-          ctx.restore();
-          ctx.strokeStyle = 'rgba(74,222,128,0.6)'; ctx.lineWidth = 1.3;
-          ctx.beginPath(); ctx.moveTo(t00.x,t00.y); ctx.lineTo(t10.x,t10.y); ctx.lineTo(t11.x,t11.y); ctx.lineTo(t01.x,t01.y); ctx.closePath(); ctx.stroke();
-          var notes = [
-            { y: 120, col: '#4ade80', t: '01 · WEIGHT PROJECTION Δn(x,z)', s: 'Compiled model weights as index' },
-            { y: 198, col: '#94a3b8', t: '02 · POCKELS E-FIELD COUPLING', s: 'Electro-optic refractive shift' },
-            { y: 280, col: '#6eb3f0', t: '03 · LiNbO₃ WAVEGUIDE |E|²', s: 'Continuous light multiply' }
-          ];
-          for (var ni = 0; ni < notes.length; ni++) {
-            ctx.fillStyle = notes[ni].col; ctx.font = '600 10px "JetBrains Mono", monospace'; ctx.fillText(notes[ni].t, 678, notes[ni].y);
-            ctx.fillStyle = '#6b7d9e'; ctx.font = '400 9.5px "JetBrains Mono", monospace'; ctx.fillText(notes[ni].s, 678, notes[ni].y + 14);
-          }
-        } else if (activeMode === 3) {
-          // V07: Complex Phase Wavefield (|E|² Height + arg(E) Hue)
-          var ox7 = 450, oy7 = 248, ux7 = 350, uy7 = -88, vx7 = 320, vy7 = 132, hS7 = 90;
-          for (var iz7 = 0; iz7 < NZ - 1; iz7++) {
-            var v70 = iz7/(NZ-1), v71 = (iz7+1)/(NZ-1);
-            for (var ix7 = NX - 3; ix7 >= 0; ix7 -= 2) {
-              var u70 = ix7/(NX-1), u71 = (ix7+2)/(NX-1);
-              var h00=intGrid[iz7][ix7], h10=intGrid[iz7][ix7+2], h11=intGrid[iz7+1][ix7+2], h01=intGrid[iz7+1][ix7];
-              var avgH = (h00+h10+h11+h01)*0.25;
-              var pNorm = (phaseGrid[iz7][ix7] + Math.PI) / (2 * Math.PI);
-              var hue7 = 200 + Math.sin(pNorm * Math.PI * 2) * 52;
-              var lum7 = 8 + avgH * 58, sat7 = 42 + avgH * 46;
-              var q70=iso(u70,v70,h00,ox7,oy7,ux7,uy7,vx7,vy7,hS7), q71=iso(u71,v70,h10,ox7,oy7,ux7,uy7,vx7,vy7,hS7),
-                  q72=iso(u71,v71,h11,ox7,oy7,ux7,uy7,vx7,vy7,hS7), q73=iso(u70,v71,h01,ox7,oy7,ux7,uy7,vx7,vy7,hS7);
-              ctx.fillStyle = 'hsl(' + hue7.toFixed(0) + ',' + sat7.toFixed(0) + '%,' + lum7.toFixed(0) + '%)';
-              ctx.beginPath(); ctx.moveTo(q70.x,q70.y); ctx.lineTo(q71.x,q71.y); ctx.lineTo(q72.x,q72.y); ctx.lineTo(q73.x,q73.y); ctx.closePath(); ctx.fill();
-            }
-          }
-          ctx.fillStyle = '#7e8fa8'; ctx.font = '400 9.5px "JetBrains Mono", monospace';
-          ctx.fillText('OPTICAL PHASE arg(E): -π', 628, 34);
-          var lg = ctx.createLinearGradient(772, 0, 868, 0);
-          lg.addColorStop(0,'hsl(200,82%,55%)'); lg.addColorStop(0.25,'hsl(252,82%,60%)');
-          lg.addColorStop(0.5,'hsl(200,82%,55%)'); lg.addColorStop(0.75,'hsl(148,82%,52%)'); lg.addColorStop(1,'hsl(200,82%,55%)');
-          ctx.fillStyle = lg; ctx.fillRect(772, 26, 96, 8);
-          ctx.fillStyle = '#7e8fa8'; ctx.fillText('+π', 873, 34);
-        } else {
-          // V10: Precision 3D Iso-Contour Metrology
-          var ox10 = 450, oy10 = 248, ux10 = 340, uy10 = -88, vx10 = 310, vy10 = 128, hS10 = 88;
-          var p00=iso(0,0,0,ox10,oy10,ux10,uy10,vx10,vy10,hS10), p10=iso(1,0,0,ox10,oy10,ux10,uy10,vx10,vy10,hS10),
-              p11=iso(1,1,0,ox10,oy10,ux10,uy10,vx10,vy10,hS10), p01=iso(0,1,0,ox10,oy10,ux10,uy10,vx10,vy10,hS10);
-          ctx.fillStyle = 'rgba(11,17,32,0.9)'; ctx.strokeStyle = 'rgba(148,184,224,0.22)'; ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(p00.x,p00.y); ctx.lineTo(p10.x,p10.y); ctx.lineTo(p11.x,p11.y); ctx.lineTo(p01.x,p01.y); ctx.closePath(); ctx.fill(); ctx.stroke();
-          var levels = [0.24, 0.38, 0.52, 0.66, 0.80];
-          for (var li = 0; li < levels.length; li++) {
-            var lv = levels[li];
-            ctx.strokeStyle = li >= 3 ? 'rgba(224,242,254,' + (0.58 + li*0.08).toFixed(2) + ')' : 'rgba(74,147,212,' + (0.34 + li*0.14).toFixed(2) + ')';
-            ctx.lineWidth = li >= 3 ? 1.3 : 0.95;
-            ctx.beginPath();
-            for (var iz10 = 0; iz10 < NZ - 1; iz10++) {
-              for (var ix10 = 0; ix10 < NX - 1; ix10++) {
-                var a = intGrid[iz10][ix10] - lv, b = intGrid[iz10][ix10+1] - lv,
-                    c = intGrid[iz10+1][ix10+1] - lv, d = intGrid[iz10+1][ix10] - lv;
-                var pts = [];
-                if ((a < 0) !== (b < 0)) pts.push({ u: (ix10 + a/(a-b))/(NX-1), v: iz10/(NZ-1) });
-                if ((b < 0) !== (c < 0)) pts.push({ u: (ix10+1)/(NX-1), v: (iz10 + b/(b-c))/(NZ-1) });
-                if ((c < 0) !== (d < 0)) pts.push({ u: (ix10 + d/(d-c))/(NX-1), v: (iz10+1)/(NZ-1) });
-                if ((d < 0) !== (a < 0)) pts.push({ u: ix10/(NX-1), v: (iz10 + a/(a-d))/(NZ-1) });
-                if (pts.length >= 2) {
-                  var m0 = iso(pts[0].u, pts[0].v, lv, ox10, oy10, ux10, uy10, vx10, vy10, hS10);
-                  var m1 = iso(pts[1].u, pts[1].v, lv, ox10, oy10, ux10, uy10, vx10, vy10, hS10);
-                  ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y);
-                }
-              }
-            }
-            ctx.stroke();
-          }
-          var slices = [0, Math.floor(NZ/2), NZ - 1], sCols = ['#fb7185', '#34d399', '#38bdf8'];
-          for (var si = 0; si < slices.length; si++) {
-            var izS = slices[si], vS = izS/(NZ-1);
-            ctx.beginPath();
-            for (var ixS = 0; ixS < NX; ixS++) {
-              var ptS = iso(ixS/(NX-1), vS, intGrid[izS][ixS], ox10, oy10, ux10, uy10, vx10, vy10, hS10);
-              if (ixS === 0) ctx.moveTo(ptS.x, ptS.y); else ctx.lineTo(ptS.x, ptS.y);
-            }
-            ctx.strokeStyle = sCols[si]; ctx.lineWidth = 2.0; ctx.stroke();
-          }
-          ctx.font = '600 9.5px "JetBrains Mono", monospace';
-          ctx.fillStyle = '#fb7185'; ctx.fillText('z = 0 (INPUT)', 116, 214);
-          ctx.fillStyle = '#34d399'; ctx.fillText('z = L/2 (INTERFERENCE)', 540, 108);
-          ctx.fillStyle = '#38bdf8'; ctx.fillText('z = L (LOGIT OUTPUT)', 690, 306);
-        }
-        ctx.restore();
-      }
-
-      function resize() {
-        var rect = canvas.parentElement.getBoundingClientRect();
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        cw = Math.max(300, Math.round(rect.width));
-        ch = Math.max(180, Math.round(rect.height));
-        canvas.width = Math.round(cw * dpr);
-        canvas.height = Math.round(ch * dpr);
-        renderScene(lastPhase);
-      }
-
-      resize();
-      window.addEventListener('resize', resize, { passive: true });
-
-      var benchObserver = new IntersectionObserver(function(entries) {
-        inView = entries[0].isIntersecting;
-      }, { threshold: 0.05 });
-      benchObserver.observe(canvas);
-
-      if (!reducedMotion) {
-        var lastT = 0;
-        function loop(now) {
-          if (inView && now - lastT > 36) {
-            lastT = now;
-            renderScene(0.4 + now * 0.00055);
-          }
-          window.requestAnimationFrame(loop);
-        }
-        window.requestAnimationFrame(loop);
-      }
     })();
   </script>
+  <script defer src="assets/light-surface/light-surface.js"></script>
 </body>
 </html>
