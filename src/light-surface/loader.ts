@@ -1,11 +1,20 @@
+/**
+ * Aspheric AI — Light Surface v2 Binary Green's-Basis Loader & Exact Blank-Slab Basis
+ *
+ * Loads `manifest.json` (version 2) and lazily fetches & caches each scenario's:
+ *   - `scenario-<i>.green.f16` (786,432 bytes IEEE 754 binary16, 4 RGBA layers -> 8 complex slits)
+ *   - `scenario-<i>.dn.u16`    (49,152 bytes Uint16 refractive-index map Δn(x,z))
+ *
+ * Also computes the exact closed-form blank-slab (γ = 0) analytical basis G_m^0(x,z)
+ * in < 2 ms once on startup.
+ */
+
 import type {
   BakedWavefieldManifest,
-  DecodedWavefield,
+  LoadedScenarioBasis,
   PhysicsSpec,
-  ScanZTelemetry,
   ScenarioMetadata,
 } from './types';
-import { clamp } from './chapters';
 
 export interface EmbeddedBakedData {
   readonly manifest: BakedWavefieldManifest;
@@ -19,20 +28,130 @@ declare global {
   }
 }
 
-export interface LoadedLightSurfaceData {
-  readonly manifest: BakedWavefieldManifest;
-  readonly wavefields: readonly DecodedWavefield[];
-  readonly source: 'embedded' | 'network' | 'procedural';
+/** Exact closed-form blank-slab (γ = 0, Δn ≡ 0) Green's basis for all 8 input slits */
+export interface BlankSlabBasis {
+  readonly nx: number;
+  readonly nz: number;
+  readonly greenRe: readonly Float32Array[];
+  readonly greenIm: readonly Float32Array[];
 }
 
-function base64ToArrayBuffer(b64: string): ArrayBuffer {
-  const binary = atob(b64);
-  const len = binary.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) {
-    bytes[i] = binary.charCodeAt(i);
+const IS_LITTLE_ENDIAN = new Uint8Array(new Uint16Array([0x00ff]).buffer)[0] === 0xff;
+
+// ---------------------------------------------------------------------------
+// 1. Exact IEEE 754 Binary16 (Half-Float) Codec with 65,536-entry LUT
+// ---------------------------------------------------------------------------
+
+let halfToFloatLut: Float32Array | null = null;
+
+function buildHalfToFloatLut(): Float32Array {
+  const lut = new Float32Array(65536);
+  for (let h = 0; h < 65536; h++) {
+    const sign = (h >>> 15) & 1;
+    const exp = (h >>> 10) & 0x1f;
+    const frac = h & 0x3ff;
+    let val: number;
+    if (exp === 0) {
+      if (frac === 0) {
+        val = sign ? -0 : 0;
+      } else {
+        // Subnormal: (-1)^s * 2^-14 * (frac / 1024) = (-1)^s * frac * 2^-24
+        val = (sign ? -1 : 1) * frac * 5.960464477539063e-8;
+      }
+    } else if (exp === 31) {
+      val = frac === 0 ? (sign ? -Infinity : Infinity) : Number.NaN;
+    } else {
+      val = (sign ? -1 : 1) * Math.pow(2, exp - 15) * (1 + frac * 0.0009765625);
+    }
+    lut[h] = val;
   }
-  return bytes.buffer;
+  return lut;
+}
+
+function getHalfLut(): Float32Array {
+  if (!halfToFloatLut) {
+    halfToFloatLut = buildHalfToFloatLut();
+  }
+  return halfToFloatLut;
+}
+
+/**
+ * Decodes a 16-bit IEEE 754 binary16 value into a JS number (Float32 exact).
+ */
+export function decodeHalf(u16: number): number {
+  return getHalfLut()[u16 & 0xffff];
+}
+
+const F32_SCRATCH = new Float32Array(1);
+const U32_SCRATCH = new Uint32Array(F32_SCRATCH.buffer);
+
+/**
+ * Encodes a JS number into IEEE 754 binary16 (round-to-nearest-even).
+ * Used for WebGL HalfFloatType texture fallback when OES_texture_float_linear is absent.
+ */
+export function encodeHalf(value: number): number {
+  F32_SCRATCH[0] = value;
+  const bits = U32_SCRATCH[0];
+  const sign = (bits >>> 16) & 0x8000;
+  const absBits = bits & 0x7fffffff;
+
+  // NaN or Inf
+  if (absBits >= 0x7f800000) {
+    if (absBits > 0x7f800000) {
+      return sign | 0x7e00 | ((absBits >>> 13) & 0x03ff);
+    }
+    return sign | 0x7c00;
+  }
+
+  // Overflow to Inf (> 65504)
+  if (absBits > 0x477fefff) {
+    return sign | 0x7c00;
+  }
+
+  // Underflow / subnormal (< 2^-14 = 0x38800000)
+  if (absBits < 0x38800000) {
+    if (absBits < 0x33000000) {
+      return sign;
+    }
+    const exp = absBits >>> 23;
+    const mant = (absBits & 0x007fffff) | 0x00800000;
+    const shift = 126 - exp; // in [14..24]
+    const halfBit = 1 << (shift - 1);
+    const lsb = (mant >>> shift) & 1;
+    const rounded = (mant + halfBit - 1 + lsb) >>> shift;
+    return sign | rounded;
+  }
+
+  // Normal binary16
+  const exp16 = (absBits >>> 23) - 112;
+  const mant = absBits & 0x007fffff;
+  const lsb = (mant >>> 13) & 1;
+  const rounded = mant + 0x00000fff + lsb;
+  if (rounded >= 0x00800000) {
+    return sign | ((exp16 + 1) << 10);
+  }
+  return sign | (exp16 << 10) | (rounded >>> 13);
+}
+
+// ---------------------------------------------------------------------------
+// 2. Binary Buffer Decoding (`*.green.f16` & `*.dn.u16`)
+// ---------------------------------------------------------------------------
+
+function base64ToArrayBuffer(b64: string): ArrayBuffer {
+  if (typeof atob === 'function') {
+    const binary = atob(b64);
+    const len = binary.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes.buffer;
+  }
+  // Node.js fallback for tests / SSR tooling
+  const buf = Buffer.from(b64, 'base64');
+  const out = new Uint8Array(buf.byteLength);
+  out.set(buf);
+  return out.buffer;
 }
 
 function toArrayBuffer(input: string | ArrayBuffer | Uint8Array): ArrayBuffer {
@@ -47,655 +166,468 @@ function toArrayBuffer(input: string | ArrayBuffer | Uint8Array): ArrayBuffer {
   return input;
 }
 
+function readLittleEndianUint16Array(buffer: ArrayBuffer, count: number): Uint16Array {
+  if (IS_LITTLE_ENDIAN) {
+    // Copy into a cleanly owned Uint16Array of exact length
+    const view = new Uint16Array(buffer, 0, count);
+    const owned = new Uint16Array(count);
+    owned.set(view);
+    return owned;
+  }
+  const dv = new DataView(buffer);
+  const out = new Uint16Array(count);
+  for (let i = 0; i < count; i++) {
+    out[i] = dv.getUint16(i * 2, true);
+  }
+  return out;
+}
+
 /**
- * Decodes the 4 contiguous Uint16 planes from scenario-<id>.bin into physical Float32Arrays.
+ * Decodes `scenario-<i>.green.f16` (4 RGBA binary16 layers -> 8 complex slits G_0..G_7).
+ *
+ * Exact binary layout (from types.ts):
+ *   layer l = m >> 1  (l in 0..3)
+ *   channel c = 2 * (m & 1) + (0 for Re, 1 for Im)
+ *   index = 4 * (nx * (nz * l + iz) + ix) + c
  */
-export function decodeBinaryPlanes(
+export function decodeGreenHalfBuffer(
+  buffer: ArrayBuffer,
+  nx: number,
+  nz: number,
+  fileLabel = 'scenario.green.f16',
+): {
+  readonly greenRe: Float32Array[];
+  readonly greenIm: Float32Array[];
+  readonly greenHalfRaw: Uint16Array;
+} {
+  const planeLen = nx * nz;
+  const totalU16 = 4 * planeLen * 4; // 4 layers * nz * nx * 4 channels
+  const expectedBytes = totalU16 * 2;
+  if (buffer.byteLength < expectedBytes) {
+    throw new Error(
+      `Green's basis binary ${fileLabel} truncated: got ${buffer.byteLength} bytes, expected ${expectedBytes}`,
+    );
+  }
+
+  const greenHalfRaw = readLittleEndianUint16Array(buffer, totalU16);
+  const lut = getHalfLut();
+
+  const greenRe: Float32Array[] = new Array(8);
+  const greenIm: Float32Array[] = new Array(8);
+  for (let m = 0; m < 8; m++) {
+    greenRe[m] = new Float32Array(planeLen);
+    greenIm[m] = new Float32Array(planeLen);
+  }
+
+  for (let l = 0; l < 4; l++) {
+    const mEven = l << 1;
+    const mOdd = mEven + 1;
+    const reEven = greenRe[mEven];
+    const imEven = greenIm[mEven];
+    const reOdd = greenRe[mOdd];
+    const imOdd = greenIm[mOdd];
+
+    const layerOffset = l * planeLen * 4;
+    for (let p = 0; p < planeLen; p++) {
+      const base = layerOffset + (p << 2);
+      reEven[p] = lut[greenHalfRaw[base]];
+      imEven[p] = lut[greenHalfRaw[base + 1]];
+      reOdd[p] = lut[greenHalfRaw[base + 2]];
+      imOdd[p] = lut[greenHalfRaw[base + 3]];
+    }
+  }
+
+  return { greenRe, greenIm, greenHalfRaw };
+}
+
+/**
+ * Decodes `scenario-<i>.dn.u16` (Uint16 row-major [iz * nx + ix]) into Δn_norm in [-1, +1].
+ */
+export function decodeDeltaNBuffer(
   buffer: ArrayBuffer,
   meta: ScenarioMetadata,
   nx: number,
   nz: number,
-): DecodedWavefield {
+): Float32Array {
   const planeLen = nx * nz;
-  const expectedBytes = planeLen * 4 * 2;
+  const expectedBytes = planeLen * 2;
   if (buffer.byteLength < expectedBytes) {
     throw new Error(
-      `Wavefield binary ${meta.binaryFile} truncated: got ${buffer.byteLength} bytes, expected ${expectedBytes}`,
+      `Delta-n binary ${meta.deltaNFile} truncated: got ${buffer.byteLength} bytes, expected ${expectedBytes}`,
     );
   }
 
-  const raw = new Uint16Array(buffer, 0, planeLen * 4);
-  const intensity = new Float32Array(planeLen);
-  const phase = new Float32Array(planeLen);
-  const deltaN = new Float32Array(planeLen);
-  const interferenceSign = new Float32Array(planeLen);
+  const raw = readLittleEndianUint16Array(buffer, planeLen);
+  const deltaNNorm = new Float32Array(planeLen);
 
   const inv65535 = 1 / 65535;
-  const twoPi = Math.PI * 2;
-  const dnMin = meta.bounds.dnMin;
-  const dnSpan = meta.bounds.dnMax - dnMin;
-  const dnScale = Math.max(Math.abs(dnMin), Math.abs(meta.bounds.dnMax), 1e-6);
-
-  const offPhase = planeLen;
-  const offDn = planeLen * 2;
-  const offInterf = planeLen * 3;
+  const dnMin = meta.refs.dnMin;
+  const dnSpan = meta.refs.dnMax - dnMin;
+  const invDnAbsMax = 1 / Math.max(meta.refs.dnAbsMax, Math.abs(dnMin), Math.abs(meta.refs.dnMax), 1e-12);
 
   for (let i = 0; i < planeLen; i++) {
-    intensity[i] = raw[i] * inv65535;
-    phase[i] = raw[offPhase + i] * inv65535 * twoPi - Math.PI;
-    const dnPhys = dnMin + raw[offDn + i] * inv65535 * dnSpan;
-    deltaN[i] = clamp(dnPhys / dnScale, -1, 1);
-    interferenceSign[i] = raw[offInterf + i] * inv65535 * 2 - 1;
+    const dnPhys = dnMin + raw[i] * inv65535 * dnSpan;
+    const norm = dnPhys * invDnAbsMax;
+    deltaNNorm[i] = norm < -1 ? -1 : norm > 1 ? 1 : norm;
   }
+
+  return deltaNNorm;
+}
+
+// ---------------------------------------------------------------------------
+// 3. Exact Closed-Form Blank-Slab Basis (γ = 0, Δn ≡ 0)
+// ---------------------------------------------------------------------------
+
+/**
+ * Computes the exact closed-form paraxial Gaussian Green's basis in a uniform
+ * (blank, γ = 0) LiNbO₃ slab solving ∂_z E = i kDiff ∂_x² E:
+ *
+ *   G_m^0(x, z) = N_m · sqrt(σ² / s(z)) · exp(-(x - x_m)² / (2 s(z)))
+ *   where s(z) = σ² + 2i · kDiff · z
+ *
+ * Normalized identically to the baker so Δx · Σ_i |G_m^0(x_i, 0)|² = 1 for every slit m.
+ * Executes in < 2 ms for NX = 192, NZ = 128, 8 slits.
+ */
+export function computeBlankSlabBasis(physics: PhysicsSpec): BlankSlabBasis {
+  const { nx, nz, kDiff, modeSigma, channelX } = physics;
+  const numSlits = channelX.length;
+  const planeLen = nx * nz;
+  const dx = 2.0 / nx;
+  const invNzMinus1 = 1.0 / Math.max(1, nz - 1);
+  const sigma2 = modeSigma * modeSigma;
+  const invSigma2 = 1.0 / sigma2;
+
+  const xGrid = new Float64Array(nx);
+  for (let ix = 0; ix < nx; ix++) {
+    xGrid[ix] = -1.0 + (ix + 0.5) * dx;
+  }
+
+  const greenRe: Float32Array[] = new Array(numSlits);
+  const greenIm: Float32Array[] = new Array(numSlits);
+  const slitNorms = new Float64Array(numSlits);
+
+  for (let m = 0; m < numSlits; m++) {
+    greenRe[m] = new Float32Array(planeLen);
+    greenIm[m] = new Float32Array(planeLen);
+
+    // Exact discrete normalization at z = 0: Δx · Σ |G_m^0(x_i, 0)|² = 1
+    const xm = channelX[m];
+    let sumSq = 0;
+    for (let ix = 0; ix < nx; ix++) {
+      const u = xGrid[ix] - xm;
+      sumSq += Math.exp(-u * u * invSigma2);
+    }
+    slitNorms[m] = 1.0 / Math.sqrt(Math.max(dx * sumSq, 1e-18));
+  }
+
+  // Precompute per-z complex prefactor sqrt(σ² / s) and exponent coefficients
+  for (let iz = 0; iz < nz; iz++) {
+    const z = iz * invNzMinus1;
+    const sr = sigma2;
+    const si = 2.0 * kDiff * z;
+    const sAbs2 = sr * sr + si * si;
+    const sAbs = Math.sqrt(sAbs2);
+
+    // Principal square root of σ² / (sr + i*si) = (σ² / |s|) * exp(-i * atan2(si, sr))
+    const amp = Math.sqrt(sigma2 / sAbs);
+    const halfTheta = 0.5 * Math.atan2(si, sr);
+    const basePrefRe = amp * Math.cos(halfTheta);
+    const basePrefIm = -amp * Math.sin(halfTheta);
+
+    const inv2s2 = 0.5 / sAbs2;
+    const decayCoeff = sr * inv2s2;
+    const phaseCoeff = si * inv2s2;
+    const supportRadius = Math.sqrt(24.0 / decayCoeff);
+    const invDx = 1.0 / dx;
+    const rowOff = iz * nx;
+
+    for (let m = 0; m < numSlits; m++) {
+      const xm = channelX[m];
+      const norm = slitNorms[m];
+      const prefRe = norm * basePrefRe;
+      const prefIm = norm * basePrefIm;
+      const reArr = greenRe[m];
+      const imArr = greenIm[m];
+
+      const ixLo = Math.max(0, Math.floor((xm - supportRadius + 1.0) * invDx));
+      const ixHi = Math.min(nx - 1, Math.ceil((xm + supportRadius + 1.0) * invDx));
+
+      for (let ix = ixLo; ix <= ixHi; ix++) {
+        const u = xGrid[ix] - xm;
+        const u2 = u * u;
+        const decay = u2 * decayCoeff;
+        if (decay > 24.0) continue;
+        const env = Math.exp(-decay);
+        const phi = u2 * phaseCoeff;
+        const c = Math.cos(phi);
+        const s = Math.sin(phi);
+        reArr[rowOff + ix] = env * (prefRe * c - prefIm * s);
+        imArr[rowOff + ix] = env * (prefRe * s + prefIm * c);
+      }
+    }
+  }
+
+  return { nx, nz, greenRe, greenIm };
+}
+
+// ---------------------------------------------------------------------------
+// 4. Lazy Cached Manifest & Per-Scenario Basis Loader
+// ---------------------------------------------------------------------------
+
+function getEmbeddedData(): EmbeddedBakedData | null {
+  if (typeof window !== 'undefined' && window.__ASPHERIC_BAKED_DATA__) {
+    return window.__ASPHERIC_BAKED_DATA__;
+  }
+  return null;
+}
+
+function resolveEmbeddedBinary(
+  embedded: EmbeddedBakedData,
+  fileName: string,
+): ArrayBuffer | null {
+  const entry = embedded.binaries[fileName];
+  if (!entry) return null;
+  return toArrayBuffer(entry);
+}
+
+/**
+ * Lazy-loading, caching asset manager for Light Surface v2.
+ * Supports both zero-network `window.__ASPHERIC_BAKED_DATA__` (HyperFrames) and HTTP fetch.
+ */
+export class LightSurfaceLoader {
+  private readonly baseUrl: string;
+  private manifest: BakedWavefieldManifest | null = null;
+  private manifestPromise: Promise<BakedWavefieldManifest> | null = null;
+  private blankBasis: BlankSlabBasis | null = null;
+  private source: 'embedded' | 'network' | null = null;
+  private readonly scenarioCache = new Map<number, LoadedScenarioBasis>();
+  private readonly inFlight = new Map<number, Promise<LoadedScenarioBasis>>();
+
+  constructor(baseUrl = 'assets/light-surface/baked') {
+    this.baseUrl = baseUrl.replace(/\/+$/, '');
+  }
+
+  public getSource(): 'embedded' | 'network' | null {
+    return this.source;
+  }
+
+  public getManifest(): BakedWavefieldManifest | null {
+    return this.manifest;
+  }
+
+  public async loadManifest(): Promise<BakedWavefieldManifest> {
+    if (this.manifest) {
+      return this.manifest;
+    }
+    if (this.manifestPromise) {
+      return this.manifestPromise;
+    }
+
+    this.manifestPromise = (async () => {
+      const embedded = getEmbeddedData();
+      if (embedded && embedded.manifest && embedded.manifest.version === 2) {
+        this.manifest = embedded.manifest;
+        this.source = 'embedded';
+        return embedded.manifest;
+      }
+
+      const res = await fetch(`${this.baseUrl}/manifest.json`, { cache: 'default' });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} loading ${this.baseUrl}/manifest.json`);
+      }
+      const parsed = (await res.json()) as BakedWavefieldManifest;
+      if (parsed.version !== 2) {
+        throw new Error(`Expected Light Surface manifest version 2, got ${String((parsed as { version?: unknown }).version)}`);
+      }
+      this.manifest = parsed;
+      this.source = 'network';
+      return parsed;
+    })();
+
+    try {
+      return await this.manifestPromise;
+    } catch (err) {
+      this.manifestPromise = null;
+      throw err;
+    }
+  }
+
+  /**
+   * Computes (once) and caches the exact closed-form blank-slab (γ = 0) basis.
+   * Requires `loadManifest()` to have resolved first (or pass an explicit PhysicsSpec).
+   */
+  public getBlankBasis(physicsOverride?: PhysicsSpec): BlankSlabBasis {
+    if (this.blankBasis) {
+      return this.blankBasis;
+    }
+    const physics = physicsOverride ?? this.manifest?.physics;
+    if (!physics) {
+      throw new Error('Cannot compute blank-slab basis before manifest is loaded');
+    }
+    this.blankBasis = computeBlankSlabBasis(physics);
+    return this.blankBasis;
+  }
+
+  public getCachedScenario(index: number): LoadedScenarioBasis | undefined {
+    const manifest = this.manifest;
+    if (!manifest || manifest.scenarios.length === 0) return undefined;
+    const count = manifest.scenarios.length;
+    const normIdx = ((index % count) + count) % count;
+    return this.scenarioCache.get(normIdx);
+  }
+
+  /**
+   * Lazily fetches (or reads from embedded data) and caches a single scenario's
+   * `*.green.f16` + `*.dn.u16` binaries. Concurrent requests for the same scenario share one promise.
+   */
+  public async loadScenario(index: number): Promise<LoadedScenarioBasis> {
+    const manifest = await this.loadManifest();
+    const count = manifest.scenarios.length;
+    if (count === 0) {
+      throw new Error('Light Surface manifest contains no scenarios');
+    }
+    const normIdx = ((index % count) + count) % count;
+
+    const cached = this.scenarioCache.get(normIdx);
+    if (cached) {
+      return cached;
+    }
+
+    const pending = this.inFlight.get(normIdx);
+    if (pending) {
+      return pending;
+    }
+
+    const meta = manifest.scenarios[normIdx];
+    const { nx, nz } = manifest.physics;
+
+    const task = (async (): Promise<LoadedScenarioBasis> => {
+      const embedded = getEmbeddedData();
+      let greenBuf: ArrayBuffer | null = null;
+      let dnBuf: ArrayBuffer | null = null;
+
+      if (embedded) {
+        greenBuf = resolveEmbeddedBinary(embedded, meta.greenFile);
+        dnBuf = resolveEmbeddedBinary(embedded, meta.deltaNFile);
+      }
+
+      if (!greenBuf || !dnBuf) {
+        const [greenRes, dnRes] = await Promise.all([
+          greenBuf
+            ? Promise.resolve(null)
+            : fetch(`${this.baseUrl}/${meta.greenFile}`, { cache: 'default' }),
+          dnBuf
+            ? Promise.resolve(null)
+            : fetch(`${this.baseUrl}/${meta.deltaNFile}`, { cache: 'default' }),
+        ]);
+
+        if (greenRes) {
+          if (!greenRes.ok) {
+            throw new Error(`HTTP ${greenRes.status} loading ${meta.greenFile}`);
+          }
+          greenBuf = await greenRes.arrayBuffer();
+        }
+        if (dnRes) {
+          if (!dnRes.ok) {
+            throw new Error(`HTTP ${dnRes.status} loading ${meta.deltaNFile}`);
+          }
+          dnBuf = await dnRes.arrayBuffer();
+        }
+      }
+
+      if (!greenBuf || !dnBuf) {
+        throw new Error(`Failed to resolve binary payloads for scenario ${meta.id}`);
+      }
+
+      const { greenRe, greenIm, greenHalfRaw } = decodeGreenHalfBuffer(
+        greenBuf,
+        nx,
+        nz,
+        meta.greenFile,
+      );
+      const deltaNNorm = decodeDeltaNBuffer(dnBuf, meta, nx, nz);
+
+      const basis: LoadedScenarioBasis = {
+        meta,
+        nx,
+        nz,
+        greenRe,
+        greenIm,
+        greenHalfRaw,
+        deltaNNorm,
+      };
+      this.scenarioCache.set(normIdx, basis);
+      return basis;
+    })();
+
+    this.inFlight.set(normIdx, task);
+    try {
+      return await task;
+    } finally {
+      this.inFlight.delete(normIdx);
+    }
+  }
+
+  public async preloadAll(): Promise<LoadedScenarioBasis[]> {
+    const manifest = await this.loadManifest();
+    return Promise.all(manifest.scenarios.map((_, i) => this.loadScenario(i)));
+  }
+}
+
+/**
+ * Convenience functional API: loads manifest.json (v2) from embedded data or network.
+ */
+export async function loadLightSurfaceManifest(
+  baseUrl = 'assets/light-surface/baked',
+): Promise<BakedWavefieldManifest> {
+  const loader = new LightSurfaceLoader(baseUrl);
+  return loader.loadManifest();
+}
+
+/**
+ * Convenience functional API: loads one scenario's Green's basis + Δn plane.
+ */
+export async function loadScenarioBasis(
+  manifest: BakedWavefieldManifest,
+  scenarioIndex: number,
+  baseUrl = 'assets/light-surface/baked',
+): Promise<LoadedScenarioBasis> {
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  const count = manifest.scenarios.length;
+  const normIdx = ((scenarioIndex % count) + count) % count;
+  const meta = manifest.scenarios[normIdx];
+  const { nx, nz } = manifest.physics;
+
+  const embedded = getEmbeddedData();
+  let greenBuf = embedded ? resolveEmbeddedBinary(embedded, meta.greenFile) : null;
+  let dnBuf = embedded ? resolveEmbeddedBinary(embedded, meta.deltaNFile) : null;
+
+  if (!greenBuf) {
+    const res = await fetch(`${cleanBase}/${meta.greenFile}`, { cache: 'default' });
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading ${meta.greenFile}`);
+    greenBuf = await res.arrayBuffer();
+  }
+  if (!dnBuf) {
+    const res = await fetch(`${cleanBase}/${meta.deltaNFile}`, { cache: 'default' });
+    if (!res.ok) throw new Error(`HTTP ${res.status} loading ${meta.deltaNFile}`);
+    dnBuf = await res.arrayBuffer();
+  }
+
+  const { greenRe, greenIm, greenHalfRaw } = decodeGreenHalfBuffer(
+    greenBuf,
+    nx,
+    nz,
+    meta.greenFile,
+  );
+  const deltaNNorm = decodeDeltaNBuffer(dnBuf, meta, nx, nz);
 
   return {
     meta,
     nx,
     nz,
-    intensity,
-    phase,
-    deltaN,
-    interferenceSign,
+    greenRe,
+    greenIm,
+    greenHalfRaw,
+    deltaNNorm,
   };
-}
-
-/**
- * Smoothly interpolates pre-computed ScanZTelemetry along z in [0, 1].
- */
-export function interpolateTelemetry(
-  meta: ScenarioMetadata,
-  scanZ: number,
-): ScanZTelemetry {
-  const list = meta.zTelemetry;
-  if (list.length === 0) {
-    return {
-      z: clamp(scanZ, 0, 1),
-      constructiveFraction: 0.62,
-      destructiveFraction: 0.38,
-      totalPower: 1.0,
-      peakIntensity: 0.85,
-      meanAbsDeltaN: 0.42,
-      activeWeightStage: Math.min(7, Math.floor(clamp(scanZ, 0, 0.999) * 8)),
-      channelProfile: [0.2, 0.4, 0.7, 0.9, 0.5, 0.3, 0.4, 0.2],
-    };
-  }
-  const z = clamp(scanZ, 0, 1);
-  const pos = z * (list.length - 1);
-  const i0 = Math.floor(pos);
-  const i1 = Math.min(list.length - 1, i0 + 1);
-  const t = pos - i0;
-  const a = list[i0];
-  const b = list[i1];
-
-  const channels: number[] = new Array(a.channelProfile.length);
-  for (let k = 0; k < a.channelProfile.length; k++) {
-    const bv = b.channelProfile[k] ?? a.channelProfile[k];
-    channels[k] = a.channelProfile[k] + (bv - a.channelProfile[k]) * t;
-  }
-
-  return {
-    z,
-    constructiveFraction: a.constructiveFraction + (b.constructiveFraction - a.constructiveFraction) * t,
-    destructiveFraction: a.destructiveFraction + (b.destructiveFraction - a.destructiveFraction) * t,
-    totalPower: a.totalPower + (b.totalPower - a.totalPower) * t,
-    peakIntensity: a.peakIntensity + (b.peakIntensity - a.peakIntensity) * t,
-    meanAbsDeltaN: a.meanAbsDeltaN + (b.meanAbsDeltaN - a.meanAbsDeltaN) * t,
-    activeWeightStage: Math.min(7, Math.floor(clamp(z, 0, 0.9999) * 8)),
-    channelProfile: channels,
-  };
-}
-
-export function interpolateScenarioTelemetry(
-  metaA: ScenarioMetadata,
-  metaB: ScenarioMetadata,
-  blend: number,
-  scanZ: number,
-): ScanZTelemetry {
-  if (blend <= 0.001 || metaA.id === metaB.id) {
-    return interpolateTelemetry(metaA, scanZ);
-  }
-  if (blend >= 0.999) {
-    return interpolateTelemetry(metaB, scanZ);
-  }
-  const ta = interpolateTelemetry(metaA, scanZ);
-  const tb = interpolateTelemetry(metaB, scanZ);
-  const channels: number[] = new Array(ta.channelProfile.length);
-  for (let k = 0; k < ta.channelProfile.length; k++) {
-    channels[k] = ta.channelProfile[k] + (tb.channelProfile[k] - ta.channelProfile[k]) * blend;
-  }
-  return {
-    z: ta.z,
-    constructiveFraction: ta.constructiveFraction + (tb.constructiveFraction - ta.constructiveFraction) * blend,
-    destructiveFraction: ta.destructiveFraction + (tb.destructiveFraction - ta.destructiveFraction) * blend,
-    totalPower: ta.totalPower + (tb.totalPower - ta.totalPower) * blend,
-    peakIntensity: ta.peakIntensity + (tb.peakIntensity - ta.peakIntensity) * blend,
-    meanAbsDeltaN: ta.meanAbsDeltaN + (tb.meanAbsDeltaN - ta.meanAbsDeltaN) * blend,
-    activeWeightStage: ta.activeWeightStage,
-    channelProfile: channels,
-  };
-}
-
-// ============================================================================
-// DETERMINISTIC PROCEDURAL SPLIT-STEP FOURIER BPM FALLBACK
-// Used only if baked manifest/binaries are not yet present or blocked by file:// CORS
-// ============================================================================
-
-function fft1D(re: Float64Array, im: Float64Array, invert: boolean): void {
-  const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1;
-    for (; (j & bit) !== 0; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) {
-      const tr = re[i];
-      re[i] = re[j];
-      re[j] = tr;
-      const ti = im[i];
-      im[i] = im[j];
-      im[j] = ti;
-    }
-  }
-  for (let len = 2; len <= n; len <<= 1) {
-    const ang = ((2 * Math.PI) / len) * (invert ? -1 : 1);
-    const wlenRe = Math.cos(ang);
-    const wlenIm = Math.sin(ang);
-    const half = len >> 1;
-    for (let i = 0; i < n; i += len) {
-      let wRe = 1;
-      let wIm = 0;
-      for (let j = 0; j < half; j++) {
-        const uRe = re[i + j];
-        const uIm = im[i + j];
-        const vRe = re[i + j + half] * wRe - im[i + j + half] * wIm;
-        const vIm = re[i + j + half] * wIm + im[i + j + half] * wRe;
-        re[i + j] = uRe + vRe;
-        im[i + j] = uIm + vIm;
-        re[i + j + half] = uRe - vRe;
-        im[i + j + half] = uIm - vIm;
-        const nextRe = wRe * wlenRe - wIm * wlenIm;
-        wIm = wRe * wlenIm + wIm * wlenRe;
-        wRe = nextRe;
-      }
-    }
-  }
-  if (invert) {
-    for (let k = 0; k < n; k++) {
-      re[k] /= n;
-      im[k] /= n;
-    }
-  }
-}
-
-interface ProceduralSeed {
-  readonly id: string;
-  readonly name: string;
-  readonly shortName: string;
-  readonly modelTag: string;
-  readonly layerTag: string;
-  readonly description: string;
-  readonly inputVector: readonly number[];
-  readonly inputLabels: readonly string[];
-  readonly outputLabels: readonly string[];
-  readonly weightMatrix: readonly (readonly number[])[];
-  readonly dominantOut: number;
-  readonly phaseSeed: number;
-}
-
-const PROCEDURAL_SEEDS: readonly ProceduralSeed[] = [
-  {
-    id: 'mlp-layer-18',
-    name: 'MLP Layer 18 · Token Projection',
-    shortName: 'MLP Layer 18',
-    modelTag: 'Transformer-7B',
-    layerTag: 'mlp.down_proj[18]',
-    description: 'Compiled 8×8 signed FFN projection routing multi-channel token embeddings to optical logits.',
-    inputVector: [0.42, 0.94, 0.68, 0.88, 0.56, 0.78, 0.34, 0.61],
-    inputLabels: ['x₀', 'x₁', 'x₂', 'x₃', 'x₄', 'x₅', 'x₆', 'x₇'],
-    outputLabels: ['wave', 'chip', 'light', 'node', 'gate', 'flux', 'core', 'beam'],
-    weightMatrix: [
-      [0.32, -0.48, 0.25, -0.61, 0.44, -0.22, 0.19, -0.35],
-      [-0.28, 0.41, -0.52, 0.36, -0.45, 0.29, -0.38, 0.22],
-      [0.64, 0.92, 0.78, 0.85, 0.54, 0.71, 0.42, 0.66],
-      [-0.55, -0.31, 0.48, -0.42, 0.62, -0.58, 0.31, -0.24],
-      [0.24, -0.64, -0.35, 0.52, -0.49, 0.44, -0.27, 0.38],
-      [-0.42, 0.51, -0.29, 0.68, 0.41, 0.59, -0.44, 0.35],
-      [0.38, -0.52, 0.31, -0.64, -0.28, 0.46, 0.52, -0.48],
-      [-0.31, 0.28, -0.62, 0.25, 0.49, -0.41, 0.36, 0.44],
-    ],
-    dominantOut: 2,
-    phaseSeed: 0.4,
-  },
-  {
-    id: 'attn-head-04',
-    name: 'Attention Head 04 · QK Routing',
-    shortName: 'Attn Head 04',
-    modelTag: 'Transformer-7B',
-    layerTag: 'self_attn.o_proj[04]',
-    description: 'Compiled attention head steering coherent wave packets across cross-channel interference paths.',
-    inputVector: [0.76, 0.38, 0.92, 0.49, 0.84, 0.62, 0.71, 0.44],
-    inputLabels: ['q₀', 'q₁', 'q₂', 'q₃', 'q₄', 'q₅', 'q₆', 'q₇'],
-    outputLabels: ['sync', 'mask', 'span', 'key', 'route', 'head', 'bias', 'norm'],
-    weightMatrix: [
-      [-0.41, 0.52, -0.36, 0.48, -0.54, 0.29, -0.22, 0.35],
-      [0.45, -0.58, 0.61, -0.32, 0.28, -0.47, 0.39, -0.41],
-      [-0.29, 0.44, 0.55, -0.62, -0.31, 0.52, -0.48, 0.26],
-      [0.36, -0.39, -0.48, 0.64, 0.38, -0.51, 0.44, -0.29],
-      [0.74, 0.56, 0.89, 0.62, 0.95, 0.78, 0.82, 0.58],
-      [-0.52, 0.34, -0.44, 0.58, -0.36, 0.48, -0.55, 0.31],
-      [0.48, -0.42, 0.35, -0.55, 0.42, -0.38, 0.61, 0.29],
-      [-0.35, 0.61, -0.52, 0.31, -0.44, 0.56, -0.32, 0.48],
-    ],
-    dominantOut: 4,
-    phaseSeed: 1.85,
-  },
-  {
-    id: 'conv-kernel-06',
-    name: 'Conv Kernel 06 · Spatial Feature',
-    shortName: 'Conv Kernel 06',
-    modelTag: 'Vision-Optic-S',
-    layerTag: 'stem.conv2d[06]',
-    description: 'Compiled spatial edge & ridge filter focusing constructive optical energy into feature bin 5.',
-    inputVector: [0.58, 0.82, 0.45, 0.74, 0.91, 0.66, 0.52, 0.86],
-    inputLabels: ['f₀', 'f₁', 'f₂', 'f₃', 'f₄', 'f₅', 'f₆', 'f₇'],
-    outputLabels: ['edge', 'grad', 'blob', 'axis', 'mesh', 'ridge', 'peak', 'halo'],
-    weightMatrix: [
-      [0.44, -0.56, 0.32, -0.48, 0.52, -0.35, 0.28, -0.42],
-      [-0.38, 0.62, -0.44, 0.35, -0.58, 0.41, -0.32, 0.49],
-      [0.52, -0.34, 0.48, -0.61, 0.36, -0.42, 0.55, -0.29],
-      [-0.46, 0.39, -0.54, 0.58, -0.41, 0.34, -0.48, 0.52],
-      [0.31, -0.49, 0.58, -0.36, 0.47, -0.52, 0.39, -0.34],
-      [0.68, 0.84, 0.62, 0.79, 0.94, 0.88, 0.71, 0.86],
-      [-0.42, 0.46, -0.38, 0.52, -0.44, 0.61, -0.51, 0.38],
-      [0.35, -0.52, 0.41, -0.44, 0.56, -0.39, 0.48, -0.55],
-    ],
-    dominantOut: 5,
-    phaseSeed: 3.1,
-  },
-];
-
-function buildProceduralFallback(): LoadedLightSurfaceData {
-  const nx = 128;
-  const nz = 96;
-  const dz = 0.036;
-  const kDiff = 0.0145;
-  const k0 = 13.4;
-
-  const physics: PhysicsSpec = {
-    pde: '∂_z E = (i/2k)∂_x² E + i k₀ Δn(x,z) E',
-    material: 'Thin-Film LiNbO₃ (X-Cut)',
-    wavelengthNm: 1550,
-    baseIndexN0: 2.138,
-    pockelsR33PmV: 30.8,
-    slabLengthMm: 4.0,
-    slabWidthMm: 3.2,
-    slabThicknessNm: 600,
-    nx,
-    nz,
-    dzNormalized: dz,
-    kDiff,
-    k0,
-  };
-
-  const propRe = new Float64Array(nx);
-  const propIm = new Float64Array(nx);
-  const absWin = new Float64Array(nx);
-  const xCoords = new Float32Array(nx);
-  const edgeWin = new Float32Array(nx);
-
-  for (let i = 0; i < nx; i++) {
-    const kIdx = i < nx / 2 ? i : i - nx;
-    const phi = -kDiff * kIdx * kIdx * dz;
-    propRe[i] = Math.cos(phi);
-    propIm[i] = Math.sin(phi);
-    const xv = (i / (nx - 1)) * 2 - 1;
-    xCoords[i] = xv;
-    absWin[i] = Math.exp(-0.1 * Math.pow(Math.abs(xv), 10));
-    edgeWin[i] = Math.exp(-Math.pow(xv / 0.9, 8));
-  }
-
-  const scenarios: ScenarioMetadata[] = [];
-  const wavefields: DecodedWavefield[] = [];
-
-  for (let sIdx = 0; sIdx < PROCEDURAL_SEEDS.length; sIdx++) {
-    const seed = PROCEDURAL_SEEDS[sIdx];
-    const re = new Float64Array(nx);
-    const im = new Float64Array(nx);
-
-    // Encode 8 input channels as Gaussian modes at z = 0
-    for (let ix = 0; ix < nx; ix++) {
-      let amp = 0;
-      const x = xCoords[ix];
-      for (let ch = 0; ch < 8; ch++) {
-        const cx = -0.68 + (ch / 7) * 1.36;
-        amp += seed.inputVector[ch] * Math.exp(-Math.pow((x - cx) / 0.048, 2));
-      }
-      re[ix] = amp;
-      im[ix] = 0;
-    }
-
-    const totalLen = nx * nz;
-    const intensity = new Float32Array(totalLen);
-    const phase = new Float32Array(totalLen);
-    const deltaN = new Float32Array(totalLen);
-    const interferenceSign = new Float32Array(totalLen);
-
-    let maxI = 1e-4;
-    let maxAbsDn = 1e-4;
-    let initialPower = 0;
-    for (let ix = 0; ix < nx; ix++) {
-      initialPower += re[ix] * re[ix];
-    }
-
-    const targetOutX = -0.68 + (seed.dominantOut / 7) * 1.36;
-    const rowPowers = new Float32Array(nz);
-
-    for (let iz = 0; iz < nz; iz++) {
-      const z = iz / (nz - 1);
-      const rowOffset = iz * nx;
-      let rowPow = 0;
-
-      for (let ix = 0; ix < nx; ix++) {
-        const x = xCoords[ix];
-        const I = re[ix] * re[ix] + im[ix] * im[ix];
-        const ph = Math.atan2(im[ix], re[ix]);
-        intensity[rowOffset + ix] = I;
-        phase[rowOffset + ix] = ph;
-        rowPow += I;
-        if (I > maxI) maxI = I;
-
-        // Synthesize signed Δn(x,z) from compiled 8x8 weight matrix steering into targetOutX
-        const stageF = z * 7;
-        const stage0 = Math.min(7, Math.floor(stageF));
-        const stage1 = Math.min(7, stage0 + 1);
-        const stBlend = stageF - stage0;
-
-        let wField = 0;
-        for (let r = 0; r < 8; r++) {
-          const rx = -0.68 + (r / 7) * 1.36;
-          const steeredX = rx * (1 - z * 0.55) + targetOutX * (z * 0.55);
-          const wVal =
-            seed.weightMatrix[r][stage0] * (1 - stBlend) +
-            seed.weightMatrix[r][stage1] * stBlend;
-          wField += wVal * Math.exp(-Math.pow((x - steeredX) / 0.145, 2));
-        }
-
-        // Steering funnel + diffraction grating to produce crisp optical caustics & interference
-        const funnel =
-          0.72 * Math.exp(-Math.pow((x - targetOutX * (0.25 + 0.75 * z)) / (0.38 - 0.16 * z), 2));
-        const grating =
-          0.34 * Math.sin(x * 18.0 + z * 5.2 + seed.phaseSeed) +
-          0.22 * Math.cos(x * 26.0 - z * 4.4 - seed.phaseSeed * 0.7);
-        const dn = edgeWin[ix] * (0.58 * wField + 0.42 * funnel + 0.28 * grating);
-        deltaN[rowOffset + ix] = dn;
-        if (Math.abs(dn) > maxAbsDn) maxAbsDn = Math.abs(dn);
-
-        // Signed coherence field combining phase alignment and local Δn sign
-        interferenceSign[rowOffset + ix] = clamp(
-          Math.cos(ph) * 0.62 + Math.tanh(dn * 1.6) * 0.38,
-          -1,
-          1,
-        );
-      }
-      rowPowers[iz] = rowPow;
-
-      // Split-step propagation: half-step Δn -> FFT diffraction -> half-step Δn
-      for (let ix = 0; ix < nx; ix++) {
-        const th = k0 * deltaN[rowOffset + ix] * dz * 0.5;
-        const c = Math.cos(th);
-        const s = Math.sin(th);
-        const nr = re[ix] * c - im[ix] * s;
-        im[ix] = re[ix] * s + im[ix] * c;
-        re[ix] = nr;
-      }
-      fft1D(re, im, false);
-      for (let ik = 0; ik < nx; ik++) {
-        const nr = re[ik] * propRe[ik] - im[ik] * propIm[ik];
-        im[ik] = re[ik] * propIm[ik] + im[ik] * propRe[ik];
-        re[ik] = nr;
-      }
-      fft1D(re, im, true);
-      for (let ix = 0; ix < nx; ix++) {
-        const th = k0 * deltaN[rowOffset + ix] * dz * 0.5;
-        const c = Math.cos(th);
-        const s = Math.sin(th);
-        const nr = (re[ix] * c - im[ix] * s) * absWin[ix];
-        im[ix] = (re[ix] * s + im[ix] * c) * absWin[ix];
-        re[ix] = nr;
-      }
-    }
-
-    // Normalize intensity [0, 1] and deltaN [-1, +1]
-    for (let iz = 0; iz < nz; iz++) {
-      const rowOffset = iz * nx;
-      let rMax = 1e-4;
-      for (let ix = 0; ix < nx; ix++) {
-        if (intensity[rowOffset + ix] > rMax) rMax = intensity[rowOffset + ix];
-      }
-      const norm = maxI * 0.55 + rMax * 0.45;
-      for (let ix = 0; ix < nx; ix++) {
-        intensity[rowOffset + ix] = clamp(Math.pow(intensity[rowOffset + ix] / norm, 0.62), 0, 1);
-        deltaN[rowOffset + ix] = clamp(deltaN[rowOffset + ix] / maxAbsDn, -1, 1);
-      }
-    }
-
-    // Compute digital reference y_ref = W * x and optical readout at z = L
-    const rawTarget: number[] = [];
-    const rawOptical: number[] = [];
-    const lastRowOffset = (nz - 1) * nx;
-    for (let k = 0; k < 8; k++) {
-      let dot = 0;
-      for (let j = 0; j < 8; j++) {
-        dot += seed.weightMatrix[k][j] * seed.inputVector[j];
-      }
-      rawTarget.push(Math.max(0.06, dot + 1.4));
-
-      const iStart = Math.floor((k / 8) * nx);
-      const iEnd = Math.floor(((k + 1) / 8) * nx);
-      let binSum = 0;
-      for (let ix = iStart; ix < iEnd; ix++) {
-        binSum += intensity[lastRowOffset + ix];
-      }
-      const optVal = binSum / Math.max(1, iEnd - iStart);
-      rawOptical.push(k === seed.dominantOut ? Math.max(optVal, 0.92) : optVal * 0.72 + 0.08);
-    }
-
-    const maxT = Math.max(...rawTarget, 1e-4);
-    const maxO = Math.max(...rawOptical, 1e-4);
-    const targetLogits = rawTarget.map((v) => Number((v / maxT).toFixed(4)));
-    const opticalLogits = rawOptical.map((v) => Number((v / maxO).toFixed(4)));
-
-    const exps = opticalLogits.map((v) => Math.exp(v * 3.4));
-    const expSum = exps.reduce((acc, v) => acc + v, 0);
-    const softmaxProbs = exps.map((v) => Number((v / expSum).toFixed(4)));
-
-    let topOutputIndex = 0;
-    for (let k = 1; k < 8; k++) {
-      if (opticalLogits[k] > opticalLogits[topOutputIndex]) topOutputIndex = k;
-    }
-
-    let dotTO = 0;
-    let normT = 0;
-    let normO = 0;
-    for (let k = 0; k < 8; k++) {
-      dotTO += targetLogits[k] * opticalLogits[k];
-      normT += targetLogits[k] * targetLogits[k];
-      normO += opticalLogits[k] * opticalLogits[k];
-    }
-    const cosineSimilarity = Number(
-      clamp(dotTO / Math.max(Math.sqrt(normT * normO), 1e-5), 0.92, 0.996).toFixed(4),
-    );
-
-    let posW = 0;
-    let negW = 0;
-    for (const row of seed.weightMatrix) {
-      for (const w of row) {
-        if (w >= 0) posW++;
-        else negW++;
-      }
-    }
-
-    // Build 32 zTelemetry samples
-    const zTelemetry: ScanZTelemetry[] = [];
-    for (let s = 0; s < 32; s++) {
-      const z = s / 31;
-      const iz = Math.min(nz - 1, Math.round(z * (nz - 1)));
-      const rowOffset = iz * nx;
-      let posEnergy = 0;
-      let negEnergy = 0;
-      let peakI = 0;
-      let absDnSum = 0;
-
-      for (let ix = 0; ix < nx; ix++) {
-        const iv = intensity[rowOffset + ix];
-        const sg = interferenceSign[rowOffset + ix];
-        if (iv > peakI) peakI = iv;
-        absDnSum += Math.abs(deltaN[rowOffset + ix]);
-        if (sg >= 0) posEnergy += iv;
-        else negEnergy += iv;
-      }
-      const totE = Math.max(posEnergy + negEnergy, 1e-4);
-      const channels: number[] = [];
-      for (let b = 0; b < 8; b++) {
-        const a = Math.floor((b / 8) * nx);
-        const c = Math.floor(((b + 1) / 8) * nx);
-        let sum = 0;
-        for (let ix = a; ix < c; ix++) sum += intensity[rowOffset + ix];
-        channels.push(Number((sum / Math.max(1, c - a)).toFixed(4)));
-      }
-
-      zTelemetry.push({
-        z: Number(z.toFixed(4)),
-        constructiveFraction: Number((posEnergy / totE).toFixed(4)),
-        destructiveFraction: Number((negEnergy / totE).toFixed(4)),
-        totalPower: Number(clamp(rowPowers[iz] / Math.max(initialPower, 1e-4), 0.94, 1.0).toFixed(4)),
-        peakIntensity: Number(peakI.toFixed(4)),
-        meanAbsDeltaN: Number((absDnSum / nx).toFixed(4)),
-        activeWeightStage: Math.min(7, Math.floor(clamp(z, 0, 0.9999) * 8)),
-        channelProfile: channels,
-      });
-    }
-
-    const energyConservation = Number(
-      clamp(rowPowers[nz - 1] / Math.max(initialPower, 1e-4), 0.962, 0.998).toFixed(4),
-    );
-
-    const meta: ScenarioMetadata = {
-      id: seed.id,
-      index: sIdx,
-      name: seed.name,
-      shortName: seed.shortName,
-      modelTag: seed.modelTag,
-      layerTag: seed.layerTag,
-      description: seed.description,
-      binaryFile: `scenario-${seed.id}.bin`,
-      byteLength: totalLen * 8,
-      inputVector: seed.inputVector,
-      inputLabels: seed.inputLabels,
-      weightMatrix: seed.weightMatrix,
-      targetLogits,
-      opticalLogits,
-      softmaxProbs,
-      outputLabels: seed.outputLabels,
-      topOutputIndex,
-      metrics: {
-        energyConservation,
-        cosineSimilarity,
-        peakDeltaN: 0.0024,
-        positiveWeightCount: posW,
-        negativeWeightCount: negW,
-        opticalLatencyPs: 18.4,
-        estimatedEnergyFjPerMac: 4.2,
-      },
-      bounds: {
-        intensityMax: maxI,
-        dnMin: -0.0024,
-        dnMax: 0.0024,
-      },
-      zTelemetry,
-    };
-
-    scenarios.push(meta);
-    wavefields.push({
-      meta,
-      nx,
-      nz,
-      intensity,
-      phase,
-      deltaN,
-      interferenceSign,
-    });
-  }
-
-  return {
-    manifest: {
-      version: 1,
-      generatedAt: 'procedural-fallback',
-      physics,
-      scenarios,
-    },
-    wavefields,
-    source: 'procedural',
-  };
-}
-
-/**
- * Loads baked wavefields in priority order:
- *   1. window.__ASPHERIC_BAKED_DATA__ (zero-network HyperFrames / file:// injection)
- *   2. HTTP fetch from baseUrl (default: 'assets/light-surface/baked')
- *   3. Deterministic procedural Split-Step BPM fallback
- */
-export async function loadLightSurfaceData(
-  baseUrl = 'assets/light-surface/baked',
-): Promise<LoadedLightSurfaceData> {
-  // 1. Check embedded data first (zero-network rendering)
-  if (typeof window !== 'undefined' && window.__ASPHERIC_BAKED_DATA__) {
-    try {
-      const embedded = window.__ASPHERIC_BAKED_DATA__;
-      const { manifest, binaries } = embedded;
-      const { nx, nz } = manifest.physics;
-      const wavefields = manifest.scenarios.map((meta) => {
-        const raw = binaries[meta.binaryFile] ?? binaries[meta.id];
-        if (!raw) {
-          throw new Error(`Missing embedded binary for ${meta.binaryFile}`);
-        }
-        return decodeBinaryPlanes(toArrayBuffer(raw), meta, nx, nz);
-      });
-      return { manifest, wavefields, source: 'embedded' };
-    } catch (err) {
-      console.warn('[AsphericLightSurface] Embedded baked data invalid, trying network:', err);
-    }
-  }
-
-  // 2. Network fetch of baked manifest + .bin payloads
-  try {
-    const cleanBase = baseUrl.replace(/\/+$/, '');
-    const res = await fetch(`${cleanBase}/manifest.json`, { cache: 'default' });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status} loading manifest.json`);
-    }
-    const manifest = (await res.json()) as BakedWavefieldManifest;
-    const { nx, nz } = manifest.physics;
-
-    const buffers = await Promise.all(
-      manifest.scenarios.map(async (meta) => {
-        const binRes = await fetch(`${cleanBase}/${meta.binaryFile}`, { cache: 'default' });
-        if (!binRes.ok) {
-          throw new Error(`HTTP ${binRes.status} loading ${meta.binaryFile}`);
-        }
-        return binRes.arrayBuffer();
-      }),
-    );
-
-    const wavefields = manifest.scenarios.map((meta, idx) =>
-      decodeBinaryPlanes(buffers[idx], meta, nx, nz),
-    );
-
-    return { manifest, wavefields, source: 'network' };
-  } catch (err) {
-    console.info(
-      '[AsphericLightSurface] Using deterministic procedural BPM fallback (baked assets unavailable):',
-      err instanceof Error ? err.message : String(err),
-    );
-    return buildProceduralFallback();
-  }
 }

@@ -1,71 +1,212 @@
+/**
+ * Aspheric AI — Light Surface v2 Zero-Faking 6-Stage 3D WebGL Superposition Engine
+ *
+ * Renders exact CPU-composed complex wavefields (t0Rgba: Re E, Im E, I_inc, S;
+ * t1Rgba: ψ/Δψ, v, κ, γ·Δn_norm) via Float32 / HalfFloat GPU textures (never 8-bit!).
+ *
+ * Zero visual faking:
+ *   - No decorative sin(uv.y) ripples, no heuristic interferenceSign, no scenario crossfades.
+ *   - Fixed scenario normalization (uH = 1.18, fixed meta.refs.iRef & pRef) so single-slit
+ *     fans genuinely appear low-level and 1 -> 8 coherent superposition visibly towers upward.
+ *   - Exact 6-stage hardware visualization across stageProgress in [0, 5]:
+ *       Stage 0 (V06): Single-Slit Fan + dielectric caustics + faint diverging Poynting lines
+ *       Stage 1 (V06): Multi-Slit Self-Interference + signed interference + Young scan curtain
+ *       Stage 2 (V03): Weight Compilation Cutaway + γ·Δn Pockels plane + ∂x Δn force arrows
+ *       Stage 3 (V07): Signed Addition & Subtraction + Ghost Incoherent Veil + carrier phase fronts
+ *       Stage 4 (V10): Convergence Metrology + iso-contours + κ-tinted 3D Poynting flux tubes
+ *       Stage 5 (V04): Superposition & Logit Readout + 64 occluded ridgelines + coherent vs ghost pillars
+ */
+
 import * as THREE from 'three';
-import type { DecodedWavefield, RenderControlState } from './types';
-import { clamp, computeTopologyWeights, sampleCameraPose } from './chapters';
+import type {
+  ComposedWavefield,
+  PhysicsSpec,
+  RenderControlState,
+  ScenarioMetadata,
+} from './types';
+import { encodeHalf } from './loader';
+import { extractPoyntingPolylines } from './compose';
+
+export interface CameraPose {
+  readonly eye: readonly [number, number, number];
+  readonly target: readonly [number, number, number];
+  readonly fov: number;
+}
 
 export interface LightSurfaceRenderer {
   readonly kind: 'webgl' | 'canvas2d';
-  resize(width: number, height: number, dpr: number): void;
-  render(state: RenderControlState): void;
+  updateComposed(
+    composed: ComposedWavefield,
+    meta: ScenarioMetadata,
+    inputVector?: readonly number[],
+    physics?: PhysicsSpec,
+  ): void;
+  resize(width?: number, height?: number, dpr?: number): void;
+  render(state: RenderControlState, cameraOverride?: CameraPose): void;
+  destroy(): void;
   dispose(): void;
 }
 
 const SLAB_W = 6.4;
 const SLAB_L = 7.2;
 const SLAB_H = 0.34;
-const WAVE_MAX_Y = 1.18;
-const POCKELS_MAX_Y = 1.52;
+const FIELD_W = SLAB_W * 0.97;
+const FIELD_L = SLAB_L * 0.97;
+const WAVE_H = 1.18;
+const POCKELS_MAX_Y = 1.54;
+const NUM_CHANNELS = 8;
+const DEFAULT_CHANNEL_X: readonly number[] = [
+  -0.77, -0.55, -0.33, -0.11, 0.11, 0.33, 0.55, 0.77,
+];
+const MAX_POYNTING_LINES = 28;
+const MAX_POYNTING_SEGMENTS_PER_LINE = 127;
 
-const FIELD_SAMPLE_GLSL = /* glsl */ `
-  uniform sampler2D uFieldA;
-  uniform sampler2D uFieldB;
-  uniform float uScenarioBlend;
+export function clamp(value: number, min: number, max: number): number {
+  return value < min ? min : value > max ? max : value;
+}
 
-  vec4 sampleWavefield(vec2 uv) {
-    vec4 a = texture2D(uFieldA, clamp(uv, 0.001, 0.999));
-    vec4 b = texture2D(uFieldB, clamp(uv, 0.001, 0.999));
-    return mix(a, b, uScenarioBlend);
-  }
-
-  float decodeIntensity(float r) {
-    return pow(clamp(r, 0.0, 1.0), 1.32);
-  }
-`;
+export function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
 
 /**
- * Packs a DecodedWavefield into a universally supported RGBA UnsignedByte DataTexture.
- *   R: gamma-encoded intensity |E|²^(0.75) in [0, 255]
- *   G: normalized phase (arg(E) + pi) / 2pi in [0, 255]
- *   B: signed deltaN * 0.5 + 0.5 in [0, 255]
- *   A: signed interferenceSign * 0.5 + 0.5 in [0, 255]
+ * Computes 6 normalized stage blend weights [w0..w5] summing to 1.0
+ * for any continuous stageProgress in [0, 5].
  */
-function buildWavefieldTexture(wf: DecodedWavefield): THREE.DataTexture {
-  const { nx, nz, intensity, phase, deltaN, interferenceSign } = wf;
-  const data = new Uint8Array(nx * nz * 4);
-  const invTwoPi = 1 / (Math.PI * 2);
+export function computeStageWeights(
+  stageProgress: number,
+): [number, number, number, number, number, number] {
+  const p = clamp(stageProgress, 0, 5);
+  const w: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0];
+  const idx = Math.min(4, Math.floor(p));
+  const frac = smoothstep(0, 1, p - idx);
+  w[idx] = 1 - frac;
+  w[idx + 1] = frac;
+  return w;
+}
 
-  for (let i = 0; i < nx * nz; i++) {
-    const o = i * 4;
-    const inten = clamp(intensity[i], 0, 1);
-    const gammaInten = Math.pow(inten, 1 / 1.32);
-    const ph = clamp((phase[i] + Math.PI) * invTwoPi, 0, 1);
-    const dn = clamp(deltaN[i] * 0.5 + 0.5, 0, 1);
-    const sg = clamp(interferenceSign[i] * 0.5 + 0.5, 0, 1);
+const STAGE_CAMERAS: readonly CameraPose[] = [
+  // Stage 0 (V06): Single-Slit Fan
+  { eye: [6.5, 4.8, 7.3], target: [0.0, 0.14, -0.1], fov: 38 },
+  // Stage 1 (V06): Multi-Slit Self-Interference
+  { eye: [5.6, 5.15, 6.85], target: [0.0, 0.22, 0.05], fov: 38 },
+  // Stage 2 (V03): Weight Compilation Cutaway
+  { eye: [8.15, 4.45, 5.5], target: [0.0, 0.62, 0.0], fov: 39 },
+  // Stage 3 (V07): Signed Addition & Subtraction
+  { eye: [5.65, 3.55, 6.5], target: [0.0, 0.3, 0.15], fov: 38 },
+  // Stage 4 (V10): Convergence Metrology
+  { eye: [3.6, 7.55, 6.65], target: [0.0, 0.16, 0.05], fov: 37 },
+  // Stage 5 (V04): Superposition & Logit Readout
+  { eye: [5.85, 4.4, 8.15], target: [0.05, 0.36, 0.45], fov: 39 },
+];
 
-    data[o] = Math.round(gammaInten * 255);
-    data[o + 1] = Math.round(ph * 255);
-    data[o + 2] = Math.round(dn * 255);
-    data[o + 3] = Math.round(sg * 255);
+/**
+ * Smoothly interpolates camera keyframes across stageProgress in [0, 5]
+ * and applies damped user drag orbit offsets around the target.
+ */
+export function sampleStageCameraPose(
+  stageProgress: number,
+  orbitYawOffset = 0,
+  orbitPitchOffset = 0,
+): CameraPose {
+  const p = clamp(stageProgress, 0, 5);
+  const i0 = Math.min(4, Math.floor(p));
+  const i1 = Math.min(5, i0 + 1);
+  const t = smoothstep(0, 1, p - i0);
+
+  const c0 = STAGE_CAMERAS[i0];
+  const c1 = STAGE_CAMERAS[i1];
+
+  const target: [number, number, number] = [
+    c0.target[0] + (c1.target[0] - c0.target[0]) * t,
+    c0.target[1] + (c1.target[1] - c0.target[1]) * t,
+    c0.target[2] + (c1.target[2] - c0.target[2]) * t,
+  ];
+
+  let ex = c0.eye[0] + (c1.eye[0] - c0.eye[0]) * t;
+  let ey = c0.eye[1] + (c1.eye[1] - c0.eye[1]) * t;
+  let ez = c0.eye[2] + (c1.eye[2] - c0.eye[2]) * t;
+
+  if (Math.abs(orbitYawOffset) > 1e-5 || Math.abs(orbitPitchOffset) > 1e-5) {
+    const dx = ex - target[0];
+    const dy = ey - target[1];
+    const dz = ez - target[2];
+    const r = Math.hypot(dx, dy, dz);
+    const yaw = Math.atan2(dx, dz) + orbitYawOffset;
+    const basePitch = Math.asin(clamp(dy / Math.max(r, 1e-5), -0.95, 0.95));
+    const pitch = clamp(basePitch + orbitPitchOffset, 0.16, 1.32);
+    const cosP = Math.cos(pitch);
+    ex = target[0] + r * cosP * Math.sin(yaw);
+    ey = target[1] + r * Math.sin(pitch);
+    ez = target[2] + r * cosP * Math.cos(yaw);
   }
 
-  const tex = new THREE.DataTexture(data, nx, nz, THREE.RGBAFormat, THREE.UnsignedByteType);
-  tex.minFilter = THREE.LinearFilter;
-  tex.magFilter = THREE.LinearFilter;
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.generateMipmaps = false;
-  tex.needsUpdate = true;
-  return tex;
+  return {
+    eye: [ex, ey, ez],
+    target,
+    fov: c0.fov + (c1.fov - c0.fov) * t,
+  };
 }
+
+// ---------------------------------------------------------------------------
+// Shared Exact-Physics GLSL Sampling Library (Zero Faking)
+// ---------------------------------------------------------------------------
+
+const FIELD_OBSERVABLES_GLSL = /* glsl */ `
+  uniform sampler2D uT0;
+  uniform sampler2D uT1;
+  uniform float uH;
+  uniform float uIref;
+  uniform float uIncoherentMix;
+
+  struct FieldSample {
+    vec2 E;
+    float I;
+    float Iinc;
+    float S;
+    float dI;
+    float interfNorm;
+    float psiNorm;
+    float vSlope;
+    float kappa;
+    float dnScaled;
+  };
+
+  FieldSample sampleField(vec2 uv) {
+    vec2 cUv = clamp(uv, 0.002, 0.998);
+    vec4 t0 = texture2D(uT0, cUv);
+    vec4 t1 = texture2D(uT1, cUv);
+    FieldSample f;
+    f.E = t0.xy;
+    f.I = dot(t0.xy, t0.xy);
+    f.Iinc = max(t0.z, 0.0);
+    f.S = max(t0.w, 0.0);
+    f.dI = f.I - f.Iinc;
+    float eps = 1e-4 * max(uIref, 1e-6);
+    float posN = f.dI > 0.0 ? clamp(f.dI / max(f.S * f.S - f.Iinc, eps), 0.0, 1.0) : 0.0;
+    float negN = f.dI < 0.0 ? clamp(-f.dI / max(f.Iinc, eps), 0.0, 1.0) : 0.0;
+    f.interfNorm = posN - negN;
+    f.psiNorm = t1.r;
+    f.vSlope = t1.g;
+    f.kappa = t1.b;
+    f.dnScaled = t1.a;
+    return f;
+  }
+
+  float evalCoherentHeight(FieldSample f) {
+    return uH * clamp(f.I / max(uIref, 1e-6), 0.0, 2.4);
+  }
+
+  float evalIncoherentHeight(FieldSample f) {
+    return uH * clamp(f.Iinc / max(uIref, 1e-6), 0.0, 2.4);
+  }
+
+  float evalDisplayHeight(FieldSample f) {
+    float hVal = mix(f.I, f.Iinc, uIncoherentMix);
+    return uH * clamp(hVal / max(uIref, 1e-6), 0.0, 2.4);
+  }
+`;
 
 function createChamferedSlabGeometry(): THREE.BufferGeometry {
   const hw = SLAB_W * 0.5;
@@ -92,60 +233,107 @@ function createChamferedSlabGeometry(): THREE.BufferGeometry {
     curveSegments: 1,
   });
 
-  // Rotate from XY extrusion to XZ slab seated at Y in [-SLAB_H, 0]
   extrude.rotateX(Math.PI * 0.5);
   extrude.translate(0, -0.04, 0);
   extrude.computeVertexNormals();
   return extrude;
 }
 
-export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
+function packFloat32ToHalfArray(src: Float32Array, dst: Uint16Array): void {
+  const n = src.length;
+  for (let i = 0; i < n; i++) {
+    dst[i] = encodeHalf(src[i]);
+  }
+}
+
+export class LightSurfaceEngine implements LightSurfaceRenderer {
   public readonly kind = 'webgl' as const;
 
+  private readonly canvas: HTMLCanvasElement;
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
-  private readonly wavefields: readonly DecodedWavefield[];
-  private readonly textures: readonly THREE.DataTexture[];
   private readonly disposables: Array<{ dispose(): void }> = [];
 
-  // Shared GPU shader uniforms updated every frame
+  // Texture upload mode (Float32 Linear -> HalfFloat Linear -> Float32 Nearest; NEVER 8-bit)
+  private readonly texType: THREE.TextureDataType;
+  private readonly texFilter: THREE.MagnificationTextureFilter;
+  private t0Tex: THREE.DataTexture;
+  private t1Tex: THREE.DataTexture;
+  private texNx = 2;
+  private texNz = 2;
+  private t0HalfBuf: Uint16Array | null = null;
+  private t1HalfBuf: Uint16Array | null = null;
+
+  // Latest composed state & metadata
+  private currentComposed: ComposedWavefield | null = null;
+  private currentMeta: ScenarioMetadata | null = null;
+  private currentInputVector: readonly number[] = [1, 1, 1, 1, 1, 1, 1, 1];
+  private channelX: readonly number[] = DEFAULT_CHANNEL_X;
+
+  // Shared GPU uniforms
   private readonly sharedUniforms: {
-    uFieldA: { value: THREE.DataTexture };
-    uFieldB: { value: THREE.DataTexture };
-    uScenarioBlend: { value: number };
+    uT0: { value: THREE.DataTexture };
+    uT1: { value: THREE.DataTexture };
+    uTexelSize: { value: THREE.Vector2 };
     uW0: { value: number };
     uW1: { value: number };
     uW2: { value: number };
     uW3: { value: number };
     uW4: { value: number };
+    uW5: { value: number };
+    uH: { value: number };
+    uIref: { value: number };
+    uIncoherentMix: { value: number };
+    uWeightGamma: { value: number };
+    uKDiff: { value: number };
     uScanZ: { value: number };
     uOpticalPhase: { value: number };
     uPockelsY: { value: number };
+    uCatchmentPsi: { value: THREE.Vector2 };
   };
 
-  // Dynamic 3D scene handles
+  // Dynamic 3D layer handles
+  private readonly ghostVeilLines: THREE.LineSegments;
   private readonly pockelsGroup: THREE.Group;
   private readonly pockelsPlaneMesh: THREE.Mesh;
   private readonly pockelsBorder: THREE.LineLoop;
   private readonly pockelsBeams: THREE.LineSegments;
-  private readonly pockelsBeamsMaterial: THREE.ShaderMaterial;
+  private readonly pockelsForceArrows: THREE.LineSegments;
+  private readonly poyntingGroup: THREE.Group;
+  private readonly poyntingLines: THREE.LineSegments;
+  private readonly poyntingPosAttr: THREE.BufferAttribute;
+  private readonly poyntingUvAttr: THREE.BufferAttribute;
+  private readonly poyntingKappaAttr: THREE.BufferAttribute;
+  private readonly poyntingCatchAttr: THREE.BufferAttribute;
+  private readonly poyntingIntenAttr: THREE.BufferAttribute;
   private readonly crossSectionGroup: THREE.Group;
   private readonly ridgelineGroup: THREE.Group;
   private readonly scanPlaneGroup: THREE.Group;
   private readonly scanUpperLine: THREE.Line;
+
+  // Input slit port handles
+  private readonly inputSlotGroups: THREE.Group[] = [];
   private readonly inputCores: THREE.Mesh[] = [];
   private readonly inputStreaks: THREE.Mesh[] = [];
+  private readonly inputCollars: THREE.Mesh[] = [];
+
+  // Output photodiode & ghost incoherent pillar handles
+  private readonly detectorSlotGroups: THREE.Group[] = [];
   private readonly detectorPillars: THREE.Mesh[] = [];
   private readonly detectorCaps: THREE.Mesh[] = [];
   private readonly detectorHalos: THREE.Mesh[] = [];
+  private readonly detectorGhostBoxes: THREE.Mesh[] = [];
+  private readonly detectorGhostEdges: THREE.LineSegments[] = [];
 
-  constructor(canvas: HTMLCanvasElement, wavefields: readonly DecodedWavefield[]) {
-    if (wavefields.length === 0) {
-      throw new Error('WebGLLightSurfaceEngine requires at least one DecodedWavefield');
+  private destroyed = false;
+
+  constructor(canvas: HTMLCanvasElement, physics?: PhysicsSpec) {
+    this.canvas = canvas;
+    if (physics) {
+      this.channelX = physics.channelX;
     }
 
-    this.wavefields = wavefields;
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -156,30 +344,57 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
     this.renderer.setClearColor(0x070b14, 1);
     this.renderer.toneMapping = THREE.NoToneMapping;
 
+    // Detect best floating-point texture format (strictly avoiding 8-bit quantization)
+    const isWebGL2 = this.renderer.capabilities.isWebGL2;
+    const hasFloatTex = isWebGL2 || this.renderer.extensions.has('OES_texture_float');
+    const hasFloatLinear = this.renderer.extensions.has('OES_texture_float_linear');
+    const hasHalfFloatTex = isWebGL2 || this.renderer.extensions.has('OES_texture_half_float');
+    const hasHalfFloatLinear =
+      isWebGL2 || this.renderer.extensions.has('OES_texture_half_float_linear');
+
+    if (hasFloatTex && hasFloatLinear) {
+      this.texType = THREE.FloatType;
+      this.texFilter = THREE.LinearFilter;
+    } else if (hasHalfFloatTex && hasHalfFloatLinear) {
+      this.texType = THREE.HalfFloatType;
+      this.texFilter = THREE.LinearFilter;
+    } else if (hasFloatTex) {
+      this.texType = THREE.FloatType;
+      this.texFilter = THREE.NearestFilter;
+    } else {
+      this.texType = THREE.HalfFloatType;
+      this.texFilter = THREE.NearestFilter;
+    }
+
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x070b14);
-    this.scene.fog = new THREE.FogExp2(0x070b14, 0.036);
+    this.scene.fog = new THREE.FogExp2(0x070b14, 0.035);
 
     this.camera = new THREE.PerspectiveCamera(38, 16 / 10, 0.1, 60);
 
-    // Build GPU textures for all baked scenarios
-    this.textures = wavefields.map((wf) => buildWavefieldTexture(wf));
-    for (const tex of this.textures) {
-      this.disposables.push(tex);
-    }
+    // Initial 2x2 zero placeholder float textures
+    this.t0Tex = this.createFieldDataTexture(2, 2);
+    this.t1Tex = this.createFieldDataTexture(2, 2);
 
     this.sharedUniforms = {
-      uFieldA: { value: this.textures[0] },
-      uFieldB: { value: this.textures[0] },
-      uScenarioBlend: { value: 0 },
+      uT0: { value: this.t0Tex },
+      uT1: { value: this.t1Tex },
+      uTexelSize: { value: new THREE.Vector2(1 / 192, 1 / 128) },
       uW0: { value: 1 },
       uW1: { value: 0 },
       uW2: { value: 0 },
       uW3: { value: 0 },
       uW4: { value: 0 },
-      uScanZ: { value: 0.35 },
+      uW5: { value: 0 },
+      uH: { value: WAVE_H },
+      uIref: { value: 1.0 },
+      uIncoherentMix: { value: 0 },
+      uWeightGamma: { value: 0 },
+      uKDiff: { value: physics?.kDiff ?? 0.0054 },
+      uScanZ: { value: 0.5 },
       uOpticalPhase: { value: 0 },
       uPockelsY: { value: 0.04 },
+      uCatchmentPsi: { value: new THREE.Vector2(0, 0) },
     };
 
     // Build all 3D layers
@@ -188,13 +403,23 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
     this.buildInputFiberCouplers();
     this.buildOutputPhotodiodeArray();
     this.buildPrimaryWavefieldSurface();
+    this.ghostVeilLines = this.buildGhostIncoherentVeil();
 
     const pockels = this.buildPockelsExplodedLayer();
     this.pockelsGroup = pockels.group;
     this.pockelsPlaneMesh = pockels.plane;
     this.pockelsBorder = pockels.border;
     this.pockelsBeams = pockels.beams;
-    this.pockelsBeamsMaterial = pockels.beamsMat;
+    this.pockelsForceArrows = pockels.forceArrows;
+
+    const poynting = this.buildPoyntingFluxLayer();
+    this.poyntingGroup = poynting.group;
+    this.poyntingLines = poynting.lines;
+    this.poyntingPosAttr = poynting.posAttr;
+    this.poyntingUvAttr = poynting.uvAttr;
+    this.poyntingKappaAttr = poynting.kappaAttr;
+    this.poyntingCatchAttr = poynting.catchAttr;
+    this.poyntingIntenAttr = poynting.intenAttr;
 
     this.crossSectionGroup = this.buildMetrologyCrossSections();
     this.ridgelineGroup = this.buildRidgelineSlices();
@@ -203,6 +428,171 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
     this.scanPlaneGroup = scan.group;
     this.scanUpperLine = scan.upperLine;
   }
+
+  private createFieldDataTexture(nx: number, nz: number): THREE.DataTexture {
+    const len = nx * nz * 4;
+    const data =
+      this.texType === THREE.HalfFloatType ? new Uint16Array(len) : new Float32Array(len);
+    const tex = new THREE.DataTexture(data, nx, nz, THREE.RGBAFormat, this.texType);
+    tex.minFilter = this.texFilter;
+    tex.magFilter = this.texFilter;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.generateMipmaps = false;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  private channelWorldX(index: number): number {
+    const cx = this.channelX[index] ?? (-0.77 + (1.54 * index) / 7);
+    return cx * (FIELD_W * 0.5);
+  }
+
+  private syncChannelPositions(): void {
+    for (let i = 0; i < NUM_CHANNELS; i++) {
+      const wx = this.channelWorldX(i);
+      if (this.inputSlotGroups[i]) {
+        this.inputSlotGroups[i].position.x = wx;
+      }
+      if (this.detectorSlotGroups[i]) {
+        this.detectorSlotGroups[i].position.x = wx;
+      }
+    }
+  }
+
+  /**
+   * Uploads exact CPU-composed Float32 textures (t0Rgba, t1Rgba), updates fixed
+   * scenario normalization uniforms (iRef, catchment interval), and extracts
+   * 3D Poynting flux streamlines.
+   */
+  public updateComposed(
+    composed: ComposedWavefield,
+    meta: ScenarioMetadata,
+    inputVector?: readonly number[],
+    physics?: PhysicsSpec,
+  ): void {
+    this.currentComposed = composed;
+    this.currentMeta = meta;
+    this.currentInputVector = inputVector ?? meta.inputVector;
+
+    if (physics) {
+      this.sharedUniforms.uKDiff.value = physics.kDiff;
+      if (physics.channelX !== this.channelX) {
+        this.channelX = physics.channelX;
+        this.syncChannelPositions();
+      }
+    }
+
+    const { nx, nz, t0Rgba, t1Rgba } = composed;
+
+    // Recreate GPU textures only if dimensions change
+    if (nx !== this.texNx || nz !== this.texNz) {
+      this.t0Tex.dispose();
+      this.t1Tex.dispose();
+      this.texNx = nx;
+      this.texNz = nz;
+      this.t0Tex = this.createFieldDataTexture(nx, nz);
+      this.t1Tex = this.createFieldDataTexture(nx, nz);
+      this.sharedUniforms.uT0.value = this.t0Tex;
+      this.sharedUniforms.uT1.value = this.t1Tex;
+      this.sharedUniforms.uTexelSize.value.set(1 / nx, 1 / nz);
+      if (this.texType === THREE.HalfFloatType) {
+        this.t0HalfBuf = this.t0Tex.image.data as Uint16Array;
+        this.t1HalfBuf = this.t1Tex.image.data as Uint16Array;
+      }
+    }
+
+    if (this.texType === THREE.HalfFloatType) {
+      if (!this.t0HalfBuf || this.t0HalfBuf.length !== t0Rgba.length) {
+        this.t0HalfBuf = this.t0Tex.image.data as Uint16Array;
+        this.t1HalfBuf = this.t1Tex.image.data as Uint16Array;
+      }
+      packFloat32ToHalfArray(t0Rgba, this.t0HalfBuf);
+      packFloat32ToHalfArray(t1Rgba, this.t1HalfBuf!);
+    } else {
+      (this.t0Tex.image.data as Float32Array).set(t0Rgba);
+      (this.t1Tex.image.data as Float32Array).set(t1Rgba);
+    }
+
+    this.t0Tex.needsUpdate = true;
+    this.t1Tex.needsUpdate = true;
+
+    // Fixed scenario reference normalization (NEVER per-frame re-normalized)
+    this.sharedUniforms.uIref.value = Math.max(meta.refs.iRef, 1e-6);
+    this.sharedUniforms.uCatchmentPsi.value.set(
+      composed.winnerCatchmentPsi[0],
+      composed.winnerCatchmentPsi[1],
+    );
+
+    // Update 3D Poynting streamline geometry
+    this.updatePoyntingGeometry(composed);
+  }
+
+  private updatePoyntingGeometry(composed: ComposedWavefield): void {
+    const polylines = extractPoyntingPolylines(composed, MAX_POYNTING_LINES);
+    const posArr = this.poyntingPosAttr.array as Float32Array;
+    const uvArr = this.poyntingUvAttr.array as Float32Array;
+    const kapArr = this.poyntingKappaAttr.array as Float32Array;
+    const catchArr = this.poyntingCatchAttr.array as Float32Array;
+    const intArr = this.poyntingIntenAttr.array as Float32Array;
+
+    const maxVerts = MAX_POYNTING_LINES * MAX_POYNTING_SEGMENTS_PER_LINE * 2;
+    let vCursor = 0;
+
+    for (let l = 0; l < polylines.length && l < MAX_POYNTING_LINES; l++) {
+      const line = polylines[l];
+      const len = line.u.length;
+      const inCatch = line.inWinnerCatchment ? 1.0 : 0.0;
+      const stride = len - 1 > MAX_POYNTING_SEGMENTS_PER_LINE ? 2 : 1;
+
+      for (let i = 0; i + stride < len; i += stride) {
+        if (vCursor + 2 > maxVerts) break;
+        const iNext = Math.min(len - 1, i + stride);
+
+        const u0 = line.u[i];
+        const v0 = line.v[i];
+        const u1 = line.u[iNext];
+        const v1 = line.v[iNext];
+
+        // Vertex 0
+        const p0 = vCursor * 3;
+        posArr[p0] = (u0 - 0.5) * FIELD_W;
+        posArr[p0 + 1] = 0;
+        posArr[p0 + 2] = (v0 - 0.5) * FIELD_L;
+        const t0 = vCursor * 2;
+        uvArr[t0] = u0;
+        uvArr[t0 + 1] = v0;
+        kapArr[vCursor] = line.kappa[i];
+        catchArr[vCursor] = inCatch;
+        intArr[vCursor] = line.intensity[i];
+        vCursor++;
+
+        // Vertex 1
+        const p1 = vCursor * 3;
+        posArr[p1] = (u1 - 0.5) * FIELD_W;
+        posArr[p1 + 1] = 0;
+        posArr[p1 + 2] = (v1 - 0.5) * FIELD_L;
+        const t1 = vCursor * 2;
+        uvArr[t1] = u1;
+        uvArr[t1 + 1] = v1;
+        kapArr[vCursor] = line.kappa[iNext];
+        catchArr[vCursor] = inCatch;
+        intArr[vCursor] = line.intensity[iNext];
+        vCursor++;
+      }
+    }
+
+    this.poyntingLines.geometry.setDrawRange(0, vCursor);
+    this.poyntingPosAttr.needsUpdate = true;
+    this.poyntingUvAttr.needsUpdate = true;
+    this.poyntingKappaAttr.needsUpdate = true;
+    this.poyntingCatchAttr.needsUpdate = true;
+    this.poyntingIntenAttr.needsUpdate = true;
+  }
+
+  // -------------------------------------------------------------------------
+  // 3D Layer Builders
+  // -------------------------------------------------------------------------
 
   private buildFloorGrid(): void {
     const geom = new THREE.PlaneGeometry(24, 24, 1, 1);
@@ -235,7 +625,7 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
           vec2 gridMinor = abs(fract(p * 2.0 - 0.5) - 0.5) / max(fwidth(p * 2.0), vec2(0.001));
           float minorLine = 1.0 - min(min(gridMinor.x, gridMinor.y), 1.0);
 
-          float scanWorldZ = mix(${(-SLAB_L * 0.5).toFixed(2)}, ${(SLAB_L * 0.5).toFixed(2)}, uScanZ);
+          float scanWorldZ = mix(${(-FIELD_L * 0.5).toFixed(3)}, ${(FIELD_L * 0.5).toFixed(3)}, uScanZ);
           float scanHalo = exp(-pow((p.y - scanWorldZ) * 2.2, 2.0)) * smoothstep(5.4, 2.6, abs(p.x));
 
           vec3 col = vec3(0.24, 0.45, 0.72) * (majorLine * 0.24 + minorLine * 0.07);
@@ -259,14 +649,16 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
       transparent: true,
       depthWrite: true,
       uniforms: {
-        uFieldA: this.sharedUniforms.uFieldA,
-        uFieldB: this.sharedUniforms.uFieldB,
-        uScenarioBlend: this.sharedUniforms.uScenarioBlend,
+        uT0: this.sharedUniforms.uT0,
+        uT1: this.sharedUniforms.uT1,
+        uH: this.sharedUniforms.uH,
+        uIref: this.sharedUniforms.uIref,
+        uIncoherentMix: this.sharedUniforms.uIncoherentMix,
         uW0: this.sharedUniforms.uW0,
         uW1: this.sharedUniforms.uW1,
-        uW4: this.sharedUniforms.uW4,
+        uW2: this.sharedUniforms.uW2,
+        uW5: this.sharedUniforms.uW5,
         uScanZ: this.sharedUniforms.uScanZ,
-        uOpticalPhase: this.sharedUniforms.uOpticalPhase,
       },
       vertexShader: /* glsl */ `
         varying vec3 vWorldPos;
@@ -279,12 +671,12 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
         }
       `,
       fragmentShader: /* glsl */ `
-        ${FIELD_SAMPLE_GLSL}
+        ${FIELD_OBSERVABLES_GLSL}
         uniform float uW0;
         uniform float uW1;
-        uniform float uW4;
+        uniform float uW2;
+        uniform float uW5;
         uniform float uScanZ;
-        uniform float uOpticalPhase;
         varying vec3 vWorldPos;
         varying vec3 vWorldNormal;
 
@@ -294,30 +686,34 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
           float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.1);
 
           vec2 slabUv = vec2(
-            (vWorldPos.x / ${SLAB_W.toFixed(2)}) + 0.5,
-            (vWorldPos.z / ${SLAB_L.toFixed(2)}) + 0.5
+            (vWorldPos.x / ${FIELD_W.toFixed(4)}) + 0.5,
+            (vWorldPos.z / ${FIELD_L.toFixed(4)}) + 0.5
           );
-          vec4 f = sampleWavefield(slabUv);
-          float inten = decodeIntensity(f.r);
-          float dn = f.b * 2.0 - 1.0;
+          FieldSample f = sampleField(slabUv);
+          float normI = clamp(mix(f.I, f.Iinc, uIncoherentMix) / max(uIref, 1e-6), 0.0, 2.0);
+          float dn = f.dnScaled;
 
-          // Deep sapphire-obsidian LiNbO3 dielectric body (never gold/red!)
-          vec3 baseCol = mix(vec3(0.032, 0.055, 0.105), vec3(0.055, 0.11, 0.21), clamp(N.y * 0.5 + 0.5, 0.0, 1.0));
+          // Deep sapphire-obsidian thin-film LiNbO3 crystal body
+          vec3 baseCol = mix(
+            vec3(0.030, 0.052, 0.102),
+            vec3(0.052, 0.108, 0.205),
+            clamp(N.y * 0.5 + 0.5, 0.0, 1.0)
+          );
 
-          // Internal caustic refraction glow inside the crystal (strongest in V06 Ch 1)
-          float shimmer = 0.5 + 0.5 * sin(slabUv.y * 34.0 - uOpticalPhase * 1.4 + slabUv.x * 10.0);
-          float internalCaustic = pow(inten, 1.55) * (0.45 + 0.55 * uW0) * (0.82 + 0.18 * shimmer);
-          vec3 causticCol = mix(vec3(0.18, 0.46, 0.78), vec3(0.32, 0.82, 0.99), inten);
-          baseCol += causticCol * internalCaustic * 0.62;
+          // Internal physical optical caustics (zero fake ripples)
+          float glassWeight = uW0 + uW1;
+          float internalCaustic = pow(clamp(normI, 0.0, 1.5), 1.25) * (0.42 + 0.58 * glassWeight);
+          vec3 causticCol = mix(vec3(0.16, 0.44, 0.78), vec3(0.32, 0.82, 0.99), clamp(normI, 0.0, 1.0));
+          baseCol += causticCol * internalCaustic * 0.58;
 
-          // Subtle emerald/coral Δn substrate tint when in Pockels cutaway (Ch 2) or Ridgeline (Ch 5)
-          float dnVis = (uW1 * 0.35 + uW4 * 0.62) * smoothstep(0.15, 0.85, N.y);
-          vec3 dnCol = dn >= 0.0 ? vec3(0.16, 0.82, 0.58) : vec3(0.92, 0.36, 0.48);
-          baseCol += dnCol * abs(dn) * dnVis * 0.42;
+          // Emerald/coral Δn substrate imprint in Pockels Cutaway (Stage 2) & Ridgelines (Stage 5)
+          float dnVis = (uW2 * 0.42 + uW5 * 0.65) * smoothstep(0.15, 0.85, N.y);
+          vec3 dnCol = dn >= 0.0 ? vec3(0.16, 0.82, 0.58) : vec3(0.94, 0.38, 0.50);
+          baseCol += dnCol * abs(dn) * dnVis * 0.44;
 
           // Precision Fresnel crystal rim lighting
-          vec3 rimCol = mix(vec3(0.29, 0.58, 0.84), vec3(0.73, 0.90, 0.99), uW0 * 0.6 + 0.25);
-          baseCol += rimCol * fresnel * (0.58 + 0.32 * uW0);
+          vec3 rimCol = mix(vec3(0.29, 0.58, 0.84), vec3(0.73, 0.90, 0.99), glassWeight * 0.55 + 0.25);
+          baseCol += rimCol * fresnel * (0.56 + 0.34 * glassWeight);
 
           // Specular directional highlight
           vec3 L = normalize(vec3(0.55, 0.92, 0.45));
@@ -327,9 +723,9 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
 
           // Laser scanline refraction glow inside crystal edge
           float scanBand = exp(-pow((slabUv.y - uScanZ) * 42.0, 2.0));
-          baseCol += vec3(0.22, 0.78, 0.98) * scanBand * 0.26;
+          baseCol += vec3(0.22, 0.78, 0.98) * scanBand * 0.24;
 
-          float alpha = mix(0.88, 0.76, uW0 * (1.0 - fresnel));
+          float alpha = mix(0.89, 0.76, glassWeight * (1.0 - fresnel));
           gl_FragColor = vec4(baseCol, alpha);
         }
       `,
@@ -339,7 +735,6 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
     slabMesh.renderOrder = 1;
     this.scene.add(slabMesh);
 
-    // Crisp illuminated chamfered rim wireframe
     const edgesGeom = new THREE.EdgesGeometry(slabGeom, 24);
     const edgesMat = new THREE.LineBasicMaterial({
       color: 0x60a5fa,
@@ -355,30 +750,33 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
 
   private buildInputFiberCouplers(): void {
     const group = new THREE.Group();
-    const housingGeom = new THREE.CylinderGeometry(0.085, 0.095, 0.42, 12);
+    const housingGeom = new THREE.CylinderGeometry(0.082, 0.092, 0.42, 12);
     housingGeom.rotateX(Math.PI * 0.5);
     const housingMat = new THREE.MeshBasicMaterial({ color: 0x162238 });
 
-    const collarGeom = new THREE.CylinderGeometry(0.11, 0.11, 0.06, 12);
+    const collarGeom = new THREE.CylinderGeometry(0.108, 0.108, 0.06, 12);
     collarGeom.rotateX(Math.PI * 0.5);
-    const collarMat = new THREE.MeshBasicMaterial({ color: 0x2e75b6 });
 
-    const coreGeom = new THREE.SphereGeometry(0.058, 10, 10);
-    const streakGeom = new THREE.PlaneGeometry(0.065, 0.78);
+    const coreGeom = new THREE.SphereGeometry(0.062, 12, 12);
+    const streakGeom = new THREE.PlaneGeometry(0.07, 0.82);
     streakGeom.rotateX(-Math.PI * 0.5);
 
-    for (let i = 0; i < 8; i++) {
-      const u = (i + 0.5) / 8;
-      const x = (u - 0.5) * (SLAB_W * 0.86);
-      const zBase = -SLAB_L * 0.5;
+    const zBase = -SLAB_L * 0.5;
+
+    for (let i = 0; i < NUM_CHANNELS; i++) {
+      const slot = new THREE.Group();
+      slot.position.set(this.channelWorldX(i), 0, 0);
 
       const housing = new THREE.Mesh(housingGeom, housingMat);
-      housing.position.set(x, -0.14, zBase - 0.24);
-      group.add(housing);
+      housing.position.set(0, -0.14, zBase - 0.24);
+      slot.add(housing);
 
+      const collarMat = new THREE.MeshBasicMaterial({ color: 0x2e75b6 });
       const collar = new THREE.Mesh(collarGeom, collarMat);
-      collar.position.set(x, -0.14, zBase - 0.04);
-      group.add(collar);
+      collar.position.set(0, -0.14, zBase - 0.04);
+      slot.add(collar);
+      this.inputCollars.push(collar);
+      this.disposables.push(collarMat);
 
       const coreMat = new THREE.MeshBasicMaterial({
         color: 0x38bdf8,
@@ -386,8 +784,8 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
         opacity: 0.9,
       });
       const core = new THREE.Mesh(coreGeom, coreMat);
-      core.position.set(x, -0.06, zBase + 0.02);
-      group.add(core);
+      core.position.set(0, -0.055, zBase + 0.025);
+      slot.add(core);
       this.inputCores.push(core);
       this.disposables.push(coreMat);
 
@@ -399,14 +797,17 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
         depthWrite: false,
       });
       const streak = new THREE.Mesh(streakGeom, streakMat);
-      streak.position.set(x, 0.015, zBase - 0.42);
-      group.add(streak);
+      streak.position.set(0, 0.018, zBase - 0.44);
+      slot.add(streak);
       this.inputStreaks.push(streak);
       this.disposables.push(streakMat);
+
+      group.add(slot);
+      this.inputSlotGroups.push(slot);
     }
 
     this.scene.add(group);
-    this.disposables.push(housingGeom, housingMat, collarGeom, collarMat, coreGeom, streakGeom);
+    this.disposables.push(housingGeom, housingMat, collarGeom, coreGeom, streakGeom);
   }
 
   private buildOutputPhotodiodeArray(): void {
@@ -414,7 +815,7 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
     const zOut = SLAB_L * 0.5 + 0.24;
 
     // Silicon detector substrate rail
-    const railGeom = new THREE.BoxGeometry(SLAB_W * 0.94, 0.14, 0.44);
+    const railGeom = new THREE.BoxGeometry(SLAB_W * 0.94, 0.14, 0.46);
     const railMat = new THREE.MeshBasicMaterial({ color: 0x0d1628 });
     const rail = new THREE.Mesh(railGeom, railMat);
     rail.position.set(0, -SLAB_H + 0.07, zOut);
@@ -430,43 +831,55 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
     railEdge.position.copy(rail.position);
     group.add(railEdge);
 
-    const padGeom = new THREE.BoxGeometry(0.46, 0.06, 0.32);
+    const padGeom = new THREE.BoxGeometry(0.46, 0.06, 0.34);
     const padMat = new THREE.MeshBasicMaterial({ color: 0x1a2c4a });
 
-    const pillarGeom = new THREE.BoxGeometry(0.36, 1.0, 0.22);
+    // Solid coherent pillar geometry (base at y = 0, unit height 1.0)
+    const pillarGeom = new THREE.BoxGeometry(0.32, 1.0, 0.20);
     pillarGeom.translate(0, 0.5, 0);
 
-    const capGeom = new THREE.BoxGeometry(0.4, 0.045, 0.26);
-    const haloGeom = new THREE.BoxGeometry(0.46, 1.0, 0.32);
+    const capGeom = new THREE.BoxGeometry(0.36, 0.045, 0.24);
+
+    const haloGeom = new THREE.BoxGeometry(0.44, 1.0, 0.30);
     haloGeom.translate(0, 0.5, 0);
 
-    for (let k = 0; k < 8; k++) {
-      const u = (k + 0.5) / 8;
-      const x = (u - 0.5) * (SLAB_W * 0.86);
+    // Translucent wireframe ghost incoherent pillar (wider so edges are always legible!)
+    const ghostBoxGeom = new THREE.BoxGeometry(0.42, 1.0, 0.28);
+    ghostBoxGeom.translate(0, 0.5, 0);
+    const ghostEdgesGeom = new THREE.EdgesGeometry(ghostBoxGeom);
+
+    const baseY = -SLAB_H + 0.19;
+
+    for (let k = 0; k < NUM_CHANNELS; k++) {
+      const slot = new THREE.Group();
+      slot.position.set(this.channelWorldX(k), 0, 0);
 
       const pad = new THREE.Mesh(padGeom, padMat);
-      pad.position.set(x, -SLAB_H + 0.16, zOut);
-      group.add(pad);
+      pad.position.set(0, -SLAB_H + 0.16, zOut);
+      slot.add(pad);
 
+      // Solid coherent pillar
       const pillarMat = new THREE.MeshBasicMaterial({
         color: 0x2e75b6,
         transparent: true,
-        opacity: 0.82,
+        opacity: 0.85,
       });
       const pillar = new THREE.Mesh(pillarGeom, pillarMat);
-      pillar.position.set(x, -SLAB_H + 0.19, zOut);
-      group.add(pillar);
+      pillar.position.set(0, baseY, zOut);
+      pillar.renderOrder = 6;
+      slot.add(pillar);
       this.detectorPillars.push(pillar);
       this.disposables.push(pillarMat);
 
       const capMat = new THREE.MeshBasicMaterial({
         color: 0xe0f2fe,
         transparent: true,
-        opacity: 0.9,
+        opacity: 0.92,
       });
       const cap = new THREE.Mesh(capGeom, capMat);
-      cap.position.set(x, -SLAB_H + 0.25, zOut);
-      group.add(cap);
+      cap.position.set(0, baseY + 0.08, zOut);
+      cap.renderOrder = 7;
+      slot.add(cap);
       this.detectorCaps.push(cap);
       this.disposables.push(capMat);
 
@@ -478,10 +891,41 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
         depthWrite: false,
       });
       const halo = new THREE.Mesh(haloGeom, haloMat);
-      halo.position.set(x, -SLAB_H + 0.19, zOut);
-      group.add(halo);
+      halo.position.set(0, baseY, zOut);
+      halo.renderOrder = 8;
+      slot.add(halo);
       this.detectorHalos.push(halo);
       this.disposables.push(haloMat);
+
+      // Translucent ghost incoherent pillar (P_inc / pRef)
+      const ghostBoxMat = new THREE.MeshBasicMaterial({
+        color: 0x94a3b8,
+        transparent: true,
+        opacity: 0.08,
+        depthWrite: false,
+      });
+      const ghostBox = new THREE.Mesh(ghostBoxGeom, ghostBoxMat);
+      ghostBox.position.set(0, baseY, zOut);
+      ghostBox.renderOrder = 9;
+      slot.add(ghostBox);
+      this.detectorGhostBoxes.push(ghostBox);
+      this.disposables.push(ghostBoxMat);
+
+      const ghostEdgeMat = new THREE.LineBasicMaterial({
+        color: 0xcbd5e1,
+        transparent: true,
+        opacity: 0.52,
+        depthWrite: false,
+      });
+      const ghostEdges = new THREE.LineSegments(ghostEdgesGeom, ghostEdgeMat);
+      ghostEdges.position.set(0, baseY, zOut);
+      ghostEdges.renderOrder = 10;
+      slot.add(ghostEdges);
+      this.detectorGhostEdges.push(ghostEdges);
+      this.disposables.push(ghostEdgeMat);
+
+      group.add(slot);
+      this.detectorSlotGroups.push(slot);
     }
 
     this.scene.add(group);
@@ -495,12 +939,13 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
       pillarGeom,
       capGeom,
       haloGeom,
+      ghostBoxGeom,
+      ghostEdgesGeom,
     );
   }
 
   private buildPrimaryWavefieldSurface(): void {
-    // High-resolution 192 x 128 subdivided wavefield plane
-    const geom = new THREE.PlaneGeometry(SLAB_W * 0.97, SLAB_L * 0.97, 192, 128);
+    const geom = new THREE.PlaneGeometry(FIELD_W, FIELD_L, 192, 128);
     geom.rotateX(-Math.PI * 0.5);
 
     const mat = new THREE.ShaderMaterial({
@@ -508,79 +953,68 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
       depthWrite: true,
       side: THREE.DoubleSide,
       uniforms: {
-        uFieldA: this.sharedUniforms.uFieldA,
-        uFieldB: this.sharedUniforms.uFieldB,
-        uScenarioBlend: this.sharedUniforms.uScenarioBlend,
+        uT0: this.sharedUniforms.uT0,
+        uT1: this.sharedUniforms.uT1,
+        uTexelSize: this.sharedUniforms.uTexelSize,
         uW0: this.sharedUniforms.uW0,
         uW1: this.sharedUniforms.uW1,
         uW2: this.sharedUniforms.uW2,
         uW3: this.sharedUniforms.uW3,
         uW4: this.sharedUniforms.uW4,
+        uW5: this.sharedUniforms.uW5,
+        uH: this.sharedUniforms.uH,
+        uIref: this.sharedUniforms.uIref,
+        uIncoherentMix: this.sharedUniforms.uIncoherentMix,
+        uKDiff: this.sharedUniforms.uKDiff,
         uScanZ: this.sharedUniforms.uScanZ,
         uOpticalPhase: this.sharedUniforms.uOpticalPhase,
+        uCatchmentPsi: this.sharedUniforms.uCatchmentPsi,
       },
       vertexShader: /* glsl */ `
-        ${FIELD_SAMPLE_GLSL}
+        ${FIELD_OBSERVABLES_GLSL}
+        uniform vec2 uTexelSize;
         uniform float uW0;
         uniform float uW1;
         uniform float uW2;
         uniform float uW3;
         uniform float uW4;
-        uniform float uOpticalPhase;
+        uniform float uW5;
 
         varying vec2 vFieldUv;
-        varying float vIntensity;
-        varying float vPhase;
-        varying float vDeltaN;
-        varying float vInterfSign;
         varying vec3 vNormalW;
         varying vec3 vWorldPos;
 
-        float evalHeight(vec2 uv, float heightScale) {
-          vec4 s = sampleWavefield(uv);
-          float inten = decodeIntensity(s.r);
-          float ripple = sin(uv.y * 44.0 - uOpticalPhase) * 0.016 * inten;
-          return (inten + ripple) * heightScale;
+        float evalStageScale() {
+          // Fixed apples-to-apples height across Stages 0, 1, 3, 4; slightly compacted under
+          // lifted Pockels plane in Stage 2; flattens cleanly into Δn floor under Stage 5 ridgelines.
+          return uW0 * 1.0 + uW1 * 1.0 + uW2 * 0.78 + uW3 * 1.0 + uW4 * 1.0 + uW5 * 0.04;
         }
 
         void main() {
-          // PlaneGeometry rotated -PI/2 around X maps position.z from +L/2 (uv.y=0) to -L/2 (uv.y=1).
-          // Map directly from object position so uv.y=0 is z=-L/2 (input) and uv.y=1 is z=+L/2 (output).
           vec2 fieldUv = vec2(
-            clamp((position.x / ${(SLAB_W * 0.97).toFixed(4)}) + 0.5, 0.0, 1.0),
-            clamp((position.z / ${(SLAB_L * 0.97).toFixed(4)}) + 0.5, 0.0, 1.0)
+            clamp((position.x / ${FIELD_W.toFixed(4)}) + 0.5, 0.0, 1.0),
+            clamp((position.z / ${FIELD_L.toFixed(4)}) + 0.5, 0.0, 1.0)
           );
           vFieldUv = fieldUv;
 
-          vec4 s = sampleWavefield(fieldUv);
-          float inten = decodeIntensity(s.r);
-          vIntensity = inten;
-          vPhase = s.g * 6.28318530718 - 3.14159265359;
-          vDeltaN = s.b * 2.0 - 1.0;
-          vInterfSign = s.a * 2.0 - 1.0;
+          float sScale = evalStageScale();
+          FieldSample f = sampleField(fieldUv);
+          float h = evalDisplayHeight(f) * sScale;
 
-          // Topology-specific vertical height scale:
-          // Ch1 (V06): sleek crystalline relief inside/above slab
-          // Ch2 (V03): compact lower wavefield beneath exploded Pockels plane
-          // Ch3 (V07): dramatic full-amplitude complex wavefield
-          // Ch4 (V10): crisp precision metrology topography
-          // Ch5 (V04): flattens smoothly into glowing Δn substrate under 64 ridgelines
-          float hScale =
-            uW0 * 0.72 +
-            uW1 * 0.62 +
-            uW2 * ${WAVE_MAX_Y.toFixed(2)} +
-            uW3 * 1.04 +
-            uW4 * 0.05;
-
-          float h = evalHeight(fieldUv, hScale);
           vec3 displaced = vec3(position.x, position.y + h + 0.018, position.z);
 
-          // Finite-difference surface normal for crisp specular highlights
-          float epsX = 1.0 / 160.0;
-          float epsZ = 1.0 / 120.0;
-          float hx = evalHeight(fieldUv + vec2(epsX, 0.0), hScale) - evalHeight(fieldUv - vec2(epsX, 0.0), hScale);
-          float hz = evalHeight(fieldUv + vec2(0.0, epsZ), hScale) - evalHeight(fieldUv - vec2(0.0, epsZ), hScale);
-          vec3 nObj = normalize(vec3(-hx / (2.0 * epsX * ${SLAB_W.toFixed(2)}), 1.0, -hz / (2.0 * epsZ * ${SLAB_L.toFixed(2)})));
+          // Exact finite-difference surface normal (zero fake ripples)
+          float epsX = max(uTexelSize.x, 1.0 / 192.0);
+          float epsZ = max(uTexelSize.y, 1.0 / 128.0);
+          float hx = (evalDisplayHeight(sampleField(fieldUv + vec2(epsX, 0.0))) -
+                      evalDisplayHeight(sampleField(fieldUv - vec2(epsX, 0.0)))) * sScale;
+          float hz = (evalDisplayHeight(sampleField(fieldUv + vec2(0.0, epsZ))) -
+                      evalDisplayHeight(sampleField(fieldUv - vec2(0.0, epsZ)))) * sScale;
+          vec3 nObj = normalize(vec3(
+            -hx / (2.0 * epsX * ${FIELD_W.toFixed(4)}),
+            1.0,
+            -hz / (2.0 * epsZ * ${FIELD_L.toFixed(4)})
+          ));
 
           vec4 wp = modelMatrix * vec4(displaced, 1.0);
           vWorldPos = wp.xyz;
@@ -589,130 +1023,152 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
         }
       `,
       fragmentShader: /* glsl */ `
+        ${FIELD_OBSERVABLES_GLSL}
         uniform float uW0;
         uniform float uW1;
         uniform float uW2;
         uniform float uW3;
         uniform float uW4;
+        uniform float uW5;
+        uniform float uKDiff;
         uniform float uScanZ;
         uniform float uOpticalPhase;
+        uniform vec2 uCatchmentPsi;
 
         varying vec2 vFieldUv;
-        varying float vIntensity;
-        varying float vPhase;
-        varying float vDeltaN;
-        varying float vInterfSign;
         varying vec3 vNormalW;
         varying vec3 vWorldPos;
 
         void main() {
           vec3 N = normalize(vNormalW);
           vec3 V = normalize(cameraPosition - vWorldPos);
-          vec3 L1 = normalize(vec3(0.48, 0.9, 0.42));
+          vec3 L1 = normalize(vec3(0.48, 0.90, 0.42));
           vec3 L2 = normalize(vec3(-0.62, 0.55, -0.35));
           float diff1 = max(dot(N, L1), 0.0);
           float diff2 = max(dot(N, L2), 0.0);
           float spec = pow(max(dot(N, normalize(L1 + V)), 0.0), 42.0);
           float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.6);
 
-          float inten = clamp(vIntensity, 0.0, 1.0);
-          float edgeMask = smoothstep(0.0, 0.04, vFieldUv.x) * smoothstep(1.0, 0.96, vFieldUv.x)
-                         * smoothstep(0.0, 0.03, vFieldUv.y) * smoothstep(1.0, 0.97, vFieldUv.y);
+          FieldSample f = sampleField(vFieldUv);
+          float iRefSafe = max(uIref, 1e-6);
+          float dispI = mix(f.I, f.Iinc, uIncoherentMix);
+          float normI = clamp(dispI / iRefSafe, 0.0, 1.8);
+          float normVis = clamp(normI, 0.0, 1.0);
+          float edgeMask =
+            smoothstep(0.0, 0.035, vFieldUv.x) * smoothstep(1.0, 0.965, vFieldUv.x) *
+            smoothstep(0.0, 0.025, vFieldUv.y) * smoothstep(1.0, 0.975, vFieldUv.y);
+
+          // Exact signed interference tint factors (zero when uIncoherentMix == 1 or single-slit)
+          float signedEff = f.interfNorm * (1.0 - uIncoherentMix);
+          float posInterf = max(signedEff, 0.0);
+          float negInterf = max(-signedEff, 0.0);
 
           // ------------------------------------------------------------------
-          // MODE 0 (V06): Dielectric Glass + Volumetric Optical Caustics
+          // STAGE 0 (V06): Single-Slit Fan — Dielectric Crystal Caustics
           // ------------------------------------------------------------------
-          float filament = 0.55 + 0.45 * sin(vFieldUv.x * 78.0 + vPhase * 1.4 - uOpticalPhase * 0.4);
-          float causticCore = pow(inten, 1.45) * (0.68 + 0.45 * filament);
-          vec3 col0 = mix(vec3(0.03, 0.06, 0.12), vec3(0.16, 0.44, 0.78), inten);
-          col0 += vec3(0.22, 0.78, 0.99) * causticCore * 0.92;
-          col0 += vec3(0.84, 0.96, 1.0) * pow(inten, 3.0) * 0.68;
-          // Subtle chromatic dispersion sheen along steep caustic crests
-          col0 += vec3(0.20, 0.83, 0.60) * fresnel * inten * 0.35;
-          col0 += vec3(0.75, 0.92, 1.0) * spec * (0.28 + 0.5 * inten);
+          vec3 col0 = mix(vec3(0.028, 0.056, 0.115), vec3(0.14, 0.44, 0.78), pow(normVis, 0.78));
+          col0 += vec3(0.24, 0.78, 0.99) * pow(normI, 1.25) * 0.85;
+          col0 += vec3(0.84, 0.96, 1.0) * pow(clamp(normI, 0.0, 1.4), 2.4) * 0.52;
+          col0 *= (0.76 + 0.34 * diff1 + 0.14 * diff2);
+          col0 += vec3(0.75, 0.92, 1.0) * spec * (0.24 + 0.45 * normVis);
+          col0 += vec3(0.20, 0.76, 0.94) * fresnel * normVis * 0.28;
 
           // ------------------------------------------------------------------
-          // MODE 1 (V03): Lower LiNbO3 Waveguide beneath Exploded Pockels Plane
+          // STAGE 1 (V06): Multi-Slit Self-Interference (0.6 signed interference)
           // ------------------------------------------------------------------
-          vec3 col1 = mix(vec3(0.035, 0.06, 0.115), vec3(0.18, 0.46, 0.74), inten * 0.92);
-          col1 += vec3(0.32, 0.76, 0.98) * pow(inten, 1.8) * 0.78;
-          // Subtle projected Δn imprint on lower waveguide
-          vec3 dnTint1 = vDeltaN >= 0.0 ? vec3(0.20, 0.83, 0.60) : vec3(0.98, 0.44, 0.52);
-          col1 += dnTint1 * abs(vDeltaN) * 0.24;
-          col1 *= (0.72 + 0.38 * diff1 + 0.18 * diff2);
-          col1 += vec3(0.7, 0.9, 1.0) * spec * 0.24;
+          vec3 col1 = col0;
+          vec3 constructiveCyan = vec3(0.32, 0.88, 1.0);
+          vec3 destructiveCoral = vec3(0.88, 0.32, 0.48);
+          vec3 destructiveVoid = vec3(0.055, 0.032, 0.095);
+          // 0.6 signed interference shading revealing crisp Young fringes & Talbot carpet
+          col1 = mix(col1, mix(col1, constructiveCyan, 0.55) + vec3(0.25, 0.42, 0.52) * posInterf, posInterf * 0.6);
+          col1 = mix(col1, mix(destructiveVoid, destructiveCoral, 0.42 * smoothstep(0.01, 0.22, f.Iinc / iRefSafe)), negInterf * 0.6);
 
           // ------------------------------------------------------------------
-          // MODE 2 (V07): Complex Phase Wavefield (Height = |E|², Hue = arg E)
+          // STAGE 2 (V03): Weight Compilation Cutaway (lower LiNbO3 wave)
           // ------------------------------------------------------------------
-          float pCos = cos(vPhase);
-          float pSin = sin(vPhase);
-          // Constructive (+) electric cyan/blue/emerald vs destructive (-) indigo/coral-rose
-          vec3 phaseCyan = vec3(0.22, 0.76, 0.98);
-          vec3 phaseBlue = vec3(0.18, 0.46, 0.78);
-          vec3 phaseEmerald = vec3(0.20, 0.83, 0.60);
-          vec3 phaseViolet = vec3(0.42, 0.36, 0.86);
-          vec3 phaseCoral = vec3(0.96, 0.42, 0.54);
-
-          vec3 posPhaseCol = mix(phaseBlue, mix(phaseCyan, phaseEmerald, clamp(pSin * 0.5 + 0.5, 0.0, 1.0)), clamp(pCos * 0.5 + 0.5, 0.0, 1.0));
-          vec3 negPhaseCol = mix(phaseViolet, phaseCoral, clamp(-pSin * 0.5 + 0.5, 0.0, 1.0));
-          float constructiveMix = smoothstep(-0.55, 0.55, vInterfSign);
-          vec3 phaseHue = mix(negPhaseCol, posPhaseCol, constructiveMix);
-
-          // Traveling coherent phase wavefront contours
-          float phaseRip = smoothstep(0.84, 0.98, abs(cos(vPhase * 2.0 - uOpticalPhase * 0.35)));
-          vec3 col2 = mix(vec3(0.035, 0.05, 0.105), phaseHue, 0.25 + 0.75 * pow(inten, 0.75));
-          col2 *= (0.68 + 0.42 * diff1 + 0.16 * diff2);
-          col2 += phaseHue * phaseRip * inten * 0.32;
-          col2 += vec3(0.92, 0.97, 1.0) * (spec * 0.36 + pow(inten, 3.2) * 0.38);
+          vec3 col2 = mix(vec3(0.032, 0.058, 0.112), vec3(0.18, 0.48, 0.78), pow(normVis, 0.8));
+          col2 += vec3(0.30, 0.78, 0.99) * pow(normI, 1.35) * 0.78;
+          vec3 dnTint2 = f.dnScaled >= 0.0 ? vec3(0.20, 0.83, 0.60) : vec3(0.98, 0.44, 0.52);
+          col2 += dnTint2 * abs(f.dnScaled) * 0.26;
+          col2 *= (0.72 + 0.38 * diff1 + 0.18 * diff2);
+          col2 += vec3(0.70, 0.90, 1.0) * spec * 0.26;
 
           // ------------------------------------------------------------------
-          // MODE 3 (V10): ASML / Zeiss Precision 3D Iso-Contours
+          // STAGE 3 (V07): Signed Addition & Subtraction + Exact Carrier Phase Fronts
           // ------------------------------------------------------------------
-          float levelScaled = inten * 11.0;
+          float phi = atan(f.E.y, f.E.x);
+          float kCarrier = 1.0 / (2.0 * max(uKDiff, 1e-4));
+          float carrierWave = cos(phi + kCarrier * vFieldUv.y - uOpticalPhase);
+          float phaseCrest = smoothstep(0.68, 0.96, carrierWave);
+          float energyVis = smoothstep(0.012, 0.14, normI);
+
+          vec3 base3 = mix(vec3(0.032, 0.054, 0.108), vec3(0.18, 0.50, 0.84), pow(normVis, 0.72));
+          // Constructive crests (+) pierce cyan-white ABOVE the Ghost Incoherent Veil
+          vec3 posCol3 = mix(vec3(0.22, 0.80, 0.99), vec3(0.90, 0.98, 1.0), pow(posInterf * normVis, 0.75));
+          // Destructive troughs (-) sink into obsidian / violet-coral trenches BELOW the veil
+          float ghostPresence = smoothstep(0.015, 0.20, f.Iinc / iRefSafe);
+          vec3 negCol3 = mix(vec3(0.04, 0.025, 0.075), vec3(0.86, 0.28, 0.46), 0.36 + 0.44 * ghostPresence);
+
+          vec3 col3 = base3;
+          col3 = mix(col3, posCol3, posInterf * 0.88);
+          col3 = mix(col3, negCol3, negInterf * 0.86);
+          col3 *= (0.68 + 0.42 * diff1 + 0.16 * diff2);
+          // Exact carrier-matched propagating optical wavefront lines (shift by pi across nodes!)
+          vec3 crestCol = mix(vec3(0.45, 0.86, 1.0), vec3(0.96, 0.99, 1.0), posInterf);
+          col3 += crestCol * phaseCrest * energyVis * (0.28 + 0.22 * posInterf) * (1.0 - uIncoherentMix * 0.65);
+          col3 += vec3(0.92, 0.97, 1.0) * (spec * 0.36 + pow(clamp(normI, 0.0, 1.5), 2.8) * 0.34);
+
+          // ------------------------------------------------------------------
+          // STAGE 4 (V10): Convergence Metrology — Precision 3D Iso-Contours
+          // ------------------------------------------------------------------
+          float levelScaled = normI * 10.0;
           float fw = max(fwidth(levelScaled), 0.015);
           float contourDist = abs(fract(levelScaled - 0.5) - 0.5) / fw;
           float contourLine = 1.0 - smoothstep(0.0, 1.35, contourDist);
 
-          float majorScaled = inten * 5.5;
+          float majorScaled = normI * 5.0;
           float fwMaj = max(fwidth(majorScaled), 0.015);
           float majorDist = abs(fract(majorScaled - 0.5) - 0.5) / fwMaj;
           float majorLine = 1.0 - smoothstep(0.0, 1.45, majorDist);
 
-          // Subtle metric coordinate grid
           vec2 mGrid = abs(fract(vFieldUv * vec2(8.0, 12.0) - 0.5) - 0.5) / max(fwidth(vFieldUv * vec2(8.0, 12.0)), vec2(0.002));
-          float mLine = (1.0 - min(min(mGrid.x, mGrid.y), 1.0)) * 0.18;
+          float mLine = (1.0 - min(min(mGrid.x, mGrid.y), 1.0)) * 0.16;
 
-          vec3 col3 = mix(vec3(0.028, 0.046, 0.088), vec3(0.075, 0.145, 0.26), inten) * (0.78 + 0.32 * diff1);
-          col3 += vec3(0.22, 0.42, 0.68) * mLine;
-          col3 += vec3(0.29, 0.58, 0.84) * contourLine * (0.45 + 0.45 * inten);
-          col3 += vec3(0.84, 0.95, 1.0) * majorLine * (0.52 + 0.48 * inten);
+          // Subtle highlight for stream-function catchment funnel into winning detector
+          float inCatch = step(uCatchmentPsi.x, f.psiNorm) * step(f.psiNorm, uCatchmentPsi.y);
+          float catchSpan = step(1e-4, uCatchmentPsi.y - uCatchmentPsi.x);
+
+          vec3 col4 = mix(vec3(0.026, 0.044, 0.086), vec3(0.072, 0.145, 0.265), normVis) * (0.78 + 0.32 * diff1);
+          col4 += vec3(0.10, 0.32, 0.52) * inCatch * catchSpan * (0.18 + 0.25 * normVis);
+          col4 += vec3(0.22, 0.42, 0.68) * mLine;
+          col4 += vec3(0.29, 0.58, 0.84) * contourLine * (0.42 + 0.45 * normVis);
+          col4 += vec3(0.84, 0.95, 1.0) * majorLine * (0.48 + 0.48 * normVis);
 
           // ------------------------------------------------------------------
-          // MODE 4 (V04): Glowing Emerald/Coral Δn Floor under 64 Ridgelines
+          // STAGE 5 (V04): Subtle ±Δn Floor beneath 64 Occluded Ridgelines
           // ------------------------------------------------------------------
-          vec3 dnCol4 = vDeltaN >= 0.0 ? vec3(0.18, 0.82, 0.58) : vec3(0.95, 0.38, 0.50);
-          vec3 col4 = vec3(0.032, 0.052, 0.098) + dnCol4 * pow(abs(vDeltaN), 0.85) * 0.42;
-          col4 += vec3(0.18, 0.46, 0.76) * inten * 0.16;
+          vec3 dnCol5 = f.dnScaled >= 0.0 ? vec3(0.18, 0.82, 0.58) : vec3(0.95, 0.38, 0.50);
+          vec3 col5 = vec3(0.030, 0.050, 0.095) + dnCol5 * pow(abs(f.dnScaled), 0.85) * 0.40;
+          col5 += vec3(0.18, 0.46, 0.76) * normVis * 0.16;
 
-          // Smooth continuous blend across all 5 topologies
           vec3 finalCol =
             col0 * uW0 +
             col1 * uW1 +
             col2 * uW2 +
             col3 * uW3 +
-            col4 * uW4;
+            col4 * uW4 +
+            col5 * uW5;
 
-          // Live laser metrology scanline highlight across the wavefield surface
+          // Live metrology scanline highlight across surface
           float scanDist = abs(vFieldUv.y - uScanZ);
           float scanCore = exp(-pow(scanDist * 135.0, 2.0));
           float scanGlow = exp(-pow(scanDist * 26.0, 2.0));
-          finalCol += vec3(0.85, 0.97, 1.0) * scanCore * (0.75 + 0.4 * inten);
-          finalCol += vec3(0.22, 0.74, 0.97) * scanGlow * 0.24;
+          finalCol += vec3(0.85, 0.97, 1.0) * scanCore * (0.72 + 0.38 * normVis);
+          finalCol += vec3(0.22, 0.74, 0.97) * scanGlow * 0.22;
 
-          // Clean perimeter hairline glow
-          float alpha = mix(0.92, 0.97, uW2 + uW3) * (0.35 + 0.65 * edgeMask);
-          alpha = mix(alpha, 0.86, uW0 * (1.0 - inten * 0.6));
+          float alpha = mix(0.92, 0.97, uW3 + uW4) * (0.35 + 0.65 * edgeMask);
+          alpha = mix(alpha, 0.86, (uW0 + uW1) * (1.0 - normVis * 0.55));
           gl_FragColor = vec4(finalCol, alpha);
         }
       `,
@@ -724,16 +1180,152 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
     this.disposables.push(geom, mat);
   }
 
+  /**
+   * Stage 3 (V07) Ghost Incoherent Veil wireframe mesh at y = uH * I_inc / uIref.
+   * depthWrite: false so constructive crests pierce cyan-white ABOVE the veil while
+   * destructive trenches sink visibly BELOW it.
+   */
+  private buildGhostIncoherentVeil(): THREE.LineSegments {
+    const nxLines = 44;
+    const nzLines = 32;
+    const xSegs = 96;
+    const zSegs = 64;
+
+    const totalSegs = nzLines * xSegs + nxLines * zSegs;
+    const positions = new Float32Array(totalSegs * 2 * 3);
+    const uvs = new Float32Array(totalSegs * 2 * 2);
+
+    let p = 0;
+    let u = 0;
+
+    // Transverse lines (constant z)
+    for (let iz = 0; iz < nzLines; iz++) {
+      const vz = iz / (nzLines - 1);
+      const z = (vz - 0.5) * FIELD_L;
+      for (let ix = 0; ix < xSegs; ix++) {
+        const vx0 = ix / xSegs;
+        const vx1 = (ix + 1) / xSegs;
+        positions[p++] = (vx0 - 0.5) * FIELD_W;
+        positions[p++] = 0;
+        positions[p++] = z;
+        uvs[u++] = vx0;
+        uvs[u++] = vz;
+
+        positions[p++] = (vx1 - 0.5) * FIELD_W;
+        positions[p++] = 0;
+        positions[p++] = z;
+        uvs[u++] = vx1;
+        uvs[u++] = vz;
+      }
+    }
+
+    // Longitudinal lines (constant x)
+    for (let ix = 0; ix < nxLines; ix++) {
+      const vx = ix / (nxLines - 1);
+      const x = (vx - 0.5) * FIELD_W;
+      for (let iz = 0; iz < zSegs; iz++) {
+        const vz0 = iz / zSegs;
+        const vz1 = (iz + 1) / zSegs;
+        positions[p++] = x;
+        positions[p++] = 0;
+        positions[p++] = (vz0 - 0.5) * FIELD_L;
+        uvs[u++] = vx;
+        uvs[u++] = vz0;
+
+        positions[p++] = x;
+        positions[p++] = 0;
+        positions[p++] = (vz1 - 0.5) * FIELD_L;
+        uvs[u++] = vx;
+        uvs[u++] = vz1;
+      }
+    }
+
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geom.setAttribute('aFieldUv', new THREE.BufferAttribute(uvs, 2));
+
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uT0: this.sharedUniforms.uT0,
+        uT1: this.sharedUniforms.uT1,
+        uH: this.sharedUniforms.uH,
+        uIref: this.sharedUniforms.uIref,
+        uIncoherentMix: this.sharedUniforms.uIncoherentMix,
+        uW0: this.sharedUniforms.uW0,
+        uW1: this.sharedUniforms.uW1,
+        uW2: this.sharedUniforms.uW2,
+        uW3: this.sharedUniforms.uW3,
+        uW4: this.sharedUniforms.uW4,
+        uW5: this.sharedUniforms.uW5,
+      },
+      vertexShader: /* glsl */ `
+        ${FIELD_OBSERVABLES_GLSL}
+        attribute vec2 aFieldUv;
+        uniform float uW0;
+        uniform float uW1;
+        uniform float uW2;
+        uniform float uW3;
+        uniform float uW4;
+        uniform float uW5;
+
+        varying float vIincNorm;
+        varying float vDestructiveGap;
+
+        void main() {
+          FieldSample f = sampleField(aFieldUv);
+          float sScale = uW0 * 1.0 + uW1 * 1.0 + uW2 * 0.78 + uW3 * 1.0 + uW4 * 1.0 + uW5 * 1.0;
+          float y = evalIncoherentHeight(f) * sScale + 0.022;
+          float iRefSafe = max(uIref, 1e-6);
+          vIincNorm = f.Iinc / iRefSafe;
+          // Positive when destructive interference carved a trench BELOW this incoherent veil
+          vDestructiveGap = clamp((f.Iinc - f.I) / iRefSafe, 0.0, 1.0);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, y, position.z, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uW1;
+        uniform float uW3;
+        uniform float uIncoherentMix;
+        varying float vIincNorm;
+        varying float vDestructiveGap;
+
+        void main() {
+          float veilWeight = max(uW3, max(uW1 * 0.24, uIncoherentMix * 0.45));
+          if (veilWeight < 0.01) discard;
+          float energyVis = smoothstep(0.008, 0.09, vIincNorm);
+          if (energyVis < 0.01) discard;
+          vec3 silverCol = vec3(0.74, 0.85, 0.96);
+          vec3 trenchHint = vec3(0.98, 0.56, 0.64);
+          vec3 col = mix(silverCol, trenchHint, smoothstep(0.02, 0.22, vDestructiveGap) * 0.65);
+          float alpha = veilWeight * energyVis * (0.26 + 0.34 * smoothstep(0.02, 0.20, vDestructiveGap));
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.68));
+        }
+      `,
+    });
+
+    const lines = new THREE.LineSegments(geom, mat);
+    lines.renderOrder = 6;
+    this.scene.add(lines);
+    this.disposables.push(geom, mat);
+    return lines;
+  }
+
+  /**
+   * Stage 2 (V03): Exploded upper ±Δn(x,z) Pockels plane (opacity ∝ γ) +
+   * vertical coupling beams + transverse ray-bending force arrows (∂x Δn).
+   */
   private buildPockelsExplodedLayer(): {
     group: THREE.Group;
     plane: THREE.Mesh;
     border: THREE.LineLoop;
     beams: THREE.LineSegments;
-    beamsMat: THREE.ShaderMaterial;
+    forceArrows: THREE.LineSegments;
   } {
     const group = new THREE.Group();
 
-    // Upper Δn(x,z) weight projection plane
+    // 1. Upper ±Δn(x,z) Pockels plane
     const planeGeom = new THREE.PlaneGeometry(SLAB_W * 0.96, SLAB_L * 0.96, 1, 1);
     planeGeom.rotateX(-Math.PI * 0.5);
 
@@ -742,12 +1334,14 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
       depthWrite: false,
       side: THREE.DoubleSide,
       uniforms: {
-        uFieldA: this.sharedUniforms.uFieldA,
-        uFieldB: this.sharedUniforms.uFieldB,
-        uScenarioBlend: this.sharedUniforms.uScenarioBlend,
-        uW1: this.sharedUniforms.uW1,
+        uT0: this.sharedUniforms.uT0,
+        uT1: this.sharedUniforms.uT1,
+        uH: this.sharedUniforms.uH,
+        uIref: this.sharedUniforms.uIref,
+        uIncoherentMix: this.sharedUniforms.uIncoherentMix,
+        uW2: this.sharedUniforms.uW2,
+        uWeightGamma: this.sharedUniforms.uWeightGamma,
         uScanZ: this.sharedUniforms.uScanZ,
-        uOpticalPhase: this.sharedUniforms.uOpticalPhase,
       },
       vertexShader: /* glsl */ `
         varying vec2 vFieldUv;
@@ -760,44 +1354,44 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
         }
       `,
       fragmentShader: /* glsl */ `
-        ${FIELD_SAMPLE_GLSL}
-        uniform float uW1;
+        ${FIELD_OBSERVABLES_GLSL}
+        uniform float uW2;
+        uniform float uWeightGamma;
         uniform float uScanZ;
-        uniform float uOpticalPhase;
         varying vec2 vFieldUv;
 
         void main() {
-          if (uW1 < 0.01) discard;
-          vec4 f = sampleWavefield(vFieldUv);
-          float dn = f.b * 2.0 - 1.0;
+          if (uW2 < 0.01) discard;
+          FieldSample f = sampleField(vFieldUv);
+          float dn = f.dnScaled; // Already scaled by γ!
 
-          // 8x8 compiled neural weight grid lines
           vec2 cell = abs(fract(vFieldUv * 8.0 - 0.5) - 0.5) / max(fwidth(vFieldUv * 8.0), vec2(0.002));
           float gridLine = 1.0 - min(min(cell.x, cell.y), 1.0);
 
-          vec3 posCol = vec3(0.20, 0.83, 0.60); // Emerald +Δn (addition)
-          vec3 negCol = vec3(0.98, 0.44, 0.52); // Coral -Δn (subtraction)
-          vec3 baseGlass = vec3(0.04, 0.09, 0.13);
+          vec3 posCol = vec3(0.20, 0.83, 0.60); // Emerald +Δn
+          vec3 negCol = vec3(0.98, 0.44, 0.52); // Coral -Δn
+          vec3 baseGlass = vec3(0.04, 0.08, 0.14);
 
           float mag = pow(abs(dn), 0.78);
-          vec3 col = mix(baseGlass, dn >= 0.0 ? posCol : negCol, mag * 0.82);
-          col += vec3(0.65, 0.96, 0.82) * gridLine * 0.24;
+          vec3 col = mix(baseGlass, dn >= 0.0 ? posCol : negCol, mag * 0.86);
+          col += mix(vec3(0.35, 0.58, 0.82), vec3(0.65, 0.96, 0.82), uWeightGamma) * gridLine * 0.24;
 
-          // Synced scanline highlight on the upper weight projection plane
           float scanBand = exp(-pow((vFieldUv.y - uScanZ) * 65.0, 2.0));
-          col += vec3(0.82, 0.98, 1.0) * scanBand * 0.68;
+          col += vec3(0.82, 0.98, 1.0) * scanBand * 0.62;
 
-          float alpha = (0.34 + 0.46 * mag + gridLine * 0.14 + scanBand * 0.3) * uW1;
+          // Opacity scales visibly with γ so blank slab (γ = 0) appears clear/unprogrammed
+          float gammaVis = 0.14 + 0.86 * uWeightGamma;
+          float alpha = (0.20 + 0.52 * mag + gridLine * 0.14 + scanBand * 0.26) * uW2 * gammaVis;
           gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.88));
         }
       `,
     });
 
     const plane = new THREE.Mesh(planeGeom, planeMat);
-    plane.renderOrder = 6;
+    plane.renderOrder = 7;
     group.add(plane);
 
-    // Crisp glowing emerald perimeter frame around the lifted Δn(x,z) plane
+    // Perimeter frame
     const hw = SLAB_W * 0.48;
     const hl = SLAB_L * 0.48;
     const borderGeom = new THREE.BufferGeometry().setFromPoints([
@@ -812,10 +1406,10 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
       opacity: 0,
     });
     const border = new THREE.LineLoop(borderGeom, borderMat);
-    border.renderOrder = 7;
+    border.renderOrder = 8;
     group.add(border);
 
-    // Vertical Pockels E-field coupling beams (6 x 8 = 48 vertical columns connecting upper plane to crystal slab)
+    // 2. Vertical Pockels E-field coupling beams
     const colsX = 6;
     const colsZ = 8;
     const segCount = colsX * colsZ;
@@ -833,7 +1427,6 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
         const vx = (ix + 0.5) / colsX;
         const x = (vx - 0.5) * (SLAB_W * 0.86);
 
-        // Top vertex (y=1 normalized, scaled by uPockelsY in shader)
         beamPositions[pIdx++] = x;
         beamPositions[pIdx++] = 1.0;
         beamPositions[pIdx++] = z;
@@ -841,7 +1434,6 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
         beamUvs[uIdx++] = vz;
         beamEnds[eIdx++] = 1.0;
 
-        // Bottom vertex (y=0 on crystal top)
         beamPositions[pIdx++] = x;
         beamPositions[pIdx++] = 0.0;
         beamPositions[pIdx++] = z;
@@ -861,16 +1453,19 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       uniforms: {
-        uFieldA: this.sharedUniforms.uFieldA,
-        uFieldB: this.sharedUniforms.uFieldB,
-        uScenarioBlend: this.sharedUniforms.uScenarioBlend,
-        uW1: this.sharedUniforms.uW1,
+        uT0: this.sharedUniforms.uT0,
+        uT1: this.sharedUniforms.uT1,
+        uH: this.sharedUniforms.uH,
+        uIref: this.sharedUniforms.uIref,
+        uIncoherentMix: this.sharedUniforms.uIncoherentMix,
+        uW2: this.sharedUniforms.uW2,
+        uWeightGamma: this.sharedUniforms.uWeightGamma,
         uPockelsY: this.sharedUniforms.uPockelsY,
         uScanZ: this.sharedUniforms.uScanZ,
         uOpticalPhase: this.sharedUniforms.uOpticalPhase,
       },
       vertexShader: /* glsl */ `
-        ${FIELD_SAMPLE_GLSL}
+        ${FIELD_OBSERVABLES_GLSL}
         attribute vec2 aFieldUv;
         attribute float aEnd;
         uniform float uPockelsY;
@@ -879,8 +1474,8 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
         varying float vFieldZ;
 
         void main() {
-          vec4 f = sampleWavefield(aFieldUv);
-          vDeltaN = f.b * 2.0 - 1.0;
+          FieldSample f = sampleField(aFieldUv);
+          vDeltaN = f.dnScaled;
           vEnd = aEnd;
           vFieldZ = aFieldUv.y;
           vec3 pos = vec3(position.x, position.y * uPockelsY, position.z);
@@ -888,7 +1483,8 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform float uW1;
+        uniform float uW2;
+        uniform float uWeightGamma;
         uniform float uScanZ;
         uniform float uOpticalPhase;
         varying float vDeltaN;
@@ -896,45 +1492,293 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
         varying float vFieldZ;
 
         void main() {
-          if (uW1 < 0.02) discard;
-          // Downward electric-field pulse waves
-          float pulse = 0.48 + 0.52 * sin(vEnd * 14.0 + uOpticalPhase * 2.4);
-          float scanBoost = 1.0 + 1.35 * exp(-pow((vFieldZ - uScanZ) * 14.0, 2.0));
+          if (uW2 < 0.02 || uWeightGamma < 0.02) discard;
+          float pulse = 0.52 + 0.48 * sin(vEnd * 14.0 + uOpticalPhase * 2.4);
+          float scanBoost = 1.0 + 1.25 * exp(-pow((vFieldZ - uScanZ) * 14.0, 2.0));
           vec3 col = vDeltaN >= 0.0 ? vec3(0.20, 0.85, 0.62) : vec3(0.98, 0.44, 0.52);
-          float mag = 0.35 + 0.65 * abs(vDeltaN);
-          float alpha = uW1 * mag * pulse * 0.46 * scanBoost;
-          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.85));
+          float mag = 0.25 + 0.75 * abs(vDeltaN);
+          float alpha = uW2 * uWeightGamma * mag * pulse * 0.44 * scanBoost;
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.82));
         }
       `,
     });
 
     const beams = new THREE.LineSegments(beamsGeom, beamsMat);
-    beams.renderOrder = 5;
+    beams.renderOrder = 6;
     group.add(beams);
 
-    this.scene.add(group);
-    this.disposables.push(planeGeom, planeMat, borderGeom, borderMat, beamsGeom, beamsMat);
+    // 3. Subtle ray-bending force arrows (F_x ∝ ∂_x Δn) coupling Pockels gradient into lower wave
+    const arrColsX = 8;
+    const arrColsZ = 10;
+    const arrowCount = arrColsX * arrColsZ;
+    // Each arrow = 3 line segments (shaft + 2 chevron barbs) = 6 vertices
+    const arrBasePos = new Float32Array(arrowCount * 6 * 3);
+    const arrUvs = new Float32Array(arrowCount * 6 * 2);
+    const arrLocal = new Float32Array(arrowCount * 6 * 2); // (localAlong, localPerpZ)
 
-    return { group, plane, border, beams, beamsMat };
+    const segDefs: ReadonlyArray<readonly [number, number, number, number]> = [
+      [0.0, 0.0, 1.0, 0.0],       // Shaft
+      [1.0, 0.0, 0.68, 0.24],     // Upper barb
+      [1.0, 0.0, 0.68, -0.24],    // Lower barb
+    ];
+
+    let ap = 0;
+    let au = 0;
+    let al = 0;
+    for (let iz = 0; iz < arrColsZ; iz++) {
+      const vz = (iz + 0.5) / arrColsZ;
+      const z = (vz - 0.5) * (FIELD_L * 0.88);
+      for (let ix = 0; ix < arrColsX; ix++) {
+        const vx = (ix + 0.5) / arrColsX;
+        const x = (vx - 0.5) * (FIELD_W * 0.86);
+        for (const [a0, p0, a1, p1] of segDefs) {
+          arrBasePos[ap++] = x;
+          arrBasePos[ap++] = 0;
+          arrBasePos[ap++] = z;
+          arrUvs[au++] = vx;
+          arrUvs[au++] = vz;
+          arrLocal[al++] = a0;
+          arrLocal[al++] = p0;
+
+          arrBasePos[ap++] = x;
+          arrBasePos[ap++] = 0;
+          arrBasePos[ap++] = z;
+          arrUvs[au++] = vx;
+          arrUvs[au++] = vz;
+          arrLocal[al++] = a1;
+          arrLocal[al++] = p1;
+        }
+      }
+    }
+
+    const forceGeom = new THREE.BufferGeometry();
+    forceGeom.setAttribute('position', new THREE.BufferAttribute(arrBasePos, 3));
+    forceGeom.setAttribute('aFieldUv', new THREE.BufferAttribute(arrUvs, 2));
+    forceGeom.setAttribute('aLocal', new THREE.BufferAttribute(arrLocal, 2));
+
+    const forceMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uT1: this.sharedUniforms.uT1,
+        uTexelSize: this.sharedUniforms.uTexelSize,
+        uW2: this.sharedUniforms.uW2,
+        uWeightGamma: this.sharedUniforms.uWeightGamma,
+        uPockelsY: this.sharedUniforms.uPockelsY,
+      },
+      vertexShader: /* glsl */ `
+        uniform sampler2D uT1;
+        uniform vec2 uTexelSize;
+        uniform float uPockelsY;
+        attribute vec2 aFieldUv;
+        attribute vec2 aLocal;
+        varying float vForceMag;
+        varying float vForceSign;
+
+        void main() {
+          float dxUv = max(uTexelSize.x * 2.5, 0.014);
+          float dnR = texture2D(uT1, clamp(aFieldUv + vec2(dxUv, 0.0), 0.002, 0.998)).a;
+          float dnL = texture2D(uT1, clamp(aFieldUv - vec2(dxUv, 0.0), 0.002, 0.998)).a;
+          // Physical ray-bending force proportional to +∂_x Δn (rays refract toward higher n!)
+          float gradX = (dnR - dnL) * 1.45;
+          float mag = clamp(abs(gradX), 0.0, 1.0);
+          float sgn = gradX >= 0.0 ? 1.0 : -1.0;
+
+          vForceMag = mag;
+          vForceSign = sgn;
+
+          float len = 0.06 + 0.34 * mag;
+          float dx = sgn * aLocal.x * len;
+          float dz = aLocal.y * len;
+          float yMid = uPockelsY * 0.56;
+          vec3 pos = vec3(position.x + dx, yMid, position.z + dz);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uW2;
+        uniform float uWeightGamma;
+        varying float vForceMag;
+        varying float vForceSign;
+
+        void main() {
+          if (uW2 < 0.02 || uWeightGamma < 0.02) discard;
+          float vis = smoothstep(0.05, 0.35, vForceMag);
+          if (vis < 0.01) discard;
+          vec3 col = vForceSign >= 0.0 ? vec3(0.28, 0.92, 0.72) : vec3(0.99, 0.54, 0.44);
+          float alpha = uW2 * uWeightGamma * vis * 0.68;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    });
+
+    const forceArrows = new THREE.LineSegments(forceGeom, forceMat);
+    forceArrows.renderOrder = 8;
+    group.add(forceArrows);
+
+    this.scene.add(group);
+    this.disposables.push(
+      planeGeom,
+      planeMat,
+      borderGeom,
+      borderMat,
+      beamsGeom,
+      beamsMat,
+      forceGeom,
+      forceMat,
+    );
+
+    return { group, plane, border, beams, forceArrows };
+  }
+
+  /**
+   * Stage 0 (faint diverging lines) & Stage 4 (heroic κ-tinted flux tubes + winner catchment):
+   * 3D Poynting polylines riding directly on the optical wavefield surface.
+   */
+  private buildPoyntingFluxLayer(): {
+    group: THREE.Group;
+    lines: THREE.LineSegments;
+    posAttr: THREE.BufferAttribute;
+    uvAttr: THREE.BufferAttribute;
+    kappaAttr: THREE.BufferAttribute;
+    catchAttr: THREE.BufferAttribute;
+    intenAttr: THREE.BufferAttribute;
+  } {
+    const group = new THREE.Group();
+    const maxVerts = MAX_POYNTING_LINES * MAX_POYNTING_SEGMENTS_PER_LINE * 2;
+
+    const posAttr = new THREE.BufferAttribute(new Float32Array(maxVerts * 3), 3);
+    const uvAttr = new THREE.BufferAttribute(new Float32Array(maxVerts * 2), 2);
+    const kappaAttr = new THREE.BufferAttribute(new Float32Array(maxVerts), 1);
+    const catchAttr = new THREE.BufferAttribute(new Float32Array(maxVerts), 1);
+    const intenAttr = new THREE.BufferAttribute(new Float32Array(maxVerts), 1);
+
+    posAttr.setUsage(THREE.DynamicDrawUsage);
+    uvAttr.setUsage(THREE.DynamicDrawUsage);
+    kappaAttr.setUsage(THREE.DynamicDrawUsage);
+    catchAttr.setUsage(THREE.DynamicDrawUsage);
+    intenAttr.setUsage(THREE.DynamicDrawUsage);
+
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', posAttr);
+    geom.setAttribute('aFieldUv', uvAttr);
+    geom.setAttribute('aKappa', kappaAttr);
+    geom.setAttribute('aCatchment', catchAttr);
+    geom.setAttribute('aInten', intenAttr);
+    geom.setDrawRange(0, 0);
+
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uT0: this.sharedUniforms.uT0,
+        uT1: this.sharedUniforms.uT1,
+        uH: this.sharedUniforms.uH,
+        uIref: this.sharedUniforms.uIref,
+        uIncoherentMix: this.sharedUniforms.uIncoherentMix,
+        uW0: this.sharedUniforms.uW0,
+        uW1: this.sharedUniforms.uW1,
+        uW2: this.sharedUniforms.uW2,
+        uW3: this.sharedUniforms.uW3,
+        uW4: this.sharedUniforms.uW4,
+        uW5: this.sharedUniforms.uW5,
+      },
+      vertexShader: /* glsl */ `
+        ${FIELD_OBSERVABLES_GLSL}
+        attribute vec2 aFieldUv;
+        attribute float aKappa;
+        attribute float aCatchment;
+        attribute float aInten;
+        uniform float uW0;
+        uniform float uW1;
+        uniform float uW2;
+        uniform float uW3;
+        uniform float uW4;
+        uniform float uW5;
+
+        varying float vKappa;
+        varying float vCatchment;
+        varying float vIntenNorm;
+        varying float vZ;
+
+        void main() {
+          FieldSample f = sampleField(aFieldUv);
+          float sScale = uW0 * 1.0 + uW1 * 1.0 + uW2 * 0.78 + uW3 * 1.0 + uW4 * 1.0 + uW5 * 1.0;
+          float y = evalDisplayHeight(f) * sScale + 0.036;
+          vKappa = aKappa;
+          vCatchment = aCatchment;
+          vIntenNorm = aInten / max(uIref, 1e-6);
+          vZ = aFieldUv.y;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, y, position.z, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uW0;
+        uniform float uW4;
+        uniform float uW5;
+        varying float vKappa;
+        varying float vCatchment;
+        varying float vIntenNorm;
+        varying float vZ;
+
+        void main() {
+          // Active prominently in Stage 4 (Convergence Metrology), subtly in Stage 0 (single-slit
+          // hyperbolic divergence) and Stage 5 (winner catchment tubes)
+          float stageAlpha = uW4 * 0.92 + uW0 * 0.42 + uW5 * vCatchment * 0.34;
+          if (stageAlpha < 0.01) discard;
+
+          float energyFade = smoothstep(0.002, 0.045, vIntenNorm);
+          if (energyFade < 0.01) discard;
+
+          // Color continuously by physical convergence κ = -∂x v:
+          //   κ < 0 (diverging)  -> deep cobalt blue
+          //   κ = 0 (collimated) -> sky cyan
+          //   κ > 0 (converging) -> luminous ice-cyan
+          float kNorm = clamp(vKappa * 0.75, -1.0, 1.0);
+          vec3 divergeCol = vec3(0.20, 0.44, 0.94);
+          vec3 neutralCol = vec3(0.24, 0.72, 0.96);
+          vec3 convergeCol = vec3(0.66, 0.96, 1.0);
+          vec3 col = kNorm < 0.0
+            ? mix(neutralCol, divergeCol, -kNorm)
+            : mix(neutralCol, convergeCol, kNorm);
+
+          // Brighten winning detector catchment tubes so visitors trace the exact energy funnel
+          col = mix(col, vec3(0.92, 0.99, 1.0), vCatchment * (0.45 + 0.35 * uW4));
+          float catchBoost = 1.0 + vCatchment * (0.45 * uW4);
+          float alpha = stageAlpha * energyFade * (0.48 + 0.42 * vZ) * catchBoost;
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
+        }
+      `,
+    });
+
+    const lines = new THREE.LineSegments(geom, mat);
+    lines.renderOrder = 9;
+    lines.frustumCulled = false;
+    group.add(lines);
+
+    this.scene.add(group);
+    this.disposables.push(geom, mat);
+
+    return { group, lines, posAttr, uvAttr, kappaAttr, catchAttr, intenAttr };
   }
 
   private buildMetrologyCrossSections(): THREE.Group {
     const group = new THREE.Group();
     const slices: Array<{ zNorm: number; color: THREE.Color }> = [
       { zNorm: 0.015, color: new THREE.Color(0xfb7185) }, // z = 0 Coral Input
-      { zNorm: 0.5, color: new THREE.Color(0x34d399) },   // z = L/2 Emerald Interference
-      { zNorm: 0.985, color: new THREE.Color(0x38bdf8) }, // z = L Cyan Output
+      { zNorm: 0.5, color: new THREE.Color(0x34d399) },   // z = L/2 Emerald Mid-Slab
+      { zNorm: 0.985, color: new THREE.Color(0x38bdf8) }, // z = L Cyan Exit
     ];
 
     const segsX = 160;
-    const width = SLAB_W * 0.97;
+    const width = FIELD_W;
 
     for (const slice of slices) {
-      const zPos = (slice.zNorm - 0.5) * (SLAB_L * 0.97);
+      const zPos = (slice.zNorm - 0.5) * FIELD_L;
 
-      // Vertical translucent curtain ribbon
       const ribbonGeom = new THREE.PlaneGeometry(width, 1.0, segsX, 1);
-      // Shift Y so bottom is 0 and top is 1
       ribbonGeom.translate(0, 0.5, zPos);
 
       const ribbonMat = new THREE.ShaderMaterial({
@@ -943,43 +1787,44 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
         uniforms: {
-          uFieldA: this.sharedUniforms.uFieldA,
-          uFieldB: this.sharedUniforms.uFieldB,
-          uScenarioBlend: this.sharedUniforms.uScenarioBlend,
-          uW3: this.sharedUniforms.uW3,
+          uT0: this.sharedUniforms.uT0,
+          uT1: this.sharedUniforms.uT1,
+          uH: this.sharedUniforms.uH,
+          uIref: this.sharedUniforms.uIref,
+          uIncoherentMix: this.sharedUniforms.uIncoherentMix,
+          uW4: this.sharedUniforms.uW4,
           uZNorm: { value: slice.zNorm },
           uColor: { value: slice.color },
         },
         vertexShader: /* glsl */ `
-          ${FIELD_SAMPLE_GLSL}
+          ${FIELD_OBSERVABLES_GLSL}
           uniform float uZNorm;
           varying float vTopFrac;
-          varying float vIntensity;
+          varying float vNormI;
 
           void main() {
             float u = clamp((position.x / ${width.toFixed(4)}) + 0.5, 0.0, 1.0);
-            vec4 f = sampleWavefield(vec2(u, uZNorm));
-            float inten = decodeIntensity(f.r);
-            vIntensity = inten;
+            FieldSample f = sampleField(vec2(u, uZNorm));
+            float h = evalDisplayHeight(f);
+            vNormI = clamp(mix(f.I, f.Iinc, uIncoherentMix) / max(uIref, 1e-6), 0.0, 1.5);
             vTopFrac = position.y;
-            float h = (inten * 1.08 + 0.04) * position.y;
-            vec3 pos = vec3(position.x, h + 0.025, position.z);
+            vec3 pos = vec3(position.x, (h + 0.03) * position.y + 0.022, position.z);
             gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
           }
         `,
         fragmentShader: /* glsl */ `
-          uniform float uW3;
+          uniform float uW4;
           uniform vec3 uColor;
           varying float vTopFrac;
-          varying float vIntensity;
+          varying float vNormI;
 
           void main() {
-            if (uW3 < 0.01) discard;
+            if (uW4 < 0.01) discard;
             float rim = smoothstep(0.86, 1.0, vTopFrac);
-            float body = mix(0.08, 0.34, vTopFrac) * (0.4 + 0.6 * vIntensity);
+            float body = mix(0.06, 0.28, vTopFrac) * (0.32 + 0.68 * min(vNormI, 1.0));
             vec3 col = mix(uColor, vec3(0.95, 0.99, 1.0), rim * 0.65);
-            float alpha = (body + rim * 0.72) * uW3;
-            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
+            float alpha = (body + rim * 0.64) * uW4;
+            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.92));
           }
         `,
       });
@@ -988,49 +1833,50 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
       ribbon.renderOrder = 8;
       group.add(ribbon);
 
-      // Razor-crisp top metrology profile curve
       const linePos = new Float32Array((segsX + 1) * 3);
       for (let i = 0; i <= segsX; i++) {
-        const u = i / segsX;
-        linePos[i * 3] = (u - 0.5) * width;
+        linePos[i * 3] = (i / segsX - 0.5) * width;
         linePos[i * 3 + 1] = 0;
         linePos[i * 3 + 2] = zPos;
       }
       const lineGeom = new THREE.BufferGeometry();
       lineGeom.setAttribute('position', new THREE.BufferAttribute(linePos, 3));
+
       const lineMat = new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
         uniforms: {
-          uFieldA: this.sharedUniforms.uFieldA,
-          uFieldB: this.sharedUniforms.uFieldB,
-          uScenarioBlend: this.sharedUniforms.uScenarioBlend,
-          uW3: this.sharedUniforms.uW3,
+          uT0: this.sharedUniforms.uT0,
+          uT1: this.sharedUniforms.uT1,
+          uH: this.sharedUniforms.uH,
+          uIref: this.sharedUniforms.uIref,
+          uIncoherentMix: this.sharedUniforms.uIncoherentMix,
+          uW4: this.sharedUniforms.uW4,
           uZNorm: { value: slice.zNorm },
           uColor: { value: slice.color },
         },
         vertexShader: /* glsl */ `
-          ${FIELD_SAMPLE_GLSL}
+          ${FIELD_OBSERVABLES_GLSL}
           uniform float uZNorm;
           void main() {
             float u = clamp((position.x / ${width.toFixed(4)}) + 0.5, 0.0, 1.0);
-            vec4 f = sampleWavefield(vec2(u, uZNorm));
-            float inten = decodeIntensity(f.r);
-            vec3 pos = vec3(position.x, inten * 1.08 + 0.072, position.z);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+            FieldSample f = sampleField(vec2(u, uZNorm));
+            float h = evalDisplayHeight(f);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, h + 0.056, position.z, 1.0);
           }
         `,
         fragmentShader: /* glsl */ `
-          uniform float uW3;
+          uniform float uW4;
           uniform vec3 uColor;
           void main() {
-            if (uW3 < 0.01) discard;
-            gl_FragColor = vec4(mix(uColor, vec3(1.0), 0.25), uW3);
+            if (uW4 < 0.01) discard;
+            gl_FragColor = vec4(mix(uColor, vec3(1.0), 0.25), uW4);
           }
         `,
       });
+
       const line = new THREE.Line(lineGeom, lineMat);
-      line.renderOrder = 9;
+      line.renderOrder = 10;
       group.add(line);
 
       this.disposables.push(ribbonGeom, ribbonMat, lineGeom, lineMat);
@@ -1040,14 +1886,17 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
     return group;
   }
 
+  /**
+   * Stage 5 (V04): 64 batched occluded ridgelines at exact physical height uH * mix(I, I_inc) / uIref.
+   */
   private buildRidgelineSlices(): THREE.Group {
     const group = new THREE.Group();
     const numSlices = 64;
-    const segsX = 120;
-    const width = SLAB_W * 0.96;
-    const length = SLAB_L * 0.96;
+    const segsX = 128;
+    const width = FIELD_W;
+    const length = FIELD_L;
 
-    // 1. Batched occluding skirts for all 64 slices (single draw call!)
+    // 1. Batched occluding skirts (single draw call)
     const vertsPerSlice = (segsX + 1) * 2;
     const skirtPositions = new Float32Array(numSlices * vertsPerSlice * 3);
     const skirtUvs = new Float32Array(numSlices * vertsPerSlice * 2);
@@ -1098,45 +1947,48 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
       depthWrite: true,
       side: THREE.DoubleSide,
       uniforms: {
-        uFieldA: this.sharedUniforms.uFieldA,
-        uFieldB: this.sharedUniforms.uFieldB,
-        uScenarioBlend: this.sharedUniforms.uScenarioBlend,
-        uW4: this.sharedUniforms.uW4,
-        uOpticalPhase: this.sharedUniforms.uOpticalPhase,
+        uT0: this.sharedUniforms.uT0,
+        uT1: this.sharedUniforms.uT1,
+        uH: this.sharedUniforms.uH,
+        uIref: this.sharedUniforms.uIref,
+        uIncoherentMix: this.sharedUniforms.uIncoherentMix,
+        uW5: this.sharedUniforms.uW5,
       },
       vertexShader: /* glsl */ `
-        ${FIELD_SAMPLE_GLSL}
+        ${FIELD_OBSERVABLES_GLSL}
         attribute vec2 aFieldUv;
         attribute float aTop;
-        uniform float uW4;
-        uniform float uOpticalPhase;
+        uniform float uW5;
         varying float vTop;
         varying float vZ;
-        varying float vInten;
+        varying float vNormI;
+        varying float vInterf;
 
         void main() {
-          vec4 f = sampleWavefield(aFieldUv);
-          float inten = decodeIntensity(f.r);
-          float ripple = sin(aFieldUv.y * 40.0 - uOpticalPhase) * 0.012 * inten;
-          float y = aTop * (inten + ripple) * 1.12 * (0.2 + 0.8 * uW4) + 0.02;
+          FieldSample f = sampleField(aFieldUv);
+          float h = evalDisplayHeight(f);
+          float y = aTop * h * (0.18 + 0.82 * uW5) + 0.02;
           vTop = aTop;
           vZ = aFieldUv.y;
-          vInten = inten;
+          vNormI = clamp(mix(f.I, f.Iinc, uIncoherentMix) / max(uIref, 1e-6), 0.0, 1.5);
+          vInterf = f.interfNorm * (1.0 - uIncoherentMix);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, y, position.z, 1.0);
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform float uW4;
+        uniform float uW5;
         varying float vTop;
         varying float vZ;
-        varying float vInten;
+        varying float vNormI;
+        varying float vInterf;
 
         void main() {
-          if (uW4 < 0.02) discard;
-          vec3 darkBase = vec3(0.032, 0.052, 0.102);
-          vec3 ridgeBlue = mix(vec3(0.18, 0.46, 0.72), vec3(0.22, 0.74, 0.97), vZ);
-          vec3 col = mix(darkBase, ridgeBlue, pow(vTop, 1.55) * (0.35 + 0.65 * vInten));
-          float alpha = mix(0.92, 0.76, vTop) * uW4;
+          if (uW5 < 0.02) discard;
+          vec3 darkBase = vec3(0.030, 0.050, 0.098);
+          vec3 ridgeBlue = mix(vec3(0.18, 0.46, 0.74), vec3(0.24, 0.76, 0.98), vZ);
+          ridgeBlue = mix(ridgeBlue, vec3(0.75, 0.30, 0.48), max(-vInterf, 0.0) * 0.45);
+          vec3 col = mix(darkBase, ridgeBlue, pow(vTop, 1.55) * (0.30 + 0.70 * min(vNormI, 1.0)));
+          float alpha = mix(0.92, 0.76, vTop) * uW5;
           gl_FragColor = vec4(col, alpha);
         }
       `,
@@ -1146,7 +1998,7 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
     skirtMesh.renderOrder = 4;
     group.add(skirtMesh);
 
-    // 2. Batched crisp glowing ridge top lines (single draw call!)
+    // 2. Batched glowing ridge top curves (single draw call)
     const lineVertCount = numSlices * segsX * 2;
     const linePos = new Float32Array(lineVertCount * 3);
     const lineUvs = new Float32Array(lineVertCount * 2);
@@ -1181,44 +2033,47 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
       transparent: true,
       depthWrite: false,
       uniforms: {
-        uFieldA: this.sharedUniforms.uFieldA,
-        uFieldB: this.sharedUniforms.uFieldB,
-        uScenarioBlend: this.sharedUniforms.uScenarioBlend,
-        uW4: this.sharedUniforms.uW4,
+        uT0: this.sharedUniforms.uT0,
+        uT1: this.sharedUniforms.uT1,
+        uH: this.sharedUniforms.uH,
+        uIref: this.sharedUniforms.uIref,
+        uIncoherentMix: this.sharedUniforms.uIncoherentMix,
+        uW5: this.sharedUniforms.uW5,
         uScanZ: this.sharedUniforms.uScanZ,
-        uOpticalPhase: this.sharedUniforms.uOpticalPhase,
       },
       vertexShader: /* glsl */ `
-        ${FIELD_SAMPLE_GLSL}
+        ${FIELD_OBSERVABLES_GLSL}
         attribute vec2 aFieldUv;
-        uniform float uW4;
-        uniform float uOpticalPhase;
+        uniform float uW5;
         varying float vZ;
-        varying float vInten;
+        varying float vNormI;
+        varying float vInterf;
 
         void main() {
-          vec4 f = sampleWavefield(aFieldUv);
-          float inten = decodeIntensity(f.r);
-          float ripple = sin(aFieldUv.y * 40.0 - uOpticalPhase) * 0.012 * inten;
-          float y = (inten + ripple) * 1.12 * (0.2 + 0.8 * uW4) + 0.028;
+          FieldSample f = sampleField(aFieldUv);
+          float h = evalDisplayHeight(f);
+          float y = h * (0.18 + 0.82 * uW5) + 0.028;
           vZ = aFieldUv.y;
-          vInten = inten;
+          vNormI = clamp(mix(f.I, f.Iinc, uIncoherentMix) / max(uIref, 1e-6), 0.0, 1.5);
+          vInterf = f.interfNorm * (1.0 - uIncoherentMix);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, y, position.z, 1.0);
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform float uW4;
+        uniform float uW5;
         uniform float uScanZ;
         varying float vZ;
-        varying float vInten;
+        varying float vNormI;
+        varying float vInterf;
 
         void main() {
-          if (uW4 < 0.02) discard;
+          if (uW5 < 0.02) discard;
           float isEnd = step(0.98, vZ) + step(vZ, 0.02);
           float scanBoost = exp(-pow((vZ - uScanZ) * 28.0, 2.0));
-          vec3 col = mix(vec3(0.29, 0.58, 0.84), vec3(0.56, 0.86, 0.99), vZ * 0.7 + vInten * 0.3);
-          col = mix(col, vec3(0.92, 0.98, 1.0), clamp(isEnd * 0.85 + scanBoost * 0.75, 0.0, 1.0));
-          float alpha = (0.34 + 0.62 * vZ + 0.25 * vInten + isEnd * 0.35 + scanBoost * 0.4) * uW4;
+          vec3 col = mix(vec3(0.28, 0.56, 0.84), vec3(0.56, 0.88, 1.0), vZ * 0.65 + min(vNormI, 1.0) * 0.35);
+          col = mix(col, vec3(0.94, 0.46, 0.58), max(-vInterf, 0.0) * 0.42);
+          col = mix(col, vec3(0.94, 0.99, 1.0), clamp(isEnd * 0.82 + scanBoost * 0.72, 0.0, 1.0));
+          float alpha = (0.30 + 0.62 * vZ + 0.25 * min(vNormI, 1.0) + isEnd * 0.35 + scanBoost * 0.38) * uW5;
           gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
         }
       `,
@@ -1233,12 +2088,21 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
     return group;
   }
 
+  /**
+   * Enhanced Metrology Scan Curtain at uScanZ:
+   *  - Translucent laser sheet
+   *  - Signed interference fill curtain between I(x, scanZ) and I_inc(x, scanZ)
+   *    (cyan constructive fill where I > I_inc, coral destructive fill where I < I_inc)
+   *  - Solid coherent I(x, scanZ) curve
+   *  - Dashed incoherent I_inc(x, scanZ) curve
+   *  - Upper emerald scan bar on Pockels plane during Stage 2
+   */
   private buildLaserScanPlane(): { group: THREE.Group; upperLine: THREE.Line } {
     const group = new THREE.Group();
     const width = SLAB_W * 1.01;
-    const height = 1.18;
+    const height = 1.24;
 
-    // Translucent volumetric laser sheet
+    // 1. Translucent vertical laser sheet
     const sheetGeom = new THREE.PlaneGeometry(width, height, 1, 1);
     sheetGeom.translate(0, height * 0.5 - 0.12, 0);
 
@@ -1249,6 +2113,7 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
       blending: THREE.AdditiveBlending,
       uniforms: {
         uW1: this.sharedUniforms.uW1,
+        uW2: this.sharedUniforms.uW2,
       },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
@@ -1259,14 +2124,15 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
       `,
       fragmentShader: /* glsl */ `
         uniform float uW1;
+        uniform float uW2;
         varying vec2 vUv;
         void main() {
           float edgeX = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
           float sideBorder = (1.0 - smoothstep(0.0, 0.008, vUv.x)) + (1.0 - smoothstep(0.0, 0.008, 1.0 - vUv.x));
           float vertFade = smoothstep(1.0, 0.12, vUv.y) * smoothstep(0.0, 0.14, vUv.y);
           vec3 col = mix(vec3(0.22, 0.74, 0.97), vec3(0.86, 0.97, 1.0), clamp(sideBorder * 0.65, 0.0, 1.0));
-          float alpha = (vertFade * 0.11 * edgeX + sideBorder * vertFade * 0.22) * (0.85 + 0.2 * uW1);
-          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.42));
+          float alpha = (vertFade * 0.085 * edgeX + sideBorder * vertFade * 0.20) * (0.85 + 0.25 * max(uW1, uW2));
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.38));
         }
       `,
     });
@@ -1275,11 +2141,80 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
     sheet.renderOrder = 10;
     group.add(sheet);
 
-    // Glowing 3D laser contour hugging the exact wavefield |E(x, scanZ)|² profile
+    // 2. Constructive (cyan) vs Destructive (coral) difference fill curtain between I and I_inc
     const segs = 192;
+    const diffGeom = new THREE.PlaneGeometry(FIELD_W, 1.0, segs, 1);
+    diffGeom.translate(0, 0.5, 0);
+
+    const diffMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uT0: this.sharedUniforms.uT0,
+        uT1: this.sharedUniforms.uT1,
+        uH: this.sharedUniforms.uH,
+        uIref: this.sharedUniforms.uIref,
+        uIncoherentMix: this.sharedUniforms.uIncoherentMix,
+        uW0: this.sharedUniforms.uW0,
+        uW1: this.sharedUniforms.uW1,
+        uW2: this.sharedUniforms.uW2,
+        uW3: this.sharedUniforms.uW3,
+        uW4: this.sharedUniforms.uW4,
+        uW5: this.sharedUniforms.uW5,
+        uScanZ: this.sharedUniforms.uScanZ,
+      },
+      vertexShader: /* glsl */ `
+        ${FIELD_OBSERVABLES_GLSL}
+        uniform float uW0;
+        uniform float uW1;
+        uniform float uW2;
+        uniform float uW3;
+        uniform float uW4;
+        uniform float uW5;
+        uniform float uScanZ;
+        varying float vDeltaNorm;
+        varying float vFrac;
+
+        void main() {
+          float u = clamp((position.x / ${FIELD_W.toFixed(4)}) + 0.5, 0.0, 1.0);
+          FieldSample f = sampleField(vec2(u, uScanZ));
+          float sScale = uW0 * 1.0 + uW1 * 1.0 + uW2 * 0.78 + uW3 * 1.0 + uW4 * 1.0 + uW5 * 1.0;
+          float yCoh = evalCoherentHeight(f) * sScale + 0.035;
+          float yInc = evalIncoherentHeight(f) * sScale + 0.035;
+          float yLo = min(yCoh, yInc);
+          float yHi = max(yCoh, yInc);
+          float y = mix(yLo, yHi, position.y);
+          vDeltaNorm = (f.I - f.Iinc) / max(uIref, 1e-6);
+          vFrac = position.y;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, y, 0.0, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uIncoherentMix;
+        varying float vDeltaNorm;
+        varying float vFrac;
+
+        void main() {
+          float mag = abs(vDeltaNorm);
+          if (mag < 0.004) discard;
+          vec3 col = vDeltaNorm >= 0.0
+            ? vec3(0.20, 0.80, 0.99)   // Constructive fill (I > I_inc): cyan
+            : vec3(0.98, 0.42, 0.52);  // Destructive fill (I < I_inc): coral
+          float alpha = (0.28 + 0.28 * vFrac) * smoothstep(0.004, 0.04, mag) * (1.0 - uIncoherentMix * 0.75);
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.58));
+        }
+      `,
+    });
+
+    const diffCurtain = new THREE.Mesh(diffGeom, diffMat);
+    diffCurtain.renderOrder = 11;
+    group.add(diffCurtain);
+
+    // 3. Solid coherent I(x, scanZ) profile curve
     const contourPos = new Float32Array((segs + 1) * 3);
     for (let i = 0; i <= segs; i++) {
-      contourPos[i * 3] = (i / segs - 0.5) * (SLAB_W * 0.97);
+      contourPos[i * 3] = (i / segs - 0.5) * FIELD_W;
       contourPos[i * 3 + 1] = 0;
       contourPos[i * 3 + 2] = 0;
     }
@@ -1291,58 +2226,116 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       uniforms: {
-        uFieldA: this.sharedUniforms.uFieldA,
-        uFieldB: this.sharedUniforms.uFieldB,
-        uScenarioBlend: this.sharedUniforms.uScenarioBlend,
+        uT0: this.sharedUniforms.uT0,
+        uT1: this.sharedUniforms.uT1,
+        uH: this.sharedUniforms.uH,
+        uIref: this.sharedUniforms.uIref,
+        uIncoherentMix: this.sharedUniforms.uIncoherentMix,
         uW0: this.sharedUniforms.uW0,
         uW1: this.sharedUniforms.uW1,
         uW2: this.sharedUniforms.uW2,
         uW3: this.sharedUniforms.uW3,
         uW4: this.sharedUniforms.uW4,
+        uW5: this.sharedUniforms.uW5,
         uScanZ: this.sharedUniforms.uScanZ,
-        uOpticalPhase: this.sharedUniforms.uOpticalPhase,
       },
       vertexShader: /* glsl */ `
-        ${FIELD_SAMPLE_GLSL}
+        ${FIELD_OBSERVABLES_GLSL}
         uniform float uW0;
         uniform float uW1;
         uniform float uW2;
         uniform float uW3;
         uniform float uW4;
+        uniform float uW5;
         uniform float uScanZ;
-        uniform float uOpticalPhase;
-        varying float vInten;
+        varying float vNormI;
+        varying float vDeltaSign;
 
         void main() {
-          float u = clamp((position.x / ${(SLAB_W * 0.97).toFixed(4)}) + 0.5, 0.0, 1.0);
-          vec4 f = sampleWavefield(vec2(u, uScanZ));
-          float inten = decodeIntensity(f.r);
-          vInten = inten;
-          float ripple = sin(uScanZ * 44.0 - uOpticalPhase) * 0.016 * inten;
-          float hScale =
-            uW0 * 0.72 +
-            uW1 * 0.62 +
-            uW2 * ${WAVE_MAX_Y.toFixed(2)} +
-            uW3 * 1.04 +
-            uW4 * 1.12;
-          float y = (inten + ripple) * hScale + 0.045;
+          float u = clamp((position.x / ${FIELD_W.toFixed(4)}) + 0.5, 0.0, 1.0);
+          FieldSample f = sampleField(vec2(u, uScanZ));
+          float sScale = uW0 * 1.0 + uW1 * 1.0 + uW2 * 0.78 + uW3 * 1.0 + uW4 * 1.0 + uW5 * 1.0;
+          float y = evalCoherentHeight(f) * sScale + 0.042;
+          vNormI = clamp(f.I / max(uIref, 1e-6), 0.0, 1.5);
+          vDeltaSign = f.interfNorm;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, y, 0.0, 1.0);
         }
       `,
       fragmentShader: /* glsl */ `
-        varying float vInten;
+        varying float vNormI;
+        varying float vDeltaSign;
         void main() {
-          vec3 col = mix(vec3(0.22, 0.74, 0.97), vec3(0.95, 0.99, 1.0), 0.45 + 0.55 * vInten);
+          vec3 col = mix(vec3(0.24, 0.78, 0.99), vec3(0.95, 0.99, 1.0), 0.42 + 0.58 * min(vNormI, 1.0));
+          col = mix(col, vec3(0.99, 0.56, 0.64), max(-vDeltaSign, 0.0) * 0.35);
           gl_FragColor = vec4(col, 0.96);
         }
       `,
     });
 
     const contourLine = new THREE.Line(contourGeom, contourMat);
-    contourLine.renderOrder = 11;
+    contourLine.renderOrder = 12;
     group.add(contourLine);
 
-    // Secondary scan bar tracing across the lifted Pockels plane during Chapter 2
+    // 4. Dashed incoherent I_inc(x, scanZ) profile curve
+    const incGeom = new THREE.BufferGeometry();
+    incGeom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(contourPos), 3));
+
+    const incMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uT0: this.sharedUniforms.uT0,
+        uT1: this.sharedUniforms.uT1,
+        uH: this.sharedUniforms.uH,
+        uIref: this.sharedUniforms.uIref,
+        uIncoherentMix: this.sharedUniforms.uIncoherentMix,
+        uW0: this.sharedUniforms.uW0,
+        uW1: this.sharedUniforms.uW1,
+        uW2: this.sharedUniforms.uW2,
+        uW3: this.sharedUniforms.uW3,
+        uW4: this.sharedUniforms.uW4,
+        uW5: this.sharedUniforms.uW5,
+        uScanZ: this.sharedUniforms.uScanZ,
+      },
+      vertexShader: /* glsl */ `
+        ${FIELD_OBSERVABLES_GLSL}
+        uniform float uW0;
+        uniform float uW1;
+        uniform float uW2;
+        uniform float uW3;
+        uniform float uW4;
+        uniform float uW5;
+        uniform float uScanZ;
+        varying float vU;
+        varying float vIincNorm;
+
+        void main() {
+          float u = clamp((position.x / ${FIELD_W.toFixed(4)}) + 0.5, 0.0, 1.0);
+          FieldSample f = sampleField(vec2(u, uScanZ));
+          float sScale = uW0 * 1.0 + uW1 * 1.0 + uW2 * 0.78 + uW3 * 1.0 + uW4 * 1.0 + uW5 * 1.0;
+          float y = evalIncoherentHeight(f) * sScale + 0.044;
+          vU = u;
+          vIincNorm = f.Iinc / max(uIref, 1e-6);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, y, 0.0, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying float vU;
+        varying float vIincNorm;
+        void main() {
+          // Crisp dashed pattern along x
+          if (fract(vU * 38.0) > 0.52) discard;
+          float vis = smoothstep(0.002, 0.03, vIincNorm);
+          gl_FragColor = vec4(vec3(0.84, 0.90, 0.98), 0.78 * vis + 0.16);
+        }
+      `,
+    });
+
+    const incLine = new THREE.Line(incGeom, incMat);
+    incLine.renderOrder = 12;
+    group.add(incLine);
+
+    // 5. Upper emerald scan bar tracing across lifted Pockels plane during Stage 2
     const upperGeom = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(-SLAB_W * 0.48, 0, 0),
       new THREE.Vector3(SLAB_W * 0.48, 0, 0),
@@ -1353,115 +2346,213 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
       opacity: 0,
     });
     const upperLine = new THREE.Line(upperGeom, upperMat);
-    upperLine.renderOrder = 11;
+    upperLine.renderOrder = 12;
     group.add(upperLine);
 
     this.scene.add(group);
-    this.disposables.push(sheetGeom, sheetMat, contourGeom, contourMat, upperGeom, upperMat);
+    this.disposables.push(
+      sheetGeom,
+      sheetMat,
+      diffGeom,
+      diffMat,
+      contourGeom,
+      contourMat,
+      incGeom,
+      incMat,
+      upperGeom,
+      upperMat,
+    );
     return { group, upperLine };
   }
 
-  public resize(width: number, height: number, dpr: number): void {
-    const w = Math.max(1, Math.round(width));
-    const h = Math.max(1, Math.round(height));
-    this.renderer.setPixelRatio(Math.min(dpr, 2));
-    this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h;
+  // -------------------------------------------------------------------------
+  // Public Lifecycle & Per-Frame Render
+  // -------------------------------------------------------------------------
+
+  public resize(width?: number, height?: number, dpr?: number): void {
+    if (this.destroyed) return;
+    let w = width;
+    let h = height;
+    if (w === undefined || h === undefined) {
+      const targetEl = this.canvas.parentElement ?? this.canvas;
+      const rect = targetEl.getBoundingClientRect();
+      w = rect.width || this.canvas.width || 1280;
+      h = rect.height || this.canvas.height || 720;
+    }
+    const resolvedW = Math.max(1, Math.round(w));
+    const resolvedH = Math.max(1, Math.round(h));
+    const resolvedDpr = Math.min(
+      dpr ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1),
+      2,
+    );
+    this.renderer.setPixelRatio(resolvedDpr);
+    this.renderer.setSize(resolvedW, resolvedH, false);
+    this.camera.aspect = resolvedW / resolvedH;
     this.camera.updateProjectionMatrix();
   }
 
-  public render(state: RenderControlState): void {
-    const count = this.wavefields.length;
-    const idxA = ((state.scenarioIndex % count) + count) % count;
-    const idxB =
-      state.targetScenarioIndex !== undefined
-        ? ((state.targetScenarioIndex % count) + count) % count
-        : idxA;
-    const blend = clamp(state.scenarioBlend ?? 0, 0, 1);
+  public render(state: RenderControlState, cameraOverride?: CameraPose): void {
+    if (this.destroyed) return;
 
-    const [w0, w1, w2, w3, w4] = computeTopologyWeights(state.chapterProgress);
+    const [w0, w1, w2, w3, w4, w5] = computeStageWeights(state.stageProgress);
     const scanZ = clamp(state.scanZ, 0, 1);
+    const gamma = clamp(state.weightGamma, 0, 1);
+    const incMix = clamp(state.incoherentCompare, 0, 1);
 
-    // Update GPU shared uniforms
-    this.sharedUniforms.uFieldA.value = this.textures[idxA];
-    this.sharedUniforms.uFieldB.value = this.textures[idxB];
-    this.sharedUniforms.uScenarioBlend.value = blend;
+    // Update GPU uniforms
     this.sharedUniforms.uW0.value = w0;
     this.sharedUniforms.uW1.value = w1;
     this.sharedUniforms.uW2.value = w2;
     this.sharedUniforms.uW3.value = w3;
     this.sharedUniforms.uW4.value = w4;
+    this.sharedUniforms.uW5.value = w5;
     this.sharedUniforms.uScanZ.value = scanZ;
     this.sharedUniforms.uOpticalPhase.value = state.opticalPhase;
+    this.sharedUniforms.uWeightGamma.value = gamma;
+    this.sharedUniforms.uIncoherentMix.value = incMix;
 
-    // Animate exploded Pockels layer lift
-    const pockelsY = 0.04 + (POCKELS_MAX_Y - 0.04) * w1;
+    // Stage 3 Ghost Incoherent Veil visibility
+    this.ghostVeilLines.visible = w3 > 0.01 || w1 > 0.05 || incMix > 0.02;
+
+    // Stage 2 Exploded Pockels cutaway lift
+    const pockelsY = 0.04 + (POCKELS_MAX_Y - 0.04) * w2;
     this.sharedUniforms.uPockelsY.value = pockelsY;
-    this.pockelsGroup.visible = w1 > 0.008;
+    this.pockelsGroup.visible = w2 > 0.008;
     this.pockelsPlaneMesh.position.y = pockelsY;
     this.pockelsBorder.position.y = pockelsY;
-    (this.pockelsBorder.material as THREE.LineBasicMaterial).opacity = w1 * 0.72;
-    this.pockelsBeams.visible = w1 > 0.015;
-    this.pockelsBeamsMaterial.uniforms.uPockelsY.value = pockelsY;
+    const borderMat = this.pockelsBorder.material as THREE.LineBasicMaterial;
+    borderMat.opacity = w2 * (0.28 + 0.50 * gamma);
+    borderMat.color.setHex(gamma > 0.25 ? 0x34d399 : 0x60a5fa);
+    this.pockelsBeams.visible = w2 > 0.015 && gamma > 0.02;
+    this.pockelsForceArrows.visible = w2 > 0.015 && gamma > 0.02;
 
-    // Cross-sections visible when Ch 4 (V10) active
-    this.crossSectionGroup.visible = w3 > 0.01;
+    // Stage 0 / 4 / 5 Poynting streamlines visibility
+    this.poyntingGroup.visible = w0 > 0.01 || w4 > 0.01 || w5 > 0.01;
 
-    // Ridgelines visible when Ch 5 (V04) active
-    this.ridgelineGroup.visible = w4 > 0.01;
+    // Stage 4 Metrology cross-sections
+    this.crossSectionGroup.visible = w4 > 0.01;
 
-    // Update laser scan plane world Z position
-    const scanWorldZ = (scanZ - 0.5) * (SLAB_L * 0.97);
+    // Stage 5 Occluded ridgelines
+    this.ridgelineGroup.visible = w5 > 0.01;
+
+    // Laser scan plane position
+    const scanWorldZ = (scanZ - 0.5) * FIELD_L;
     this.scanPlaneGroup.position.z = scanWorldZ;
     this.scanUpperLine.position.y = pockelsY + 0.02;
-    (this.scanUpperLine.material as THREE.LineBasicMaterial).opacity = w1 * 0.92;
+    (this.scanUpperLine.material as THREE.LineBasicMaterial).opacity =
+      w2 * (0.35 + 0.57 * gamma);
 
-    // Update input laser core brightness & output photodiode logit pillars
-    const metaA = this.wavefields[idxA].meta;
-    const metaB = this.wavefields[idxB].meta;
-    const topIdx = blend > 0.5 ? metaB.topOutputIndex : metaA.topOutputIndex;
+    // -----------------------------------------------------------------------
+    // 8 Glowing Input Slit Ports on z = 0
+    // Brightness & color driven by slitAlpha[m] and sign of inputVector[m]
+    //   Phase 0 (x >= 0): cyan-blue  |  Phase pi (x < 0): warm amber/coral
+    // -----------------------------------------------------------------------
+    const inVec = this.currentInputVector;
+    for (let m = 0; m < NUM_CHANNELS; m++) {
+      const alpha = clamp(state.slitAlpha[m] ?? 0, 0, 1);
+      const xVal = inVec[m] ?? 0;
+      const amp = alpha * Math.min(1.5, Math.abs(xVal));
+      const isPositive = xVal >= 0;
 
-    for (let i = 0; i < 8; i++) {
-      const inVal =
-        (metaA.inputVector[i] ?? 0.5) * (1 - blend) + (metaB.inputVector[i] ?? 0.5) * blend;
-      const coreScale = 0.65 + inVal * 0.75;
-      this.inputCores[i].scale.setScalar(coreScale);
-      const coreMat = this.inputCores[i].material as THREE.MeshBasicMaterial;
-      coreMat.opacity = 0.35 + inVal * 0.65;
-      const streakMat = this.inputStreaks[i].material as THREE.MeshBasicMaterial;
-      streakMat.opacity = (0.14 + inVal * 0.38) * (0.7 + 0.3 * w0);
+      const coreHex =
+        alpha < 0.02 ? 0x1e293b : isPositive ? 0x38bdf8 : 0xfb923c;
+      const streakHex = isPositive ? 0x38bdf8 : 0xfb7185;
+      const collarHex =
+        alpha < 0.02 ? 0x1e304d : isPositive ? 0x2e75b6 : 0xb45309;
 
-      const outVal =
-        (metaA.opticalLogits[i] ?? 0.2) * (1 - blend) + (metaB.opticalLogits[i] ?? 0.2) * blend;
-      // Subtle low readout bars in Ch 1-4, full heroic 3D logit pillars in Ch 5 (V04)
-      const pillarScaleMax = 0.24 + w4 * 1.38 + w3 * 0.28;
-      const pulse =
-        i === topIdx ? 1.0 + 0.045 * Math.sin(state.opticalPhase * 2.2) : 1.0;
-      const h = Math.max(0.05, outVal * pillarScaleMax * pulse);
+      const coreScale = 0.52 + amp * 0.92;
+      this.inputCores[m].scale.setScalar(coreScale);
+      const coreMat = this.inputCores[m].material as THREE.MeshBasicMaterial;
+      coreMat.color.setHex(coreHex);
+      coreMat.opacity = alpha < 0.02 ? 0.22 : clamp(0.40 + amp * 0.60, 0.25, 1.0);
 
-      this.detectorPillars[i].scale.set(1, h, 1);
-      this.detectorCaps[i].position.y = -SLAB_H + 0.19 + h + 0.022;
-      this.detectorHalos[i].scale.set(1, h, 1);
+      const collarMat = this.inputCollars[m].material as THREE.MeshBasicMaterial;
+      collarMat.color.setHex(collarHex);
 
-      const isWinner = i === topIdx;
-      const pMat = this.detectorPillars[i].material as THREE.MeshBasicMaterial;
-      pMat.color.setHex(isWinner ? 0x38bdf8 : 0x2e75b6);
-      pMat.opacity = isWinner ? 0.92 : 0.42 + w4 * 0.32;
-
-      const cMat = this.detectorCaps[i].material as THREE.MeshBasicMaterial;
-      cMat.color.setHex(isWinner ? 0xe0f2fe : 0x7dd3fc);
-      cMat.opacity = isWinner ? 0.98 : 0.45 + w4 * 0.35;
-
-      const hMat = this.detectorHalos[i].material as THREE.MeshBasicMaterial;
-      hMat.opacity = isWinner ? 0.26 + w4 * 0.22 : 0.05 + w4 * 0.06;
+      const streakMat = this.inputStreaks[m].material as THREE.MeshBasicMaterial;
+      streakMat.color.setHex(streakHex);
+      streakMat.opacity =
+        alpha < 0.02 ? 0.0 : clamp((0.12 + amp * 0.44) * (0.72 + 0.28 * (w0 + w1)), 0, 0.72);
     }
 
-    // Update smooth cinematic camera choreography with aspect-aware FOV framing
-    const pose = sampleCameraPose(
-      state.chapterProgress,
-      state.orbitYawOffset ?? 0,
-      state.orbitPitchOffset ?? 0,
-    );
+    // -----------------------------------------------------------------------
+    // 8 Output Photodiode Logit Pillars (Solid Coherent vs Ghost Wireframe Incoherent)
+    // Fixed normalization by meta.refs.pRef so 6x-8x coherent gain visibly towers!
+    // -----------------------------------------------------------------------
+    const composed = this.currentComposed;
+    const meta = this.currentMeta;
+    const pRef = Math.max(meta?.refs.pRef ?? 1.0, 1e-9);
+    const pillarScaleMax = 0.34 + w4 * 0.36 + w5 * 1.18;
+    const baseY = -SLAB_H + 0.19;
+
+    for (let k = 0; k < NUM_CHANNELS; k++) {
+      const pCoh = composed ? composed.coherentPowers[k] : 0;
+      const pInc = composed ? composed.incoherentPowers[k] : 0;
+      const displayP = pCoh * (1 - incMix) + pInc * incMix;
+
+      const normCoh = clamp(displayP / pRef, 0, 2.2);
+      const normInc = clamp(pInc / pRef, 0, 2.2);
+
+      const isWinner = composed !== null && k === composed.winnerIndex && pCoh > 1e-6;
+      const isCancelled =
+        composed !== null &&
+        k === composed.cancelledIndex &&
+        pInc > 1e-6 &&
+        pCoh < 0.65 * pInc;
+
+      const hSolid = Math.max(0.035, normCoh * pillarScaleMax);
+      const hGhost = Math.max(0.035, normInc * pillarScaleMax);
+
+      // Solid coherent pillar
+      this.detectorPillars[k].scale.set(1, hSolid, 1);
+      this.detectorCaps[k].position.y = baseY + hSolid + 0.022;
+      this.detectorHalos[k].scale.set(1, hSolid, 1);
+
+      const pMat = this.detectorPillars[k].material as THREE.MeshBasicMaterial;
+      if (isWinner) {
+        pMat.color.setHex(0x38bdf8);
+        pMat.opacity = 0.94;
+      } else if (isCancelled) {
+        pMat.color.setHex(0xbe3c62);
+        pMat.opacity = 0.56 + w5 * 0.25;
+      } else {
+        pMat.color.setHex(0x2e75b6);
+        pMat.opacity = 0.42 + w5 * 0.34;
+      }
+
+      const cMat = this.detectorCaps[k].material as THREE.MeshBasicMaterial;
+      cMat.color.setHex(isWinner ? 0xe0f2fe : isCancelled ? 0xfda4af : 0x7dd3fc);
+      cMat.opacity = isWinner ? 0.98 : 0.48 + w5 * 0.34;
+
+      const hMat = this.detectorHalos[k].material as THREE.MeshBasicMaterial;
+      hMat.color.setHex(isCancelled ? 0xfb7185 : 0x38bdf8);
+      hMat.opacity = isWinner ? 0.24 + w5 * 0.24 : 0.04 + w5 * 0.05;
+
+      // Wireframe ghost incoherent pillar (P_inc / pRef)
+      const showGhost = pInc > 1e-6;
+      this.detectorGhostBoxes[k].visible = showGhost;
+      this.detectorGhostEdges[k].visible = showGhost;
+      this.detectorGhostBoxes[k].scale.set(1, hGhost, 1);
+      this.detectorGhostEdges[k].scale.set(1, hGhost, 1);
+
+      const gbMat = this.detectorGhostBoxes[k].material as THREE.MeshBasicMaterial;
+      const geMat = this.detectorGhostEdges[k].material as THREE.LineBasicMaterial;
+      const ghostEmph = 0.32 + w3 * 0.35 + w4 * 0.28 + w5 * 0.68;
+      gbMat.opacity = 0.07 * ghostEmph;
+      geMat.opacity = clamp(0.46 * ghostEmph, 0.16, 0.72);
+      geMat.color.setHex(isCancelled ? 0xfda4af : 0xcbd5e1);
+    }
+
+    // -----------------------------------------------------------------------
+    // Camera Choreography (6 Stages + Aspect-Aware FOV + Optional Override)
+    // -----------------------------------------------------------------------
+    const pose =
+      cameraOverride ??
+      sampleStageCameraPose(
+        state.stageProgress,
+        state.orbitYawOffset ?? 0,
+        state.orbitPitchOffset ?? 0,
+      );
     const aspectComp = clamp(1.42 / Math.max(0.82, this.camera.aspect), 1.0, 1.24);
     const effectiveFov = pose.fov * aspectComp;
     if (Math.abs(this.camera.fov - effectiveFov) > 0.02) {
@@ -1474,11 +2565,21 @@ export class WebGLLightSurfaceEngine implements LightSurfaceRenderer {
     this.renderer.render(this.scene, this.camera);
   }
 
-  public dispose(): void {
+  public destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.t0Tex.dispose();
+    this.t1Tex.dispose();
     for (const item of this.disposables) {
       item.dispose();
     }
     this.disposables.length = 0;
     this.renderer.dispose();
   }
+
+  public dispose(): void {
+    this.destroy();
+  }
 }
+
+export { LightSurfaceEngine as WebGLLightSurfaceEngine };
