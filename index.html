@@ -1077,69 +1077,80 @@
     <div class="ls-container" id="light-surface-root">
       <div class="ls-section-head">
         <div>
-          <div class="ls-section-kicker">[LIVE 3D PHOTONIC WAVEGUIDE &middot; SPLIT-STEP BPM]</div>
+          <div class="ls-section-kicker">[LIVE 3D PHOTONIC WAVEGUIDE &middot; EXACT GREEN&rsquo;S SUPERPOSITION]</div>
           <h2 class="ls-section-title">Inside the Aspheric Light Surface</h2>
         </div>
         <p class="ls-section-sub">
-          Scroll through the five optical stages to see compiled neural weights bend coherent light inside lithium niobate &mdash; or switch layers and drag to inspect the crystal in 3D.
+          Scroll through six optical stages &mdash; from a single diffracting slit to 8-slit superlinear coherent readout &mdash; or feed live digits, audio waveforms, and LLM prompts directly into lithium niobate.
         </p>
       </div>
 
       <div class="ls-scrolly-grid">
-        <!-- Left column: 5 narrative chapter cards (desktop scroll-driven) -->
+        <!-- Left column: 6 Helion-style narrative stage cards (desktop scroll-driven) -->
         <div class="ls-narrative-col">
-          <article class="ls-chapter-card is-active" data-ls-chapter="0" tabindex="0">
-            <div class="ls-card-tag">[01 / INPUT ENCODING]</div>
-            <h3 class="ls-card-title">Dielectric Slab &amp; Laser Injection</h3>
-            <p class="ls-card-lead">Eight coherent 1550 nm input beams enter an unetched thin-film lithium niobate crystal.</p>
-            <p class="ls-card-body">An 8-channel input embedding vector modulates the amplitude of fiber-coupled lasers at z = 0. Inside the LiNbO&#x2083; slab, light immediately fans into volumetric multi-mode optical caustics &mdash; no etched waveguides, no discrete splitters, and zero fixed electrical wiring.</p>
+          <article class="ls-chapter-card is-active" data-ls-stage="0" tabindex="0">
+            <div class="ls-card-tag">[01 / SINGLE-SLIT FAN]</div>
+            <h3 class="ls-card-title">Single-Slit Diffraction on Blank LiNbO&#x2083;</h3>
+            <p class="ls-card-lead">A concrete real-world input enters, starting with Slit 4 (S4) firing alone on blank lithium niobate (&gamma; = 0).</p>
+            <p class="ls-card-body">Feed an 8&times;8 handwritten digit, a 440 Hz audio waveform, or an LLM next-token prompt directly into the optical slab. With only Slit 4 active and zero programmed weights, 1550 nm light spreads into a wide hyperbolic Huygens divergence fan and lands as a weak, flat ~2&ndash;3% glow across the eight detectors.</p>
             <div class="ls-card-formula">
-              <span>INPUT COUPLING</span>
-              <code>E(x, 0) = &Sigma;&#x1D62; x&#x1D62; &middot; exp(&minus;(x &minus; x&#x1D62;)&sup2; / 2&sigma;&sup2;)</code>
+              <span>SINGLE-SLIT HUYGENS FAN</span>
+              <code>E(x, z) = x&#x0302;&#x2084; &middot; G&#x2084;&#x2070;(x, z), &nbsp; &gamma; = 0, &nbsp; P_out &approx; 2&ndash;3% peak</code>
             </div>
           </article>
 
-          <article class="ls-chapter-card" data-ls-chapter="1" tabindex="0">
-            <div class="ls-card-tag">[02 / WEIGHT COMPILATION]</div>
+          <article class="ls-chapter-card" data-ls-stage="1" tabindex="0">
+            <div class="ls-card-tag">[02 / MULTI-SLIT INTERFERENCE]</div>
+            <h3 class="ls-card-title">Multi-Slit Interference &amp; Talbot Carpet</h3>
+            <p class="ls-card-lead">Slits S5, S3, and S6 ignite sequentially &mdash; carving unmistakable Young interference fringes and dark nodal valleys.</p>
+            <p class="ls-card-body">Even on blank LiNbO&#x2083; (&gamma; = 0), overlapping coherent beams immediately interfere inside the crystal. Mid-slab between z &approx; 0.59 L and 0.71 L, constructive ridges and deep zero-intensity nodal valleys self-assemble into a Talbot carpet &mdash; the raw wave-optics substrate of linear superposition.</p>
+            <div class="ls-card-formula">
+              <span>MULTI-SLIT SUPERPOSITION</span>
+              <code>E(x, z) = &Sigma;&#x2098; &alpha;&#x2098; x&#x0302;&#x2098; G&#x2098;&#x2070;(x, z), &nbsp; Talbot z &approx; 0.59&ndash;0.71 L</code>
+            </div>
+          </article>
+
+          <article class="ls-chapter-card" data-ls-stage="2" tabindex="0">
+            <div class="ls-card-tag">[03 / WEIGHT COMPILATION]</div>
             <h3 class="ls-card-title">Compiled Neural Weights &rarr; &Delta;n(x, z)</h3>
-            <p class="ls-card-lead">Existing neural network weights compile directly into a 3D refractive-index pattern.</p>
-            <p class="ls-card-body">A projected control field drives the electro-optic Pockels effect (r&#x2083;&#x2083; = 30.8 pm/V) across the slab, writing positive (+&Delta;n, emerald) and negative (&minus;&Delta;n, coral) index shifts that physically perform the additions and subtractions of neural weights. We can already take existing model weights and compile them directly into this Light Surface optical multiply &mdash; and reprogram it milliseconds later.</p>
+            <p class="ls-card-lead">All eight slits engage as compiled weights ramp on (&gamma;: 0 &rarr; 1), bending flat uncertainty into a sharp ground-truth prediction.</p>
+            <p class="ls-card-body">A projected control field drives the electro-optic Pockels effect (r&#x2083;&#x2083; = 30.8 pm/V), writing positive (+&Delta;n, emerald) and negative (&minus;&Delta;n, coral) refractive-index shifts across the crystal. We can already take existing model weights and compile them directly into this Light Surface optical multiply &mdash; steering coherent light straight onto the winning detector and reprogramming milliseconds later.</p>
             <div class="ls-card-formula">
               <span>POCKELS COUPLING</span>
-              <code>&Delta;n(x, z) = &minus;&frac12; n&#x2080;&sup3; r&#x2083;&#x2083; E_ctrl(x, z) &lArr; W</code>
+              <code>&Delta;n(x, z) = &minus;&frac12; n&#x2080;&sup3; r&#x2083;&#x2083; E_ctrl(x, z) &lArr; W, &nbsp; &gamma;: 0 &rarr; 1</code>
             </div>
           </article>
 
-          <article class="ls-chapter-card" data-ls-chapter="2" tabindex="0">
-            <div class="ls-card-tag">[03 / COHERENT COMPUTATION]</div>
-            <h3 class="ls-card-title">Constructive &amp; Destructive Interference</h3>
-            <p class="ls-card-lead">Height encodes optical intensity |E|&sup2; while color tracks coherent phase arg(E).</p>
-            <p class="ls-card-body">As photons propagate through &Delta;n(x, z), phase shifts accumulate continuously under the paraxial Helmholtz wave equation. In-phase wavefronts reinforce constructively (+) into luminous electric-cyan crests while &pi;-shifted paths cancel destructively (&minus;) into dark rose-violet valleys, executing the entire signed matrix-vector multiply in flight.</p>
+          <article class="ls-chapter-card" data-ls-stage="3" tabindex="0">
+            <div class="ls-card-tag">[04 / SIGNED ADDITION &amp; SUBTRACTION]</div>
+            <h3 class="ls-card-title">Constructive Addition (+) &amp; Destructive Subtraction (&minus;)</h3>
+            <p class="ls-card-lead">Coherent interference relocates energy &Delta;I = I_coh &minus; I_inc against the translucent ghost incoherent veil.</p>
+            <p class="ls-card-body">Height encodes optical intensity |E|&sup2; while the ghost veil shows the incoherent baseline &Sigma;|E&#x2098;|&sup2; without phase coherence. Inspect the live phasor walk in the console: at the winning detector, all eight complex slit arrows align tip-to-tail into a long constructive vector (+); at cancelled detectors, &pi;-shifted arrows curl back near zero (&minus;) to execute exact signed subtraction in flight.</p>
             <div class="ls-card-formula">
-              <span>WAVE EVOLUTION</span>
-              <code>&part;_z E = (i / 2k) &part;_x&sup2; E + i k&#x2080; &Delta;n(x, z) E</code>
+              <span>INTERFERENCE EXCESS</span>
+              <code>&Delta;I = I_coh &minus; I_inc = |&Sigma;&#x2098; E&#x2098;|&sup2; &minus; &Sigma;&#x2098; |E&#x2098;|&sup2;</code>
             </div>
           </article>
 
-          <article class="ls-chapter-card" data-ls-chapter="3" tabindex="0">
-            <div class="ls-card-tag">[04 / OPTICAL METROLOGY]</div>
-            <h3 class="ls-card-title">Precision Wavefield Iso-Contours</h3>
-            <p class="ls-card-lead">Sub-pixel topographic contours verify energy conservation and optical fidelity.</p>
-            <p class="ls-card-body">Precision elevation iso-contours trace constant-intensity wavefronts across the 4 mm slab while three live metrology planes inspect the field at z = 0 (input), z = L/2 (mid-slab interference), and z = L (output). Total optical power stays conserved across the sweep as the compiled wavefield locks onto the digital matrix reference.</p>
+          <article class="ls-chapter-card" data-ls-stage="4" tabindex="0">
+            <div class="ls-card-tag">[05 / CONVERGENCE METROLOGY]</div>
+            <h3 class="ls-card-title">Iso-Contours &amp; Poynting Flux Convergence</h3>
+            <p class="ls-card-lead">Precision 3D elevation contours and Poynting streamlines track divergence (&kappa; &lt; 0) into detector convergence (&kappa; &gt; 0).</p>
+            <p class="ls-card-body">Sub-pixel topographic contours map constant-intensity wavefronts across the 4 mm slab while exact Poynting flux streamlines follow energy transport &psi;(x, z). Light diverges outward from all eight input slits (&kappa; &lt; 0) before the compiled refractive-index landscape funnels power into a sharp convergence basin (&kappa; &gt; 0) onto the winning photodiode.</p>
             <div class="ls-card-formula">
-              <span>METROLOGY SLICES</span>
-              <code>z = 0 (Input) &middot; z = L/2 (Mix) &middot; z = L (Out)</code>
+              <span>POYNTING CONVERGENCE</span>
+              <code>v = J&#x2093; / I, &nbsp; &kappa; = &minus;&part;&#x2093;v &nbsp; (&kappa; &lt; 0 fan &rarr; &kappa; &gt; 0 focus)</code>
             </div>
           </article>
 
-          <article class="ls-chapter-card" data-ls-chapter="4" tabindex="0">
-            <div class="ls-card-tag">[05 / PHOTONIC READOUT]</div>
-            <h3 class="ls-card-title">Optical Ridgelines &amp; Logit Readout</h3>
-            <p class="ls-card-lead">Sixty-four continuous wavefront slices converge directly onto 8 output photodiodes.</p>
-            <p class="ls-card-body">At the far edge z = L, an integrated 8-channel silicon photodiode array measures spatial optical intensity |E(x_k, L)|&sup2; directly as neural network logits. The entire matrix-vector multiply completes in ~18 picoseconds of light transit &mdash; at femtojoules per MAC, ready for the next compiled layer.</p>
+          <article class="ls-chapter-card" data-ls-stage="5" tabindex="0">
+            <div class="ls-card-tag">[06 / SUPERPOSITION &amp; PREDICTION]</div>
+            <h3 class="ls-card-title">1 &rarr; 8 Superlinear Buildup &amp; 3D Logit Readout</h3>
+            <p class="ls-card-lead">Step slits 1 through 8 left-to-right and watch the winning 3D crystal pillar climb superlinearly over ghost wire pillars.</p>
+            <p class="ls-card-body">Because coherent amplitudes sum before squaring, activating slits sequentially boosts the winning detector quadratically (~2% &rarr; 12% &rarr; 27% &rarr; 48% &rarr; 100%) &mdash; achieving 33&times;&ndash;64&times; coherent gain over the ghost incoherent wire pillars while wrong classes remain dark. Scrub 1 &rarr; 8, solo individual slits, or hold &ldquo;No Interference&rdquo; to inspect the optical multiply live.</p>
             <div class="ls-card-formula">
-              <span>DETECTOR READOUT</span>
-              <code>y_k = &int;_{bin k} |E(x, L)|&sup2; dx &rarr; softmax(y)</code>
+              <span>COHERENT SUPERLINEAR GAIN</span>
+              <code>P_coh(k) = |&Sigma;&#x2098;&#x208D;&#x2081;&#x208E;&#x1D4F; A&#x2098;|&sup2; &prop; k&sup2; &nbsp; (33&times;&ndash;64&times; vs P_inc)</code>
             </div>
           </article>
         </div>
@@ -1150,20 +1161,21 @@
             <div class="ls-stage-header">
               <div class="ls-stage-status">
                 <span class="ls-status-led" aria-hidden="true"></span>
-                <span class="ls-topology-badge" data-ls="topology-badge">V06 &middot; DIELECTRIC GLASS + CAUSTICS</span>
+                <span class="ls-topology-badge" data-ls="topology-badge">V06 &middot; DIELECTRIC GLASS &middot; SINGLE-SLIT FAN</span>
               </div>
               <div class="ls-controls-group">
-                <div class="ls-scenario-bar" data-ls="scenario-bar" role="tablist" aria-label="Compiled neural weight scenarios">
-                  <button type="button" class="ls-pill-btn is-active" data-scenario="0" role="tab" aria-selected="true">MLP Layer 18</button>
-                  <button type="button" class="ls-pill-btn" data-scenario="1" role="tab" aria-selected="false">Attn Head 04</button>
-                  <button type="button" class="ls-pill-btn" data-scenario="2" role="tab" aria-selected="false">Conv Kernel 06</button>
+                <div class="ls-scenario-bar" data-ls="scenario-bar" role="radiogroup" aria-label="Real-world optical workloads">
+                  <button type="button" class="ls-pill-btn is-active" data-scenario="0" role="radio" aria-checked="true">Image: Digit 4</button>
+                  <button type="button" class="ls-pill-btn" data-scenario="1" role="radio" aria-checked="false">Audio: 440 Hz</button>
+                  <button type="button" class="ls-pill-btn" data-scenario="2" role="radio" aria-checked="false">LLM: Next Token</button>
                 </div>
-                <div class="ls-chapter-steps" data-ls="chapter-steps" role="tablist" aria-label="Optical topology chapters">
-                  <button type="button" class="ls-step-btn is-active" data-chapter="0" role="tab" aria-selected="true">01</button>
-                  <button type="button" class="ls-step-btn" data-chapter="1" role="tab" aria-selected="false">02</button>
-                  <button type="button" class="ls-step-btn" data-chapter="2" role="tab" aria-selected="false">03</button>
-                  <button type="button" class="ls-step-btn" data-chapter="3" role="tab" aria-selected="false">04</button>
-                  <button type="button" class="ls-step-btn" data-chapter="4" role="tab" aria-selected="false">05</button>
+                <div class="ls-chapter-steps" data-ls="stage-steps" role="tablist" aria-label="Six optical narrative stages">
+                  <button type="button" class="ls-step-btn is-active" data-stage="0" role="tab" aria-selected="true">01</button>
+                  <button type="button" class="ls-step-btn" data-stage="1" role="tab" aria-selected="false">02</button>
+                  <button type="button" class="ls-step-btn" data-stage="2" role="tab" aria-selected="false">03</button>
+                  <button type="button" class="ls-step-btn" data-stage="3" role="tab" aria-selected="false">04</button>
+                  <button type="button" class="ls-step-btn" data-stage="4" role="tab" aria-selected="false">05</button>
+                  <button type="button" class="ls-step-btn" data-stage="5" role="tab" aria-selected="false">06</button>
                 </div>
                 <button type="button" class="ls-tour-btn" data-ls="auto-tour" aria-pressed="false">Auto-Tour</button>
               </div>
@@ -1174,24 +1186,32 @@
                 <canvas data-ls="canvas" id="light-surface-canvas"></canvas>
                 <div class="ls-corner ls-corner-tl">&lambda;&#x2080; = 1550 nm &middot; LiNbO&#x2083;</div>
                 <div class="ls-corner ls-corner-tr" data-ls="z-scan-overlay">z-scan: 1.12 / 4.0 mm</div>
-                <div class="ls-corner ls-corner-bl">DRAG TO ORBIT &middot; DBL-CLICK RESET</div>
+                <div class="ls-corner ls-corner-bl">DRAG TO ORBIT &middot; DBL-CLICK RESET &middot; KEYS 1&ndash;8 SLITS</div>
               </div>
 
-              <aside class="ls-hud-rail" data-ls="hud-rail" aria-label="Synchronized neural weight matrix and optical logit telemetry"></aside>
+              <aside class="ls-hud-rail" data-ls="hud-rail" aria-label="Interactive real-world input, slit controls, weight matrix, phasor walk, and optical readout"></aside>
             </div>
 
             <div class="ls-stage-footer">
-              <div class="ls-metric">
+              <div class="ls-metric ls-metric-pde">
                 <span class="ls-metric-k">PARAXIAL WAVE PDE</span>
                 <span class="ls-metric-v" data-ls="footer-pde">&part;_z E = (i/2k)&part;_x&sup2; E + i k&#x2080; &Delta;n(x,z) E</span>
               </div>
               <div class="ls-metric">
-                <span class="ls-metric-k">COSINE FIDELITY</span>
-                <span class="ls-metric-v" data-ls="footer-fidelity">98.4%</span>
+                <span class="ls-metric-k">ACTIVE SLITS</span>
+                <span class="ls-metric-v" data-ls="footer-slits">1/8</span>
               </div>
               <div class="ls-metric">
-                <span class="ls-metric-k">ENERGY CONSERVED</span>
-                <span class="ls-metric-v" data-ls="footer-energy">99.2%</span>
+                <span class="ls-metric-k">COHERENT GAIN</span>
+                <span class="ls-metric-v" data-ls="footer-gain">1.0&times;</span>
+              </div>
+              <div class="ls-metric">
+                <span class="ls-metric-k">RELOCATED M(L)</span>
+                <span class="ls-metric-v" data-ls="footer-relocated">0.0%</span>
+              </div>
+              <div class="ls-metric">
+                <span class="ls-metric-k">COSINE FIDELITY</span>
+                <span class="ls-metric-v" data-ls="footer-fidelity">98.4%</span>
               </div>
               <div class="ls-metric">
                 <span class="ls-metric-k">OPTICAL LATENCY</span>
@@ -1200,7 +1220,7 @@
             </div>
           </div>
 
-          <!-- Active chapter card on mobile / tablet (< 1024px) -->
+          <!-- Active stage card on mobile / tablet (< 1024px) -->
           <div class="ls-mobile-narrative" data-ls="mobile-narrative" aria-live="polite"></div>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import type { TopologyMode } from './types';
+import type { RampOrder, StageIndex } from './types';
 
 export interface CameraKeyframe {
   readonly eye: readonly [number, number, number];
@@ -7,11 +7,11 @@ export interface CameraKeyframe {
 }
 
 export interface ChapterDefinition {
-  readonly index: TopologyMode;
+  readonly index: StageIndex;
   readonly code: string;
   readonly tag: string;
   readonly shortLabel: string;
-  readonly topologyCode: string;
+  readonly topologyCode: 'V06' | 'V03' | 'V07' | 'V10' | 'V04';
   readonly topologyBadge: string;
   readonly title: string;
   readonly lead: string;
@@ -22,61 +22,100 @@ export interface ChapterDefinition {
   readonly camera: CameraKeyframe;
 }
 
+export type SlitAlphaTuple = [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+];
+
+export interface StageChoreography {
+  readonly slitAlpha: SlitAlphaTuple;
+  readonly weightGamma: number;
+}
+
+export const RAMP_ORDER_LR: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
+export const RAMP_ORDER_CENTER: readonly number[] = [3, 4, 2, 5, 1, 6, 0, 7];
+
 export const CHAPTERS: readonly ChapterDefinition[] = [
   {
     index: 0,
     code: '01',
-    tag: '[01 / INPUT ENCODING]',
-    shortLabel: 'Glass Slab',
+    tag: '[01 / SINGLE-SLIT FAN]',
+    shortLabel: 'Single Slit',
     topologyCode: 'V06',
-    topologyBadge: 'V06 · DIELECTRIC GLASS + CAUSTICS',
-    title: 'Dielectric Slab & Laser Injection',
-    lead: 'Eight coherent 1550 nm input beams enter an unetched thin-film lithium niobate crystal.',
+    topologyBadge: 'V06 · DIELECTRIC GLASS · SINGLE-SLIT FAN',
+    title: 'Single-Slit Diffraction on Blank LiNbO₃',
+    lead: 'A concrete real-world input enters, starting with Slit 4 (S4) firing alone on blank lithium niobate (γ = 0).',
     body:
-      'An 8-channel input embedding vector modulates the amplitude of fiber-coupled lasers at z = 0. Inside the LiNbO₃ slab, light immediately fans into volumetric multi-mode optical caustics — no etched waveguides, no discrete splitters, and zero fixed electrical wiring.',
-    formulaLabel: 'INPUT COUPLING',
-    formulaValue: 'E(x, 0) = Σᵢ xᵢ · exp(−(x − xᵢ)² / 2σ²)',
+      'Feed an 8×8 handwritten digit, a 440 Hz audio waveform, or an LLM next-token prompt directly into the optical slab. With only Slit 4 active and zero programmed weights, 1550 nm light spreads into a wide hyperbolic Huygens divergence fan and lands as a weak, flat ~2–3% glow across the eight detectors.',
+    formulaLabel: 'SINGLE-SLIT HUYGENS FAN',
+    formulaValue: 'E(x, z) = x̂₄ · G₄⁰(x, z),   γ = 0,   P_out ≈ 2–3% peak',
     accentColor: '#38bdf8',
     camera: {
-      eye: [6.8, 4.95, 7.6],
-      target: [0.0, 0.12, 0.05],
+      eye: [6.4, 5.1, 7.2],
+      target: [0.0, 0.14, -0.35],
       fov: 38,
     },
   },
   {
     index: 1,
     code: '02',
-    tag: '[02 / WEIGHT COMPILATION]',
-    shortLabel: 'Pockels Cutaway',
-    topologyCode: 'V03',
-    topologyBadge: 'V03 · EXPLODED POCKELS CUTAWAY',
-    title: 'Compiled Neural Weights → Δn(x, z)',
-    lead: 'Existing neural network weights compile directly into a 3D refractive-index pattern.',
+    tag: '[02 / MULTI-SLIT INTERFERENCE]',
+    shortLabel: 'Young Fringes',
+    topologyCode: 'V06',
+    topologyBadge: 'V06 · DIELECTRIC GLASS · YOUNG FRINGES',
+    title: 'Multi-Slit Interference & Talbot Carpet',
+    lead: 'Slits S5, S3, and S6 ignite sequentially — carving unmistakable Young interference fringes and dark nodal valleys.',
     body:
-      'A projected control field drives the electro-optic Pockels effect (r₃₃ = 30.8 pm/V) across the slab, writing positive (+Δn, emerald) and negative (−Δn, coral) index shifts that physically perform the additions and subtractions of neural weights. We can already take existing model weights and compile them directly into this Light Surface optical multiply — and reprogram it milliseconds later.',
-    formulaLabel: 'POCKELS COUPLING',
-    formulaValue: 'Δn(x, z) = −½ n₀³ r₃₃ E_ctrl(x, z) ⇐ W',
-    accentColor: '#34d399',
+      'Even on blank LiNbO₃ (γ = 0), overlapping coherent beams immediately interfere inside the crystal. Mid-slab between z ≈ 0.59 L and 0.71 L, constructive ridges and deep zero-intensity nodal valleys self-assemble into a Talbot carpet — the raw wave-optics substrate of linear superposition.',
+    formulaLabel: 'MULTI-SLIT SUPERPOSITION',
+    formulaValue: 'E(x, z) = Σₘ αₘ x̂ₘ Gₘ⁰(x, z),   Talbot z ≈ 0.59–0.71 L',
+    accentColor: '#60a5fa',
     camera: {
-      eye: [8.2, 4.35, 5.5],
-      target: [0.0, 0.62, 0.0],
-      fov: 39,
+      eye: [5.4, 5.95, 6.8],
+      target: [0.0, 0.18, 0.12],
+      fov: 37,
     },
   },
   {
     index: 2,
     code: '03',
-    tag: '[03 / COHERENT COMPUTATION]',
-    shortLabel: 'Complex Phase',
-    topologyCode: 'V07',
-    topologyBadge: 'V07 · COMPLEX PHASE WAVEFIELD',
-    title: 'Constructive & Destructive Interference',
-    lead: 'Height encodes optical intensity |E|² while color tracks coherent phase arg(E).',
+    tag: '[03 / WEIGHT COMPILATION]',
+    shortLabel: 'Pockels Cutaway',
+    topologyCode: 'V03',
+    topologyBadge: 'V03 · EXPLODED POCKELS CUTAWAY',
+    title: 'Compiled Neural Weights → Δn(x, z)',
+    lead: 'All eight slits engage as compiled weights ramp on (γ: 0 → 1), bending flat uncertainty into a sharp ground-truth prediction.',
     body:
-      'As photons propagate through Δn(x, z), phase shifts accumulate continuously under the paraxial Helmholtz wave equation. In-phase wavefronts reinforce constructively (+) into luminous electric-cyan crests while π-shifted paths cancel destructively (−) into dark rose-violet valleys, executing the entire signed matrix-vector multiply in flight.',
-    formulaLabel: 'WAVE EVOLUTION',
-    formulaValue: '∂_z E = (i / 2k) ∂_x² E + i k₀ Δn(x, z) E',
-    accentColor: '#4a93d4',
+      'A projected control field drives the electro-optic Pockels effect (r₃₃ = 30.8 pm/V), writing positive (+Δn, emerald) and negative (−Δn, coral) refractive-index shifts across the crystal. We can already take existing model weights and compile them directly into this Light Surface optical multiply — steering coherent light straight onto the winning detector and reprogramming milliseconds later.',
+    formulaLabel: 'POCKELS COUPLING',
+    formulaValue: 'Δn(x, z) = −½ n₀³ r₃₃ E_ctrl(x, z) ⇐ W,   γ: 0 → 1',
+    accentColor: '#34d399',
+    camera: {
+      eye: [8.25, 4.4, 5.55],
+      target: [0.0, 0.62, 0.0],
+      fov: 39,
+    },
+  },
+  {
+    index: 3,
+    code: '04',
+    tag: '[04 / SIGNED ADDITION & SUBTRACTION]',
+    shortLabel: 'Phase + Veil',
+    topologyCode: 'V07',
+    topologyBadge: 'V07 · COMPLEX PHASE + GHOST VEIL',
+    title: 'Constructive Addition (+) & Destructive Subtraction (−)',
+    lead: 'Coherent interference relocates energy ΔI = I_coh − I_inc against the translucent ghost incoherent veil.',
+    body:
+      'Height encodes optical intensity |E|² while the ghost veil shows the incoherent baseline Σ|Eₘ|² without phase coherence. Inspect the live phasor walk in the console: at the winning detector, all eight complex slit arrows align tip-to-tail into a long constructive vector (+); at cancelled detectors, π-shifted arrows curl back near zero (−) to execute exact signed subtraction in flight.',
+    formulaLabel: 'INTERFERENCE EXCESS',
+    formulaValue: 'ΔI = I_coh − I_inc = |Σₘ Eₘ|² − Σₘ |Eₘ|²',
+    accentColor: '#a78bfa',
     camera: {
       eye: [5.85, 3.65, 6.65],
       target: [0.0, 0.28, 0.15],
@@ -84,18 +123,18 @@ export const CHAPTERS: readonly ChapterDefinition[] = [
     },
   },
   {
-    index: 3,
-    code: '04',
-    tag: '[04 / OPTICAL METROLOGY]',
-    shortLabel: 'Iso-Contours',
+    index: 4,
+    code: '05',
+    tag: '[05 / CONVERGENCE METROLOGY]',
+    shortLabel: 'Poynting Flow',
     topologyCode: 'V10',
-    topologyBadge: 'V10 · ASML / ZEISS ISO-CONTOURS',
-    title: 'Precision Wavefield Iso-Contours',
-    lead: 'Sub-pixel topographic contours verify energy conservation and optical fidelity.',
+    topologyBadge: 'V10 · ISO-CONTOURS + POYNTING FLOW',
+    title: 'Iso-Contours & Poynting Flux Convergence',
+    lead: 'Precision 3D elevation contours and Poynting streamlines track divergence (κ < 0) into detector convergence (κ > 0).',
     body:
-      'Precision elevation iso-contours trace constant-intensity wavefronts across the 4 mm slab while three live metrology planes inspect the field at z = 0 (input), z = L/2 (mid-slab interference), and z = L (output). Total optical power stays conserved across the sweep as the compiled wavefield locks onto the digital matrix reference.',
-    formulaLabel: 'METROLOGY SLICES',
-    formulaValue: 'z = 0 (Input) · z = L/2 (Mix) · z = L (Out)',
+      'Sub-pixel topographic contours map constant-intensity wavefronts across the 4 mm slab while exact Poynting flux streamlines follow energy transport ψ(x, z). Light diverges outward from all eight input slits (κ < 0) before the compiled refractive-index landscape funnels power into a sharp convergence basin (κ > 0) onto the winning photodiode.',
+    formulaLabel: 'POYNTING CONVERGENCE',
+    formulaValue: 'v = Jₓ / I,   κ = −∂ₓv   (κ < 0 fan → κ > 0 focus)',
     accentColor: '#bae6fd',
     camera: {
       eye: [3.65, 7.65, 6.75],
@@ -104,50 +143,145 @@ export const CHAPTERS: readonly ChapterDefinition[] = [
     },
   },
   {
-    index: 4,
-    code: '05',
-    tag: '[05 / PHOTONIC READOUT]',
-    shortLabel: 'Logit Readout',
+    index: 5,
+    code: '06',
+    tag: '[06 / SUPERPOSITION & PREDICTION]',
+    shortLabel: 'Logit Pillars',
     topologyCode: 'V04',
-    topologyBadge: 'V04 · RIDGELINE + LOGIT READOUT',
-    title: 'Optical Ridgelines & Logit Readout',
-    lead: 'Sixty-four continuous wavefront slices converge directly onto 8 output photodiodes.',
+    topologyBadge: 'V04 · RIDGELINES + 3D LOGIT PILLARS',
+    title: '1 → 8 Superlinear Buildup & 3D Logit Readout',
+    lead: 'Step slits 1 through 8 left-to-right and watch the winning 3D crystal pillar climb superlinearly over ghost wire pillars.',
     body:
-      'At the far edge z = L, an integrated 8-channel silicon photodiode array measures spatial optical intensity |E(x_k, L)|² directly as neural network logits. The entire matrix-vector multiply completes in ~18 picoseconds of light transit — at femtojoules per MAC, ready for the next compiled layer.',
-    formulaLabel: 'DETECTOR READOUT',
-    formulaValue: 'y_k = ∫_{bin k} |E(x, L)|² dx → softmax(y)',
+      'Because coherent amplitudes sum before squaring, activating slits sequentially boosts the winning detector quadratically (~2% → 12% → 27% → 48% → 100%) — achieving 33×–64× coherent gain over the ghost incoherent wire pillars while wrong classes remain dark. Scrub 1 → 8, solo individual slits, or hold "No Interference" to inspect the optical multiply live.',
+    formulaLabel: 'COHERENT SUPERLINEAR GAIN',
+    formulaValue: 'P_coh(k) = |Σₘ₌₁ᵏ Aₘ|² ∝ k²   (33×–64× vs P_inc)',
     accentColor: '#38bdf8',
     camera: {
       eye: [5.95, 4.45, 8.2],
-      target: [0.05, 0.34, 0.42],
+      target: [0.05, 0.34, 0.45],
       fov: 39,
     },
   },
 ];
+
+export const STAGES = CHAPTERS;
+export const MAX_STAGE_PROGRESS = 5;
 
 export function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
 }
 
 export function smoothstep(edge0: number, edge1: number, x: number): number {
+  if (edge1 === edge0) return x < edge0 ? 0 : 1;
   const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
   return t * t * (3 - 2 * t);
 }
 
 /**
- * Computes 5 normalized topology blend weights [w0, w1, w2, w3, w4] summing to 1.0
- * for any continuous chapterProgress in [0, 4].
+ * Computes 5 normalized visual topology blend weights [wV06, wV03, wV07, wV10, wV04]
+ * summing to 1.0 for any continuous stageProgress in [0, 5]:
+ *   Stage 0 (Single-Slit Fan)       -> V06 Dielectric Glass
+ *   Stage 1 (Multi-Slit Fringes)    -> V06 Dielectric Glass
+ *   Stage 2 (Weight Compilation)    -> V03 Exploded Pockels Cutaway
+ *   Stage 3 (Signed Add / Sub)      -> V07 Complex Phase + Ghost Veil
+ *   Stage 4 (Convergence Metrology) -> V10 Iso-Contours + Poynting Flow
+ *   Stage 5 (Superposition Pillars) -> V04 Ridgelines + 3D Logit Pillars
  */
 export function computeTopologyWeights(
-  chapterProgress: number,
+  stageProgress: number,
 ): [number, number, number, number, number] {
-  const p = clamp(chapterProgress, 0, 4);
+  const p = clamp(stageProgress, 0, MAX_STAGE_PROGRESS);
   const w: [number, number, number, number, number] = [0, 0, 0, 0, 0];
-  const idx = Math.min(3, Math.floor(p));
+  if (p <= 1) {
+    w[0] = 1;
+    return w;
+  }
+  const u = clamp(p - 1, 0, 4);
+  const idx = Math.min(3, Math.floor(u));
+  const frac = smoothstep(0, 1, u - idx);
+  w[idx] = 1 - frac;
+  w[idx + 1] = frac;
+  return w;
+}
+
+/**
+ * Computes 6 normalized per-stage blend weights [s0, s1, s2, s3, s4, s5]
+ * summing to 1.0 for any continuous stageProgress in [0, 5].
+ */
+export function computeStageWeights(
+  stageProgress: number,
+): [number, number, number, number, number, number] {
+  const p = clamp(stageProgress, 0, MAX_STAGE_PROGRESS);
+  const w: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0];
+  const idx = Math.min(4, Math.floor(p));
   const frac = smoothstep(0, 1, p - idx);
   w[idx] = 1 - frac;
   w[idx + 1] = frac;
   return w;
+}
+
+/**
+ * Converts a continuous active-slit count in [0, 8] and activation order
+ * into per-slit α_m values in [0, 1].
+ */
+export function slitAlphaFromRamp(rampCount: number, order: RampOrder = 'lr'): SlitAlphaTuple {
+  const count = clamp(rampCount, 0, 8);
+  const seq = order === 'center' ? RAMP_ORDER_CENTER : RAMP_ORDER_LR;
+  const alpha: SlitAlphaTuple = [0, 0, 0, 0, 0, 0, 0, 0];
+  for (let rank = 0; rank < 8; rank++) {
+    const slitIdx = seq[rank];
+    alpha[slitIdx] = smoothstep(rank, rank + 1, count);
+  }
+  return alpha;
+}
+
+/**
+ * Computes the scripted physical slit activations α_0..7 and weight compilation drive γ
+ * for any continuous stageProgress in [0, 5]:
+ *   - Stage 0 (0.0):       Slit 4 (idx 3) alone on blank slab (γ = 0)
+ *   - Stage 0 -> 1 (0..1): Slits S5 (idx 4), S3 (idx 2), S6 (idx 5) ignite sequentially (γ = 0)
+ *   - Stage 1 -> 2 (1..2): Remaining slits S2, S7, S1, S8 engage as γ ramps 0 -> 1
+ *   - Stages 2..5 (2..5):  All 8 slits engaged, γ = 1 (Stage 5 live 1->8 staircase handled in main.ts)
+ */
+export function computeStageChoreography(stageProgress: number): StageChoreography {
+  const p = clamp(stageProgress, 0, MAX_STAGE_PROGRESS);
+  const alpha: SlitAlphaTuple = [0, 0, 0, 1, 0, 0, 0, 0];
+  let gamma = 0;
+
+  if (p <= 1) {
+    // Stage 0 -> 1: S4 always on; S5 (idx 4), S3 (idx 2), S6 (idx 5) ignite sequentially
+    alpha[3] = 1;
+    alpha[4] = smoothstep(0.14, 0.40, p);
+    alpha[2] = smoothstep(0.40, 0.66, p);
+    alpha[5] = smoothstep(0.66, 0.94, p);
+    gamma = 0;
+  } else if (p <= 2) {
+    // Stage 1 -> 2: outer slits engage first, then compiled weights γ ramp 0 -> 1
+    const t = p - 1;
+    alpha[3] = 1;
+    alpha[4] = 1;
+    alpha[2] = 1;
+    alpha[5] = 1;
+    const midOuter = smoothstep(0.04, 0.34, t);
+    const farOuter = smoothstep(0.20, 0.50, t);
+    alpha[1] = midOuter;
+    alpha[6] = midOuter;
+    alpha[0] = farOuter;
+    alpha[7] = farOuter;
+    gamma = smoothstep(0.32, 0.96, t);
+  } else {
+    alpha[0] = 1;
+    alpha[1] = 1;
+    alpha[2] = 1;
+    alpha[3] = 1;
+    alpha[4] = 1;
+    alpha[5] = 1;
+    alpha[6] = 1;
+    alpha[7] = 1;
+    gamma = 1;
+  }
+
+  return { slitAlpha: alpha, weightGamma: gamma };
 }
 
 export interface SampledCameraPose {
@@ -157,17 +291,17 @@ export interface SampledCameraPose {
 }
 
 /**
- * Smoothly interpolates camera keyframes across chapterProgress in [0, 4]
+ * Smoothly interpolates camera keyframes across stageProgress in [0, 5]
  * and applies subtle damped user drag orbit offsets around the target.
  */
 export function sampleCameraPose(
-  chapterProgress: number,
+  stageProgress: number,
   orbitYawOffset = 0,
   orbitPitchOffset = 0,
 ): SampledCameraPose {
-  const p = clamp(chapterProgress, 0, 4);
-  const i0 = Math.min(3, Math.floor(p));
-  const i1 = Math.min(4, i0 + 1);
+  const p = clamp(stageProgress, 0, MAX_STAGE_PROGRESS);
+  const i0 = Math.min(4, Math.floor(p));
+  const i1 = Math.min(5, i0 + 1);
   const t = smoothstep(0, 1, p - i0);
 
   const c0 = CHAPTERS[i0].camera;
@@ -204,6 +338,8 @@ export function sampleCameraPose(
   };
 }
 
-export function activeChapterFromProgress(chapterProgress: number): TopologyMode {
-  return clamp(Math.round(chapterProgress), 0, 4) as TopologyMode;
+export function activeStageFromProgress(stageProgress: number): StageIndex {
+  return clamp(Math.round(stageProgress), 0, MAX_STAGE_PROGRESS) as StageIndex;
 }
+
+export const activeChapterFromProgress = activeStageFromProgress;
