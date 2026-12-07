@@ -2,16 +2,25 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aspheric — Programmable Photonics. Computing at the speed of light.</title>
-  <meta name="description" content="Aspheric is a pre-seed company building programmable photonic computers — a slab of lithium niobate, programmed with light, designed to be reconfigured into the photonic circuit a workload needs.">
-  <meta property="og:title" content="Aspheric — Programmable Photonics. Computing at the speed of light.">
-  <meta property="og:description" content="Aspheric is a pre-seed company building programmable photonic computers — a slab of lithium niobate, programmed with light, designed to be reconfigured into the photonic circuit a workload needs.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <title>Aspheric AI — Programmable Photonics. Computing at the speed of light.</title>
+  <meta name="description" content="Aspheric, Inc. (Aspheric AI) is a pre-seed company building programmable photonic computers — the Aspheric Light Surface, a slab of lithium niobate programmed with light and reconfigured into the photonic circuit a workload needs.">
+  <link rel="canonical" href="https://aspheric.ai/">
+  <meta property="og:title" content="Aspheric AI — Programmable Photonics. Computing at the speed of light.">
+  <meta property="og:description" content="Aspheric, Inc. is building the Aspheric Light Surface — a programmable photonic computer on thin-film lithium niobate, designed to be reconfigured into the photonic circuit a workload needs.">
   <meta property="og:type" content="website">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4 C10 4 4 10 4 16 C4 22 10 28 16 28 C22 28 28 22 28 16 C28 10 22 4 16 4' fill='none' stroke='%232E75B6' stroke-width='1.5'/%3E%3Cellipse cx='16' cy='16' rx='14' ry='8' fill='none' stroke='%232E75B6' stroke-width='1.5' transform='rotate(30 16 16)' opacity='0.5'/%3E%3C/svg%3E">
+  <meta property="og:url" content="https://aspheric.ai/">
+  <meta property="og:image" content="https://aspheric.ai/assets/brand/og-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Aspheric AI — Programmable Photonics. Computing at the speed of light.">
+  <meta name="twitter:description" content="Building the Aspheric Light Surface — programmable photonic computers on thin-film lithium niobate.">
+  <meta name="twitter:image" content="https://aspheric.ai/assets/brand/og-card.png">
+  <link rel="icon" type="image/svg+xml" href="assets/brand/aspheric-mark-dark.svg">
+  <link rel="apple-touch-icon" href="assets/brand/linkedin-avatar-dark.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
   <style>
     /* ========================================
        RESET & BASE
@@ -23,64 +32,86 @@
     }
 
     :root {
-      --bg-void: #060a12;
-      --bg-primary: #0a0f1a;
-      --bg-elevated: #0f1628;
-      --bg-card: rgba(15, 22, 40, 0.6);
-      --border-subtle: rgba(46, 117, 182, 0.1);
-      --border-hover: rgba(46, 117, 182, 0.25);
-      --text-primary: #e8eaf0;
-      --text-secondary: #8892a8;
-      --text-dim: #4a5570;
+      --bg-void: #070b14;
+      --bg-primary: #0b1120;
+      --bg-elevated: #10182b;
+      --bg-card: rgba(13, 20, 35, 0.78);
+      --bg-card-hover: rgba(18, 28, 48, 0.9);
+      --border-subtle: rgba(148, 184, 224, 0.12);
+      --border-hover: rgba(74, 147, 212, 0.36);
+      --text-primary: #eef1f7;
+      --text-secondary: #95a3bc;
+      --text-dim: #62728f;
 
       /* Aspheric Blue — brand primary */
       --blue: #2E75B6;
       --blue-light: #4a93d4;
       --blue-glow: rgba(46, 117, 182, 0.15);
-      --blue-glow-strong: rgba(46, 117, 182, 0.3);
+      --blue-glow-strong: rgba(46, 117, 182, 0.32);
 
-      /* Accent palette for multi-step layouts */
+      /* Spectral accents */
       --amber: #D4A017;
-      --amber-glow: rgba(212, 160, 23, 0.15);
-      --red: #C0392B;
-      --red-glow: rgba(192, 57, 43, 0.15);
+      --red: #D94E4E;
       --green: #2E8B57;
       --green-light: #3da86b;
-      --green-glow: rgba(46, 139, 87, 0.15);
-
-      --navy: #1B2A4A;
       --light: #F2F2F2;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     html {
       scroll-behavior: smooth;
-      scroll-padding-top: 80px;
+      scroll-padding-top: 88px;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      background: var(--bg-void);
     }
 
     body {
-      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-family: 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg-void);
       color: var(--text-primary);
       line-height: 1.7;
-      overflow-x: hidden;
+      overflow-x: clip;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    a, button {
+      touch-action: manipulation;
     }
 
     /* ========================================
-       ATMOSPHERIC LAYERS
+       SCROLL PROGRESS HAIRLINE
        ======================================== */
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--blue), var(--blue-light), #9bc7f0);
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      z-index: 200;
+      pointer-events: none;
+      opacity: 0.9;
+      will-change: transform;
+    }
 
+    /* ========================================
+       ARCHITECTURAL BACKGROUND
+       ======================================== */
     body::before {
       content: '';
       position: fixed;
       inset: 0;
       background-image:
-        linear-gradient(rgba(46, 117, 182, 0.025) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(46, 117, 182, 0.025) 1px, transparent 1px);
-      background-size: 60px 60px;
-      mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black 20%, transparent 70%);
-      -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 30%, black 20%, transparent 70%);
+        linear-gradient(rgba(148, 184, 224, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 184, 224, 0.028) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 85% 60% at 50% 24%, black 15%, transparent 72%);
+      -webkit-mask-image: radial-gradient(ellipse 85% 60% at 50% 24%, black 15%, transparent 72%);
       pointer-events: none;
       z-index: 0;
     }
@@ -89,122 +120,11 @@
       content: '';
       position: fixed;
       inset: 0;
-      background: radial-gradient(ellipse at center, transparent 40%, var(--bg-void) 100%);
+      background:
+        radial-gradient(ellipse 70% 42% at 50% 0%, rgba(46, 117, 182, 0.12), transparent 65%),
+        radial-gradient(ellipse at center, transparent 48%, var(--bg-void) 100%);
       pointer-events: none;
       z-index: 0;
-    }
-
-    .scan-line {
-      position: fixed;
-      left: 0;
-      right: 0;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--blue), transparent);
-      opacity: 0.1;
-      z-index: 9998;
-      pointer-events: none;
-      animation: scan 20s linear infinite;
-    }
-
-    @keyframes scan {
-      0% { top: -1px; }
-      100% { top: 100vh; }
-    }
-
-    /* Laser beams — slow diagonal sweeps behind everything */
-    .lasers {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      overflow: hidden;
-    }
-
-    .lasers .beam {
-      position: absolute;
-      top: -25%;
-      height: 150%;
-      width: 2px;
-      opacity: 0;
-      filter: blur(0.5px);
-      transform: rotate(16deg);
-      animation: beam-sweep 16s linear infinite;
-    }
-
-    .lasers .beam::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      filter: blur(6px);
-      background: inherit;
-    }
-
-    .b1 { left: 8%;  background: linear-gradient(180deg, transparent, var(--blue-light) 40%, var(--blue) 60%, transparent); animation-duration: 18s; animation-delay: 0s; }
-    .b2 { left: 30%; background: linear-gradient(180deg, transparent, var(--green-light) 45%, var(--green) 65%, transparent); animation-duration: 23s; animation-delay: -7s; }
-    .b3 { left: 55%; background: linear-gradient(180deg, transparent, var(--amber) 40%, var(--amber) 60%, transparent); animation-duration: 27s; animation-delay: -13s; }
-    .b4 { left: 74%; background: linear-gradient(180deg, transparent, var(--blue-light) 35%, var(--blue) 70%, transparent); animation-duration: 21s; animation-delay: -3s; }
-    .b5 { left: 90%; background: linear-gradient(180deg, transparent, var(--red) 45%, var(--red) 55%, transparent); animation-duration: 31s; animation-delay: -17s; }
-
-    @keyframes beam-sweep {
-      0%   { transform: rotate(16deg) translateX(-14vw); opacity: 0; }
-      12%  { opacity: 0.22; }
-      50%  { opacity: 0.1; }
-      88%  { opacity: 0.22; }
-      100% { transform: rotate(16deg) translateX(14vw); opacity: 0; }
-    }
-
-    /* Hero prism — white light in, spectrum out */
-    .hero-prism {
-      width: min(640px, 92vw);
-      margin-top: 56px;
-    }
-
-    .hero-prism svg {
-      display: block;
-      width: 100%;
-      height: auto;
-      overflow: visible;
-    }
-
-    .hero-prism .ray {
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-dasharray: 420;
-      stroke-dashoffset: 420;
-      animation: ray-draw 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards,
-                 ray-flicker 5s ease-in-out 2s infinite;
-    }
-
-    .hero-prism .ray:nth-child(1) { animation-delay: 0.9s, 2.0s; }
-    .hero-prism .ray:nth-child(2) { animation-delay: 1.0s, 2.4s; }
-    .hero-prism .ray:nth-child(3) { animation-delay: 1.1s, 2.8s; }
-    .hero-prism .ray:nth-child(4) { animation-delay: 1.2s, 3.2s; }
-    .hero-prism .ray:nth-child(5) { animation-delay: 1.3s, 3.6s; }
-
-    .hero-prism .ray-in {
-      stroke: #e8eaf0;
-      stroke-width: 2.5;
-      stroke-linecap: round;
-      stroke-dasharray: 300;
-      stroke-dashoffset: 300;
-      filter: drop-shadow(0 0 6px rgba(232, 234, 240, 0.6));
-      animation: ray-draw 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
-    }
-
-    .hero-prism .prism-body {
-      fill: rgba(46, 117, 182, 0.08);
-      stroke: var(--blue-light);
-      stroke-width: 1.5;
-      filter: drop-shadow(0 0 18px var(--blue-glow-strong));
-    }
-
-    @keyframes ray-draw {
-      to { stroke-dashoffset: 0; }
-    }
-
-    @keyframes ray-flicker {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.55; }
     }
 
     /* Photo-backed sections */
@@ -218,9 +138,9 @@
       inset: 0;
       background-size: cover;
       background-position: center;
-      opacity: 0.13;
-      mask-image: linear-gradient(180deg, transparent, black 25%, black 75%, transparent);
-      -webkit-mask-image: linear-gradient(180deg, transparent, black 25%, black 75%, transparent);
+      opacity: 0.1;
+      mask-image: linear-gradient(180deg, transparent, black 24%, black 76%, transparent);
+      -webkit-mask-image: linear-gradient(180deg, transparent, black 24%, black 76%, transparent);
       pointer-events: none;
     }
 
@@ -230,16 +150,23 @@
 
     #company.bg-photo::before {
       background-image: url('assets/prism-spectrum.jpg');
-      opacity: 0.17;
+      opacity: 0.12;
     }
 
     .photo-card {
       margin: 56px auto 0;
-      max-width: 720px;
+      max-width: 780px;
       border: 1px solid var(--border-subtle);
-      border-radius: 12px;
+      border-radius: 14px;
       overflow: hidden;
       background: var(--bg-card);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.36);
+      transition: border-color 0.35s ease, transform 0.45s var(--ease-out-expo);
+    }
+
+    .photo-card:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-2px);
     }
 
     .photo-card img {
@@ -250,43 +177,37 @@
 
     .photo-card figcaption {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.7rem;
-      letter-spacing: 0.08em;
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
       color: var(--text-dim);
-      padding: 14px 18px;
+      padding: 15px 20px;
       border-top: 1px solid var(--border-subtle);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .lasers .beam { animation: none; opacity: 0.1; }
-      .hero-prism .ray, .hero-prism .ray-in { animation: ray-draw 0.01s forwards; }
-      .scan-line { animation: none; }
-    }
-
-    .noise {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 9999;
-      opacity: 0.02;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-      background-repeat: repeat;
-      background-size: 256px 256px;
+      text-align: left;
     }
 
     /* ========================================
        LAYOUT
        ======================================== */
     .container {
-      max-width: 1100px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 0 24px;
+      padding-left: max(24px, env(safe-area-inset-left));
+      padding-right: max(24px, env(safe-area-inset-right));
       position: relative;
       z-index: 1;
     }
 
     section {
-      padding: 120px 0;
+      padding: 112px 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .section-divider {
+      max-width: 1000px;
+      margin: 0 auto;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border-subtle), transparent);
       position: relative;
       z-index: 1;
     }
@@ -295,23 +216,25 @@
        TYPOGRAPHY
        ======================================== */
     h1, h2, h3 {
-      font-family: 'Space Grotesk', sans-serif;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
       font-weight: 600;
       letter-spacing: -0.03em;
       line-height: 1.1;
     }
 
-    .mono {
-      font-family: 'JetBrains Mono', monospace;
-    }
-
     .label {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.7rem;
+      font-size: 0.71rem;
       font-weight: 500;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.15em;
       text-transform: uppercase;
+      color: var(--blue-light);
+      display: inline-block;
+    }
+
+    .eyebrow {
       color: var(--text-dim);
+      margin-bottom: 20px;
     }
 
     /* ========================================
@@ -319,9 +242,10 @@
        ======================================== */
     .reveal {
       opacity: 0;
-      transform: translateY(30px);
-      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
-                  transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: translateY(20px);
+      transition: opacity 0.7s var(--ease-out-expo),
+                  transform 0.7s var(--ease-out-expo);
+      will-change: opacity, transform;
     }
 
     .reveal.visible {
@@ -329,13 +253,12 @@
       transform: translateY(0);
     }
 
-    .reveal-delay-1 { transition-delay: 0.1s; }
-    .reveal-delay-2 { transition-delay: 0.2s; }
-    .reveal-delay-3 { transition-delay: 0.3s; }
-    .reveal-delay-4 { transition-delay: 0.4s; }
+    .reveal-delay-1 { transition-delay: 0.08s; }
+    .reveal-delay-2 { transition-delay: 0.15s; }
+    .reveal-delay-3 { transition-delay: 0.22s; }
 
     /* ========================================
-       NAVIGATION
+       NAVIGATION (CORPORATE HEADER + DRAWER)
        ======================================== */
     nav {
       position: fixed;
@@ -343,42 +266,119 @@
       left: 0;
       right: 0;
       z-index: 100;
-      padding: 20px 0;
-      background: rgba(6, 10, 18, 0.75);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border-bottom: 1px solid rgba(46, 117, 182, 0.06);
+      padding: calc(15px + env(safe-area-inset-top)) 0 15px;
+      background: rgba(7, 11, 20, 0.78);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border-bottom: 1px solid rgba(148, 184, 224, 0.09);
+      transition: padding 0.35s var(--ease-out-expo),
+                  background 0.35s ease,
+                  border-color 0.35s ease;
+    }
+
+    nav.scrolled {
+      padding: calc(11px + env(safe-area-inset-top)) 0 11px;
+      background: rgba(7, 11, 20, 0.94);
+      border-bottom-color: rgba(74, 147, 212, 0.18);
     }
 
     nav .container {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 16px;
     }
 
     .nav-logo {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 1rem;
-      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
       color: var(--text-primary);
       text-decoration: none;
-      letter-spacing: -0.02em;
-      transition: color 0.3s;
+      min-height: 44px;
+      transition: opacity 0.25s;
     }
 
     .nav-logo:hover {
-      color: var(--blue-light);
+      opacity: 0.9;
     }
 
-    .nav-link {
+    .nav-brand-text {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .nav-brand-name {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .nav-brand-inc {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.64rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(148, 184, 224, 0.14);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .nav-item {
       color: var(--text-secondary);
       text-decoration: none;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
+      letter-spacing: 0.02em;
+      transition: color 0.25s;
+      padding: 6px 2px;
+    }
+
+    .nav-item:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--blue-light);
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.73rem;
+      padding: 8px 14px;
+      border: 1px solid rgba(74, 147, 212, 0.3);
+      background: rgba(46, 117, 182, 0.1);
+      border-radius: 7px;
+      transition: all 0.28s var(--ease-out-expo);
+      letter-spacing: 0.02em;
+    }
+
+    .nav-pill:hover {
+      color: var(--text-primary);
+      border-color: var(--blue-light);
+      background: rgba(46, 117, 182, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .nav-link {
+      color: var(--text-primary);
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.73rem;
       padding: 8px 16px;
       border: 1px solid var(--border-subtle);
-      border-radius: 6px;
-      transition: all 0.3s;
+      border-radius: 7px;
+      transition: all 0.28s var(--ease-out-expo);
       letter-spacing: 0.02em;
     }
 
@@ -388,96 +388,246 @@
       background: var(--blue-glow);
     }
 
+    .nav-toggle {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .mobile-menu {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 0 max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left));
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-height 0.35s var(--ease-out-expo), opacity 0.25s ease, padding 0.35s var(--ease-out-expo);
+    }
+
+    .mobile-menu.open {
+      max-height: 360px;
+      opacity: 1;
+      padding-top: 12px;
+      padding-bottom: 18px;
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 10px;
+    }
+
+    .mobile-menu a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 46px;
+      padding: 0 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .mobile-menu a:active,
+    .mobile-menu a:hover {
+      background: rgba(46, 117, 182, 0.12);
+      color: var(--text-primary);
+    }
+
+    .mobile-menu a.accent-link {
+      color: var(--blue-light);
+      border: 1px solid rgba(74, 147, 212, 0.26);
+      background: rgba(46, 117, 182, 0.09);
+      margin-top: 6px;
+    }
+
     /* ========================================
-       HERO
+       HERO & LIGHT SURFACE SIMULATION BENCH
        ======================================== */
     .hero {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
+      padding-top: calc(122px + env(safe-area-inset-top));
+      padding-bottom: 84px;
       text-align: center;
-      padding-top: 80px;
     }
 
     .hero-label {
-      margin-bottom: 32px;
-      opacity: 0;
-      animation: fade-in 1s 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      margin-bottom: 24px;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(13, 20, 35, 0.82);
+      border: 1px solid rgba(148, 184, 224, 0.18);
+    }
+
+    .hero-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--blue-light);
+      box-shadow: 0 0 10px var(--blue-light);
     }
 
     .hero-title {
-      font-size: clamp(2.5rem, 6.5vw, 5rem);
+      font-size: clamp(2.4rem, 5.8vw, 4.65rem);
       font-weight: 700;
       letter-spacing: -0.04em;
-      margin-bottom: 24px;
+      margin: 0 auto 22px;
       max-width: 18ch;
-      position: relative;
-      opacity: 0;
-      animation: fade-in 1s 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     .hero-title .accent {
       color: var(--blue-light);
-      text-shadow: 0 0 60px var(--blue-glow);
-    }
-
-    /* Chromatic aberration lens sweep — the optics metaphor */
-    .hero-title-ghost {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      color: transparent;
-      text-shadow:
-        -3px 0 var(--amber),
-        3px 0 var(--blue);
-      pointer-events: none;
-      -webkit-mask-image: radial-gradient(circle 80px at var(--lens-x, -100px) 50%, black, transparent);
-      mask-image: radial-gradient(circle 80px at var(--lens-x, -100px) 50%, black, transparent);
-      animation: lens-sweep 10s 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-
-    @keyframes lens-sweep {
-      0%, 15% { --lens-x: -100px; }
-      50%, 65% { --lens-x: calc(100% + 100px); }
-      100% { --lens-x: calc(100% + 100px); }
-    }
-
-    @property --lens-x {
-      syntax: '<length>';
-      inherits: false;
-      initial-value: -100px;
+      text-shadow: 0 0 48px var(--blue-glow);
     }
 
     .hero-lede {
-      max-width: 640px;
-      font-size: clamp(1rem, 1.6vw, 1.15rem);
+      max-width: 670px;
+      margin: 0 auto 14px;
+      font-size: clamp(1rem, 1.55vw, 1.16rem);
       color: var(--text-secondary);
-      margin-bottom: 16px;
-      opacity: 0;
-      animation: fade-in 1s 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .hero-lede strong {
+      color: var(--text-primary);
+      font-weight: 500;
     }
 
     .hero-lede.dim {
       color: var(--text-dim);
-      font-size: clamp(0.9rem, 1.4vw, 1rem);
-      margin-bottom: 48px;
+      font-size: clamp(0.92rem, 1.35vw, 1rem);
+      margin-bottom: 34px;
     }
 
     .hero-ctas {
       display: flex;
-      gap: 16px;
+      gap: 12px;
       flex-wrap: wrap;
       justify-content: center;
-      opacity: 0;
-      animation: fade-in 1s 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    @keyframes fade-in {
-      from { opacity: 0; transform: translateY(16px); }
-      to { opacity: 1; transform: translateY(0); }
+    /* Interactive Corporate Optical Bench */
+    .optical-bench {
+      margin: 48px auto 0;
+      max-width: 900px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(13, 20, 35, 0.9), rgba(9, 14, 26, 0.94));
+      border: 1px solid rgba(148, 184, 224, 0.16);
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      overflow: hidden;
+      text-align: left;
+    }
+
+    .bench-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid rgba(148, 184, 224, 0.1);
+      background: rgba(7, 11, 20, 0.55);
+    }
+
+    .bench-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .bench-status {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--green-light);
+      box-shadow: 0 0 8px rgba(61, 168, 107, 0.7);
+    }
+
+    .bench-modes {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mode-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+      color: var(--text-dim);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 6px 11px;
+      min-height: 34px;
+      cursor: pointer;
+      transition: all 0.25s var(--ease-out-expo);
+    }
+
+    .mode-btn:hover {
+      color: var(--text-primary);
+      background: rgba(148, 184, 224, 0.07);
+    }
+
+    .mode-btn.active {
+      color: var(--blue-light);
+      background: rgba(46, 117, 182, 0.14);
+      border-color: rgba(74, 147, 212, 0.34);
+    }
+
+    .bench-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 900 / 410;
+      min-height: 210px;
+    }
+
+    .bench-stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .bench-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 11px 20px;
+      border-top: 1px solid rgba(148, 184, 224, 0.1);
+      background: rgba(7, 11, 20, 0.45);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--text-dim);
+    }
+
+    .bench-specs {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .bench-specs strong {
+      color: var(--text-secondary);
+      font-weight: 500;
     }
 
     /* ========================================
@@ -486,10 +636,12 @@
     .cta-button {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 10px;
-      padding: 14px 28px;
+      min-height: 46px;
+      padding: 12px 24px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.85rem;
+      font-size: 0.81rem;
       font-weight: 500;
       color: var(--light);
       background: var(--blue);
@@ -497,7 +649,10 @@
       border-radius: 8px;
       cursor: pointer;
       text-decoration: none;
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.28s var(--ease-out-expo),
+                  background 0.25s ease,
+                  border-color 0.25s ease,
+                  box-shadow 0.32s var(--ease-out-expo);
       letter-spacing: 0.02em;
     }
 
@@ -505,13 +660,15 @@
       background: var(--blue-light);
       border-color: var(--blue-light);
       transform: translateY(-2px);
-      box-shadow:
-        0 4px 20px var(--blue-glow-strong),
-        0 0 60px var(--blue-glow);
+      box-shadow: 0 6px 24px var(--blue-glow-strong);
+    }
+
+    .cta-button:active {
+      transform: translateY(0) scale(0.985);
     }
 
     .cta-button.secondary {
-      background: transparent;
+      background: rgba(13, 20, 35, 0.65);
       color: var(--blue-light);
       border-color: var(--border-hover);
     }
@@ -520,70 +677,39 @@
       background: var(--blue-glow);
       color: var(--text-primary);
       border-color: var(--blue-light);
-      box-shadow: 0 4px 20px var(--blue-glow);
+      box-shadow: 0 6px 22px var(--blue-glow);
+    }
+
+    .cta-button.ghost {
+      background: rgba(13, 20, 35, 0.45);
+      color: var(--text-secondary);
+      border-color: var(--border-subtle);
+    }
+
+    .cta-button.ghost:hover {
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+      background: rgba(46, 117, 182, 0.12);
+      box-shadow: none;
     }
 
     /* ========================================
-       LENS DIVIDER
-       ======================================== */
-    .lens-divider {
-      position: relative;
-      z-index: 1;
-      padding: 40px 0;
-      overflow: hidden;
-      text-align: center;
-    }
-
-    .lens-divider-inner {
-      position: relative;
-      max-width: 900px;
-      margin: 0 auto;
-      padding: 0 24px;
-    }
-
-    .lens-divider svg.lens {
-      display: block;
-      width: 100%;
-      max-width: 860px;
-      margin: 0 auto;
-      border-radius: 12px;
-      box-shadow:
-        0 4px 32px rgba(0, 0, 0, 0.5),
-        0 0 80px rgba(46, 117, 182, 0.06);
-    }
-
-    .lens-tagline {
-      margin-top: 28px;
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: clamp(1.2rem, 3vw, 1.8rem);
-      font-weight: 500;
-      letter-spacing: -0.02em;
-      color: var(--blue-light);
-      text-shadow: 0 0 40px var(--blue-glow);
-    }
-
-    /* ========================================
-       TEXT SECTION (problem / approach / company)
+       TEXT SECTION
        ======================================== */
     .text-section {
       text-align: center;
     }
 
-    .text-section .eyebrow {
-      margin-bottom: 24px;
-    }
-
     .text-section h2 {
-      font-size: clamp(1.75rem, 4.5vw, 2.8rem);
-      margin-bottom: 32px;
-      max-width: 22ch;
+      font-size: clamp(1.8rem, 4.2vw, 2.75rem);
+      margin-bottom: 28px;
+      max-width: 23ch;
       margin-left: auto;
       margin-right: auto;
     }
 
     .text-section h2 .accent {
-      color: var(--blue);
-      text-shadow: 0 0 40px var(--blue-glow);
+      color: var(--blue-light);
     }
 
     .text-section .body {
@@ -591,11 +717,11 @@
       margin: 0 auto;
       font-size: 1.05rem;
       color: var(--text-secondary);
-      line-height: 1.8;
+      line-height: 1.82;
     }
 
     .text-section .body + .body {
-      margin-top: 24px;
+      margin-top: 22px;
     }
 
     .text-section .body strong {
@@ -604,43 +730,39 @@
     }
 
     .text-section .punchline {
-      max-width: 640px;
-      margin: 36px auto 0;
+      max-width: 660px;
+      margin: 34px auto 0;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 1rem;
+      font-size: 0.95rem;
       color: var(--blue-light);
       font-style: italic;
     }
 
     /* ========================================
-       3-CARD GRID (where we are / what comes next / why now)
+       3-CARD GRID
        ======================================== */
     .grid-section {
       text-align: center;
     }
 
-    .grid-section .eyebrow {
-      margin-bottom: 24px;
-    }
-
     .grid-section h2 {
-      font-size: clamp(1.75rem, 4vw, 2.5rem);
+      font-size: clamp(1.75rem, 3.9vw, 2.5rem);
       margin-bottom: 16px;
-      max-width: 24ch;
+      max-width: 25ch;
       margin-left: auto;
       margin-right: auto;
     }
 
     .grid-section .section-desc {
       color: var(--text-secondary);
-      font-size: 1.05rem;
-      margin: 0 auto 64px;
+      font-size: 1.04rem;
+      margin: 0 auto 52px;
       max-width: 640px;
     }
 
     .grid-section .section-footer {
-      margin: 56px auto 0;
-      max-width: 640px;
+      margin: 48px auto 0;
+      max-width: 660px;
       color: var(--text-secondary);
       font-size: 1rem;
       line-height: 1.8;
@@ -650,7 +772,7 @@
       color: var(--blue-light);
       text-decoration: none;
       border-bottom: 1px solid var(--border-hover);
-      transition: color 0.3s, border-color 0.3s;
+      transition: color 0.25s, border-color 0.25s;
     }
 
     .section-footer a:hover {
@@ -660,10 +782,10 @@
 
     .steps {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 20px;
       align-items: stretch;
-      max-width: 960px;
+      max-width: 1000px;
       margin: 0 auto;
     }
 
@@ -672,12 +794,17 @@
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      padding: 36px 28px;
+      border-radius: 14px;
+      padding: 34px 28px;
       text-align: left;
-      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.38s var(--ease-out-expo),
+                  border-color 0.32s ease,
+                  background 0.32s ease,
+                  box-shadow 0.38s var(--ease-out-expo);
       position: relative;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
     }
 
     .step-card::before {
@@ -687,7 +814,6 @@
       left: 0;
       right: 0;
       height: 2px;
-      border-radius: 12px 12px 0 0;
     }
 
     .step-card.accent-1::before { background: linear-gradient(90deg, transparent, var(--amber), transparent); }
@@ -697,17 +823,18 @@
 
     .step-card:hover {
       border-color: var(--border-hover);
-      transform: translateY(-4px);
-      box-shadow: 0 8px 40px rgba(46, 117, 182, 0.06);
+      background: var(--bg-card-hover);
+      transform: translateY(-3px);
+      box-shadow: 0 16px 44px rgba(0, 0, 0, 0.3);
     }
 
     .step-card .step-tag {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.7rem;
       font-weight: 500;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.13em;
       text-transform: uppercase;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .step-card.accent-1 .step-tag { color: var(--amber); }
@@ -716,16 +843,65 @@
     .step-card.accent-blue .step-tag { color: var(--blue-light); }
 
     .step-title {
-      font-size: 1.15rem;
+      font-size: 1.18rem;
       font-weight: 600;
       margin-bottom: 12px;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
     }
 
     .step-desc {
-      font-size: 0.92rem;
+      font-size: 0.93rem;
       color: var(--text-secondary);
-      line-height: 1.7;
+      line-height: 1.72;
+    }
+
+    /* ========================================
+       SUBTLE AUTONOMOUS CALLOUT
+       ======================================== */
+    .autonomous-callout {
+      margin: 44px auto 0;
+      max-width: 740px;
+      padding: 24px 28px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(16, 24, 43, 0.88), rgba(11, 17, 32, 0.8));
+      border: 1px solid rgba(74, 147, 212, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      text-align: left;
+      transition: border-color 0.32s ease, box-shadow 0.35s var(--ease-out-expo);
+    }
+
+    .autonomous-callout:hover {
+      border-color: rgba(74, 147, 212, 0.44);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    .callout-copy .callout-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--blue-light);
+      margin-bottom: 6px;
+    }
+
+    .callout-copy p {
+      font-size: 0.93rem;
+      color: var(--text-secondary);
+      line-height: 1.62;
+    }
+
+    .callout-copy strong {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .autonomous-callout .cta-button {
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     /* ========================================
@@ -736,47 +912,47 @@
     }
 
     .contact h2 {
-      font-size: clamp(1.75rem, 4vw, 2.5rem);
-      margin-bottom: 24px;
-    }
-
-    .contact .body {
-      max-width: 600px;
-      margin: 0 auto 48px;
-      color: var(--text-secondary);
-      font-size: 1.05rem;
-      line-height: 1.8;
+      font-size: clamp(1.75rem, 3.9vw, 2.45rem);
+      margin-bottom: 40px;
+      max-width: 28ch;
+      margin-left: auto;
+      margin-right: auto;
     }
 
     .contact-list {
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      max-width: 520px;
+      gap: 14px;
+      max-width: 540px;
       margin: 0 auto;
       text-align: left;
     }
 
     .contact-row {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding: 20px 24px;
+      min-height: 62px;
+      padding: 18px 24px;
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      transition: all 0.3s;
+      border-radius: 12px;
+      text-decoration: none;
+      transition: transform 0.3s var(--ease-out-expo),
+                  border-color 0.28s ease,
+                  background 0.28s ease;
     }
 
     .contact-row:hover {
       border-color: var(--border-hover);
-      background: rgba(46, 117, 182, 0.04);
+      background: var(--bg-card-hover);
+      transform: translateY(-2px);
     }
 
     .contact-role {
       font-family: 'Space Grotesk', sans-serif;
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       color: var(--text-primary);
       font-weight: 500;
     }
@@ -785,11 +961,10 @@
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.85rem;
       color: var(--blue-light);
-      text-decoration: none;
-      transition: color 0.3s;
+      transition: color 0.25s;
     }
 
-    .contact-email:hover {
+    .contact-row:hover .contact-email {
       color: var(--text-primary);
     }
 
@@ -799,7 +974,7 @@
     footer {
       position: relative;
       z-index: 1;
-      padding: 40px 0;
+      padding: 44px 0 calc(44px + env(safe-area-inset-bottom));
       border-top: 1px solid var(--border-subtle);
     }
 
@@ -811,25 +986,25 @@
       gap: 16px;
     }
 
-    .footer-left {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.75rem;
-      color: var(--text-dim);
-    }
-
+    .footer-left,
     .footer-right {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.75rem;
       color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 16px;
     }
 
-    .footer-right a {
+    .footer-right a,
+    .footer-legal a {
       color: var(--text-dim);
       text-decoration: none;
-      transition: color 0.3s;
+      transition: color 0.25s;
     }
 
-    .footer-right a:hover {
+    .footer-right a:hover,
+    .footer-legal a:hover {
       color: var(--blue-light);
     }
 
@@ -837,121 +1012,176 @@
       flex-basis: 100%;
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.7rem;
-      line-height: 1.7;
+      line-height: 1.75;
       color: var(--text-dim);
-    }
-
-    .footer-legal a {
-      color: var(--text-dim);
-      text-decoration: none;
-      transition: color 0.3s;
-    }
-
-    .footer-legal a:hover {
-      color: var(--blue-light);
+      margin-top: 6px;
     }
 
     /* ========================================
-       RESPONSIVE
+       RESPONSIVE (ANDROID & iOS)
        ======================================== */
+    @media (max-width: 900px) {
+      .nav-actions { display: none; }
+      .nav-toggle { display: inline-flex; }
+      .mobile-menu { display: flex; }
+    }
+
     @media (max-width: 768px) {
-      section {
-        padding: 80px 0;
-      }
+      section { padding: 80px 0; }
 
       .steps {
         grid-template-columns: 1fr;
         gap: 16px;
-        max-width: 420px;
+        max-width: 460px;
       }
 
+      .step-card { padding: 28px 22px; }
+
       .hero {
-        padding-top: 100px;
+        padding-top: calc(108px + env(safe-area-inset-top));
+        padding-bottom: 60px;
       }
 
       .hero-ctas {
         flex-direction: column;
         width: 100%;
-        max-width: 280px;
+        max-width: 300px;
+        margin: 0 auto;
       }
 
-      .hero-ctas .cta-button {
-        justify-content: center;
+      .hero-ctas .cta-button { width: 100%; }
+
+      .bench-stage { aspect-ratio: 900 / 430; }
+      .bench-bar { padding: 12px 14px; }
+      .bench-footer { padding: 10px 14px; }
+      .bench-specs { gap: 10px; }
+
+      .autonomous-callout {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 22px 20px;
+        gap: 18px;
       }
+
+      .autonomous-callout .cta-button { width: 100%; }
 
       .contact-row {
         flex-direction: column;
         align-items: flex-start;
-        gap: 6px;
+        gap: 4px;
+        padding: 16px 20px;
       }
     }
 
     @media (max-width: 480px) {
-      .container {
-        padding: 0 16px;
+      .hero-pill {
+        padding: 6px 12px;
+        gap: 8px;
       }
 
-      .hero-title {
-        letter-spacing: -0.03em;
+      .hero-pill .label {
+        font-size: 0.6rem;
+        letter-spacing: 0.09em;
+        white-space: nowrap;
+      }
+
+      .bench-modes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        width: 100%;
+      }
+
+      .mode-btn {
+        font-size: 0.56rem;
+        padding: 5px 7px;
+        white-space: nowrap;
+        text-align: center;
       }
     }
 
-    /* ========================================
-       REDUCED MOTION
-       ======================================== */
+    @media (max-width: 420px) {
+      .container {
+        padding-left: max(18px, env(safe-area-inset-left));
+        padding-right: max(18px, env(safe-area-inset-right));
+      }
+
+      .hero-title {
+        font-size: 2.2rem;
+        letter-spacing: -0.035em;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
         transition-duration: 0.1s !important;
       }
-
-      .reveal {
-        opacity: 1;
-        transform: none;
-      }
-
-      .scan-line {
-        display: none;
-      }
+      .reveal { opacity: 1; transform: none; }
     }
   </style>
 </head>
 <body>
 
-  <!-- Atmospheric overlays -->
-  <div class="noise"></div>
-  <div class="scan-line"></div>
-  <div class="lasers" aria-hidden="true">
-    <span class="beam b1"></span>
-    <span class="beam b2"></span>
-    <span class="beam b3"></span>
-    <span class="beam b4"></span>
-    <span class="beam b5"></span>
-  </div>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 
   <!-- Navigation -->
-  <nav>
+  <nav id="site-nav">
     <div class="container">
-      <a href="#" class="nav-logo">Aspheric</a>
-      <a href="#contact" class="nav-link">Contact</a>
+      <a href="#" class="nav-logo" aria-label="Aspheric AI Home">
+        <img src="assets/brand/aspheric-mark-dark.svg" width="32" height="32" alt="">
+        <span class="nav-brand-text">
+          <span class="nav-brand-name">Aspheric AI</span>
+          <span class="nav-brand-inc">Inc.</span>
+        </span>
+      </a>
+
+      <div class="nav-actions">
+        <a href="#approach" class="nav-item">Approach</a>
+        <a href="#where" class="nav-item">Progress</a>
+        <a href="#why-now" class="nav-item">Why Now</a>
+        <a href="autonomous/" class="nav-pill">Autonomous Company &rarr;</a>
+        <a href="#contact" class="nav-link">Contact</a>
+      </div>
+
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+          <line x1="4" y1="17" x2="20" y2="17"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="mobile-menu" id="mobile-menu">
+      <a href="#problem">The Problem</a>
+      <a href="#approach">Our Approach</a>
+      <a href="#where">Where We Are</a>
+      <a href="#why-now">Why Now</a>
+      <a href="#contact">Contact</a>
+      <a href="autonomous/" class="accent-link">
+        <span>Autonomous Company Layer</span>
+        <span>&rarr;</span>
+      </a>
     </div>
   </nav>
 
   <!-- Hero -->
   <section class="hero">
-    <div class="container" style="display:flex;flex-direction:column;align-items:center;">
+    <div class="container">
       <div class="hero-label">
-        <span class="label">Programmable Photonics</span>
+        <span class="hero-pill">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="label">Aspheric, Inc. &middot; Programmable Photonics</span>
+        </span>
       </div>
 
       <h1 class="hero-title">
         Computing at the speed of <span class="accent">light</span>.
-        <span class="hero-title-ghost" aria-hidden="true">Computing at the speed of light.</span>
       </h1>
 
       <p class="hero-lede">
-        Aspheric is building a new class of optical computer — a slab of lithium niobate, programmed with light, designed to be reconfigured into the photonic circuit a workload needs.
+        Aspheric is building a new class of optical computer &mdash; the <strong>Aspheric Light Surface</strong>, a slab of lithium niobate programmed with light and designed to be reconfigured into the photonic circuit a workload needs.
       </p>
 
       <p class="hero-lede dim">
@@ -961,20 +1191,34 @@
       <div class="hero-ctas">
         <a href="#contact" class="cta-button">Get in touch</a>
         <a href="#approach" class="cta-button secondary">Our approach</a>
+        <a href="autonomous/" class="cta-button ghost">Autonomous Company &rarr;</a>
       </div>
 
-      <div class="hero-prism" aria-hidden="true">
-        <svg viewBox="0 0 640 240" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <g>
-            <line class="ray" x1="352" y1="128" x2="636" y2="52"  stroke="#C0392B"/>
-            <line class="ray" x1="352" y1="132" x2="636" y2="96"  stroke="#D4A017"/>
-            <line class="ray" x1="352" y1="136" x2="636" y2="140" stroke="#2E8B57"/>
-            <line class="ray" x1="352" y1="140" x2="636" y2="184" stroke="#2E75B6"/>
-            <line class="ray" x1="352" y1="144" x2="636" y2="228" stroke="#7B4BB6"/>
-          </g>
-          <line class="ray-in" x1="4" y1="150" x2="288" y2="134"/>
-          <path class="prism-body" d="M320 52 L252 196 L388 196 Z"/>
-        </svg>
+      <!-- Live 3D Split-Step BPM Light Surface Optical Bench -->
+      <div class="optical-bench" aria-label="Interactive 3D Light Surface thin-film lithium niobate waveguide simulation">
+        <div class="bench-bar">
+          <div class="bench-title">
+            <span class="bench-status" aria-hidden="true"></span>
+            <span>Light Surface &middot; Live 3D BPM Solver</span>
+          </div>
+          <div class="bench-modes" role="tablist" aria-label="3D Light Surface views">
+            <button type="button" class="mode-btn active" data-mode="0" role="tab" aria-selected="true">Glass Caustics</button>
+            <button type="button" class="mode-btn" data-mode="1" role="tab" aria-selected="false">Wave + Logits</button>
+            <button type="button" class="mode-btn" data-mode="2" role="tab" aria-selected="false">Pockels Cutaway</button>
+            <button type="button" class="mode-btn" data-mode="3" role="tab" aria-selected="false">Complex Phase</button>
+            <button type="button" class="mode-btn" data-mode="4" role="tab" aria-selected="false">Iso-Contours</button>
+          </div>
+        </div>
+        <div class="bench-stage">
+          <canvas id="light-surface-canvas"></canvas>
+        </div>
+        <div class="bench-footer">
+          <div class="bench-specs">
+            <span>PDE: <strong>&part;<sub>z</sub>E = (i/2k)&part;<sub>x</sub>&sup2;E + ik<sub>0</sub>&Delta;n(x,z)E</strong></span>
+            <span>WEIGHTS: <strong>Model Weights &rarr; &Delta;n(x,z)</strong></span>
+          </div>
+          <span id="bench-mode-note">Dielectric LiNbO3 Light Surface &mdash; volumetric multi-mode optical caustics</span>
+        </div>
       </div>
     </div>
   </section>
@@ -985,7 +1229,7 @@
       <span class="label eyebrow reveal">The problem</span>
       <h2 class="reveal reveal-delay-1">AI is hitting a wall, and it's made of <span class="accent">electrons</span>.</h2>
       <p class="body reveal reveal-delay-2">
-        Modern inference workloads now consume <strong>hundreds to thousands of watts per GPU</strong>. Data center power draw is growing faster than the grid can keep up. Every generation of silicon delivers smaller gains for greater cost — and the physics doesn't get easier from here.
+        Modern inference workloads now consume <strong>hundreds to thousands of watts per GPU</strong>. Data center power draw is growing faster than the grid can keep up. Every generation of silicon delivers smaller gains for greater cost &mdash; and the physics doesn't get easier from here.
       </p>
       <p class="body reveal reveal-delay-3">
         The next leap won't come from packing more transistors onto a die. It will come from changing what does the computing.
@@ -1002,10 +1246,10 @@
         Published research has shown that projecting patterns onto a photoconductive layer above a lithium niobate waveguide can program optical neural networks directly into the chip's refractive index. <strong>No etching. No fixed wiring. No discrete components.</strong>
       </p>
       <p class="body reveal reveal-delay-3">
-        The thesis: a single small chip that performs a high-dimensional matrix-vector multiply at a fraction of the power of conventional silicon, and can be reprogrammed milliseconds later for an entirely different computation. Aspheric's near-term work is to reproduce that result in our own hands and improve on it.
+        The thesis: a single small chip that performs a high-dimensional matrix-vector multiply at a fraction of the power of conventional silicon, and can be reprogrammed milliseconds later for an entirely different computation. <strong>We can already take existing neural network model weights and compile them directly into refractive-index patterns for this optical multiply on the Light Surface.</strong> Aspheric's near-term work is to reproduce that result in our own hands and improve on it.
       </p>
       <p class="punchline reveal reveal-delay-3">
-        The ambition: an FPGA for photonics — a reprogrammable substrate for the optical circuits a workload needs.
+        Our North Star: the Light Surface &mdash; an FPGA for photonics, a reprogrammable substrate for the optical circuits a workload needs.
       </p>
     </div>
   </section>
@@ -1016,7 +1260,7 @@
       <span class="label eyebrow reveal">Where we are</span>
       <h2 class="reveal reveal-delay-1">A pre-seed company. Doing the foundational work.</h2>
       <p class="section-desc reveal reveal-delay-1">
-        We're not selling products yet — we're building the foundations to.
+        We're not selling hardware yet &mdash; we're building the foundations to.
       </p>
 
       <div class="steps">
@@ -1045,6 +1289,8 @@
     </div>
   </section>
 
+  <div class="section-divider"></div>
+
   <!-- What comes next -->
   <section class="grid-section" id="next">
     <div class="container">
@@ -1055,13 +1301,13 @@
         <div class="step-card accent-blue reveal reveal-delay-1">
           <div class="step-tag">Software</div>
           <h3 class="step-title">Software Factory</h3>
-          <p class="step-desc">Simulator, SDK, and an end-to-end SaaS development platform: design, compile, and deploy accelerated workloads — first in simulation, then on our hardware.</p>
+          <p class="step-desc">Simulator, SDK, and an end-to-end development platform: design, compile, and deploy accelerated workloads &mdash; first in simulation, then on our hardware.</p>
         </div>
 
         <div class="step-card accent-blue reveal reveal-delay-2">
           <div class="step-tag">Hardware</div>
           <h3 class="step-title">Embedded photonic chips</h3>
-          <p class="step-desc">Targeted at specific high-value applications — starting with domains where speed, latency, and power efficiency justify a new architecture.</p>
+          <p class="step-desc">Targeted at specific high-value applications &mdash; starting with domains where speed, latency, and power efficiency justify a new architecture.</p>
         </div>
 
         <div class="step-card accent-blue reveal reveal-delay-3">
@@ -1073,18 +1319,20 @@
 
       <figure class="photo-card reveal reveal-delay-2">
         <img src="assets/fiber-optic.jpg" alt="A fiber-coupled narrow-linewidth laser module with gold pins and an FC/APC connector" loading="lazy" width="1800" height="1011">
-        <figcaption>Fiber-coupled narrow-linewidth laser module — the class of component our chips are driven by.</figcaption>
+        <figcaption>Fiber-coupled narrow-linewidth laser module &mdash; the class of component our Light Surface chips are driven by.</figcaption>
       </figure>
 
       <p class="section-footer reveal reveal-delay-3">
-        The destination is a general-purpose programmable photonic computer. The path there runs through real customers solving real problems with focused, embedded versions of the technology.
+        The destination is a general-purpose programmable photonic computer &mdash; Light Surface. The path there runs through real customers solving real problems with focused, embedded versions of the technology.
       </p>
 
       <p class="section-footer reveal reveal-delay-3">
-        The platform is coming online now — check back here soon to see it. In the meantime, take a look at the <a href="https://huggingface.co/SEBK4C" rel="noopener">models and datasets we're currently working with on Hugging Face</a>.
+        The platform is coming online now &mdash; check back here soon to see it. In the meantime, take a look at the <a href="https://huggingface.co/SEBK4C" rel="noopener">models and datasets we're currently working with on Hugging Face</a>.
       </p>
     </div>
   </section>
+
+  <div class="section-divider"></div>
 
   <!-- Why now -->
   <section class="grid-section" id="why-now">
@@ -1124,11 +1372,19 @@
       <span class="label eyebrow reveal">Company</span>
       <h2 class="reveal reveal-delay-1">Founded to commercialize a new generation of programmable photonic systems.</h2>
       <p class="body reveal reveal-delay-2">
-        Our technical foundation builds on peer-reviewed research published in <strong>Nature Physics</strong>. Aspheric is independently reproducing those results and developing improvements over the academic baseline. Our work is grounded in close collaboration with experts across the photonics community.
+        Our technical foundation builds on peer-reviewed research published in <strong>Nature Physics</strong>. Aspheric, Inc. is independently reproducing those results and developing improvements over the academic baseline. Our work is grounded in close collaboration with experts across the photonics community.
       </p>
       <p class="punchline reveal reveal-delay-3">
         We're a small team. We're hiring.
       </p>
+
+      <div class="autonomous-callout reveal reveal-delay-3">
+        <div class="callout-copy">
+          <div class="callout-kicker">Autonomous Operations Layer</div>
+          <p>To build deep-tech hardware with institutional speed, Aspheric operates as an <strong>autonomous AI company</strong> &mdash; and we are opening our self-hosted operational layer commercially.</p>
+        </div>
+        <a href="autonomous/" class="cta-button secondary">Explore Autonomous Layer &rarr;</a>
+      </div>
     </div>
   </section>
 
@@ -1139,18 +1395,18 @@
       <h2 class="reveal reveal-delay-1">We're talking with researchers, engineers, prospective collaborators, and a select group of early investors.</h2>
 
       <div class="contact-list">
-        <div class="contact-row reveal reveal-delay-1">
+        <a class="contact-row reveal reveal-delay-1" href="mailto:investors@aspheric.ai">
           <span class="contact-role">Investors</span>
-          <a class="contact-email" href="mailto:investors@aspheric.ai">investors@aspheric.ai</a>
-        </div>
-        <div class="contact-row reveal reveal-delay-2">
+          <span class="contact-email">investors@aspheric.ai</span>
+        </a>
+        <a class="contact-row reveal reveal-delay-2" href="mailto:careers@aspheric.ai">
           <span class="contact-role">Engineering &amp; research</span>
-          <a class="contact-email" href="mailto:careers@aspheric.ai">careers@aspheric.ai</a>
-        </div>
-        <div class="contact-row reveal reveal-delay-3">
+          <span class="contact-email">careers@aspheric.ai</span>
+        </a>
+        <a class="contact-row reveal reveal-delay-3" href="mailto:info@aspheric.ai">
           <span class="contact-role">General inquiries</span>
-          <a class="contact-email" href="mailto:info@aspheric.ai">info@aspheric.ai</a>
-        </div>
+          <span class="contact-email">info@aspheric.ai</span>
+        </a>
       </div>
     </div>
   </section>
@@ -1159,15 +1415,16 @@
   <footer>
     <div class="container">
       <div class="footer-left">
-        Aspheric &copy; 2026
+        Aspheric AI &middot; Aspheric, Inc. &copy; 2026
       </div>
       <div class="footer-right">
+        <a href="autonomous/">Autonomous Layer</a>
         <a href="mailto:info@aspheric.ai">info@aspheric.ai</a>
       </div>
       <div class="footer-legal">
-        Aspheric, Inc &mdash; 2810 N Church St, STE 90588, Wilmington, DE 19802, United States<br>
+        Aspheric, Inc. (Delaware C-Corporation) &mdash; [PENDING: insert active business mailing address before merging to main]<br>
         Customer service: <a href="mailto:info@aspheric.ai">info@aspheric.ai</a>. We aim to respond within two business days.<br>
-        Refunds &amp; disputes: Aspheric does not currently sell products or services online. If you believe you have been charged by Aspheric in error, contact <a href="mailto:info@aspheric.ai">info@aspheric.ai</a> and we will investigate and refund any erroneous charge in full. A complete refund and dispute policy will be published before any products or services go on sale.<br>
+        Refunds &amp; disputes: If you believe you have been charged by Aspheric in error, contact <a href="mailto:info@aspheric.ai">info@aspheric.ai</a> and we will investigate and refund any erroneous charge in full. Full commercial terms and refund policies are provided prior to any paid engagement.<br>
         Photography via <a href="https://unsplash.com" rel="noopener">Unsplash</a>.
       </div>
     </div>
@@ -1176,6 +1433,7 @@
   <!-- Scripts -->
   <script>
     (function() {
+      // Scroll reveal
       var observer = new IntersectionObserver(function(entries) {
         entries.forEach(function(entry) {
           if (entry.isIntersecting) {
@@ -1183,11 +1441,511 @@
             observer.unobserve(entry.target);
           }
         });
-      }, { threshold: 0.12 });
+      }, { threshold: 0.1, rootMargin: '0px 0px -32px 0px' });
 
       document.querySelectorAll('.reveal').forEach(function(el) {
         observer.observe(el);
       });
+
+      // Scroll progress hairline + nav elevation
+      var bar = document.getElementById('scroll-progress');
+      var nav = document.getElementById('site-nav');
+      var ticking = false;
+      function onScroll() {
+        if (!ticking) {
+          window.requestAnimationFrame(function() {
+            var y = window.scrollY || window.pageYOffset;
+            var max = document.documentElement.scrollHeight - window.innerHeight;
+            if (bar && max > 0) {
+              bar.style.transform = 'scaleX(' + Math.min(1, Math.max(0, y / max)) + ')';
+            }
+            if (nav) {
+              nav.classList.toggle('scrolled', y > 24);
+            }
+            ticking = false;
+          });
+          ticking = true;
+        }
+      }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      // Mobile drawer
+      var toggle = document.getElementById('nav-toggle');
+      var menu = document.getElementById('mobile-menu');
+      if (toggle && menu) {
+        toggle.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        menu.querySelectorAll('a').forEach(function(link) {
+          link.addEventListener('click', function() {
+            menu.classList.remove('open');
+            toggle.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      // =========================================================================
+      // LIVE 3D SPLIT-STEP FOURIER BPM SOLVER FOR THE ASPHERIC LIGHT SURFACE
+      // Exact paraxial wave PDE: ∂z E(x,z) = (i/2k) ∂x² E(x,z) + i k₀ Δn(x,z) E(x,z)
+      // Modes (zero academic wafer — pure optical topologies):
+      //   0 = V06 Dielectric Glass + Volumetric Caustics
+      //   1 = V04 Corporate Optical Ridgeline + Logit Readout
+      //   2 = V03 Exploded Vertical Pockels Cutaway
+      //   3 = V07 Complex Phase Wavefield (|E|² + arg E)
+      //   4 = V10 Precision 3D Iso-Contour Metrology
+      // =========================================================================
+      var canvas = document.getElementById('light-surface-canvas');
+      if (!canvas) return;
+      var ctx = canvas.getContext('2d');
+      var modeButtons = document.querySelectorAll('.mode-btn');
+      var modeNote = document.getElementById('bench-mode-note');
+      var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var NX = 128, NZ = 60;
+      var MODE_NOTES = [
+        'Dielectric LiNbO₃ Light Surface — volumetric multi-mode optical caustics',
+        '60-slice occluded BPM interference over Δn(x,z) + live spatial logit readout',
+        'Vertical Pockels coupling: upper Δn(x,z) weight pattern → lower LiNbO₃ wave',
+        'Complex optical field: height = |E(x,z)|², hue = coherent phase arg(E)',
+        '3D iso-intensity metrology contours with z=0, z=L/2, and z=L cross-sections'
+      ];
+
+      function fft(re, im, invert) {
+        var n = re.length;
+        for (var i = 1, j = 0; i < n; i++) {
+          var bit = n >> 1;
+          for (; j & bit; bit >>= 1) j ^= bit;
+          j ^= bit;
+          if (i < j) {
+            var tr = re[i]; re[i] = re[j]; re[j] = tr;
+            var ti = im[i]; im[i] = im[j]; im[j] = ti;
+          }
+        }
+        for (var len = 2; len <= n; len <<= 1) {
+          var ang = (2 * Math.PI / len) * (invert ? -1 : 1);
+          var wlenRe = Math.cos(ang), wlenIm = Math.sin(ang);
+          for (var i2 = 0; i2 < n; i2 += len) {
+            var wRe = 1, wIm = 0;
+            for (var j2 = 0; j2 < (len >> 1); j2++) {
+              var uRe = re[i2 + j2], uIm = im[i2 + j2];
+              var vRe = re[i2 + j2 + (len >> 1)] * wRe - im[i2 + j2 + (len >> 1)] * wIm;
+              var vIm = re[i2 + j2 + (len >> 1)] * wIm + im[i2 + j2 + (len >> 1)] * wRe;
+              re[i2 + j2] = uRe + vRe; im[i2 + j2] = uIm + vIm;
+              re[i2 + j2 + (len >> 1)] = uRe - vRe; im[i2 + j2 + (len >> 1)] = uIm - vIm;
+              var nwRe = wRe * wlenRe - wIm * wlenIm;
+              wIm = wRe * wlenIm + wIm * wlenRe;
+              wRe = nwRe;
+            }
+          }
+        }
+        if (invert) {
+          for (var k = 0; k < n; k++) { re[k] /= n; im[k] /= n; }
+        }
+      }
+
+      var dz = 0.046, kDiff = 0.0155, k0 = 12.8;
+      var propRe = new Float64Array(NX), propIm = new Float64Array(NX), absWin = new Float64Array(NX), xCoords = new Float32Array(NX), edgeWin = new Float32Array(NX);
+      for (var i0 = 0; i0 < NX; i0++) {
+        var kIdx = i0 < NX / 2 ? i0 : i0 - NX;
+        var phi = -kDiff * kIdx * kIdx * dz;
+        propRe[i0] = Math.cos(phi); propIm[i0] = Math.sin(phi);
+        var xv = (i0 / (NX - 1)) * 2 - 1;
+        xCoords[i0] = xv;
+        absWin[i0] = Math.exp(-0.14 * Math.pow(Math.abs(xv), 10));
+        edgeWin[i0] = Math.exp(-Math.pow(xv / 0.88, 8));
+      }
+
+      var inputRe = new Float64Array(NX);
+      var peaks = [
+        { c: -0.34, a: 0.52, s: 0.022 }, { c: -0.22, a: 1.00, s: 0.024 },
+        { c: -0.14, a: 0.72, s: 0.020 }, { c: -0.02, a: 0.88, s: 0.024 },
+        { c:  0.11, a: 0.64, s: 0.022 }, { c:  0.22, a: 0.78, s: 0.025 },
+        { c:  0.34, a: 0.42, s: 0.022 }
+      ];
+      for (var ix0 = 0; ix0 < NX; ix0++) {
+        var val0 = 0;
+        for (var pk = 0; pk < peaks.length; pk++) val0 += peaks[pk].a * Math.exp(-Math.pow((xCoords[ix0] - peaks[pk].c) / peaks[pk].s, 2));
+        inputRe[ix0] = val0;
+      }
+
+      var reBuf = new Float64Array(NX), imBuf = new Float64Array(NX);
+      var dnGrid = [], intGrid = [], phaseGrid = [];
+      for (var iz0 = 0; iz0 < NZ; iz0++) {
+        dnGrid.push(new Float32Array(NX));
+        intGrid.push(new Float32Array(NX));
+        phaseGrid.push(new Float32Array(NX));
+      }
+
+      function solveBPM(phaseShift) {
+        reBuf.set(inputRe);
+        imBuf.fill(0);
+        var maxI = 0.001;
+        for (var iz = 0; iz < NZ; iz++) {
+          var z = iz / (NZ - 1);
+          var dnRow = dnGrid[iz], iRow = intGrid[iz], pRow = phaseGrid[iz];
+          var sinZ5 = Math.sin(z * 5.2 + phaseShift), sinZ3 = Math.sin(z * 3.8 - phaseShift),
+              cosZ6 = Math.cos(z * 6.5 + phaseShift), sinZ4 = Math.sin(z * 4.1),
+              sinG = Math.sin(z * 3.2 + phaseShift) * 1.4;
+          for (var ix = 0; ix < NX; ix++) {
+            var x = xCoords[ix];
+            var I = reBuf[ix] * reBuf[ix] + imBuf[ix] * imBuf[ix];
+            iRow[ix] = I;
+            pRow[ix] = Math.atan2(imBuf[ix], reBuf[ix]);
+            if (I > maxI) maxI = I;
+            var s1 = Math.exp(-Math.pow((x + 0.34 * (1 - z) - 0.14 * sinZ5) / 0.10, 2));
+            var s2 = Math.exp(-Math.pow((x - 0.30 * (1 - 0.65 * z) + 0.18 * sinZ3) / 0.09, 2));
+            var s3 = Math.exp(-Math.pow((x + 0.06 * cosZ6 - 0.22 * z) / 0.085, 2));
+            var s4 = Math.exp(-Math.pow((x - 0.10 + 0.28 * z - 0.08 * sinZ4) / 0.11, 2));
+            var grating = 0.42 * Math.sin(x * 16.5 + sinG) + 0.28 * Math.cos(x * 27.0 - z * 4.2 + phaseShift) + 0.22 * Math.sin(x * 9.5 + z * 5.8);
+            var grin = 0.55 * Math.exp(-Math.pow((x - 0.12 * z) / 0.58, 2));
+            dnRow[ix] = edgeWin[ix] * (0.65 * s1 + 0.62 * s2 + 0.58 * s3 + 0.55 * s4 + 0.48 * grating + grin);
+          }
+          for (var ix2 = 0; ix2 < NX; ix2++) {
+            var th = k0 * dnRow[ix2] * dz * 0.5;
+            var c = Math.cos(th), s = Math.sin(th);
+            var nr = reBuf[ix2] * c - imBuf[ix2] * s;
+            imBuf[ix2] = reBuf[ix2] * s + imBuf[ix2] * c;
+            reBuf[ix2] = nr;
+          }
+          fft(reBuf, imBuf, false);
+          for (var ik = 0; ik < NX; ik++) {
+            var nr2 = reBuf[ik] * propRe[ik] - imBuf[ik] * propIm[ik];
+            imBuf[ik] = reBuf[ik] * propIm[ik] + imBuf[ik] * propRe[ik];
+            reBuf[ik] = nr2;
+          }
+          fft(reBuf, imBuf, true);
+          for (var ix3 = 0; ix3 < NX; ix3++) {
+            var th2 = k0 * dnRow[ix3] * dz * 0.5;
+            var c2 = Math.cos(th2), s2b = Math.sin(th2);
+            var nr3 = (reBuf[ix3] * c2 - imBuf[ix3] * s2b) * absWin[ix3];
+            imBuf[ix3] = (reBuf[ix3] * s2b + imBuf[ix3] * c2) * absWin[ix3];
+            reBuf[ix3] = nr3;
+          }
+        }
+        for (var iz2 = 0; iz2 < NZ; iz2++) {
+          var row = intGrid[iz2], rMax = 0.001;
+          for (var ix4 = 0; ix4 < NX; ix4++) if (row[ix4] > rMax) rMax = row[ix4];
+          var norm = maxI * 0.52 + rMax * 0.48;
+          for (var ix5 = 0; ix5 < NX; ix5++) row[ix5] = Math.min(1, Math.pow(row[ix5] / norm, 0.58));
+        }
+      }
+
+      function iso(u, v, h, ox, oy, ux, uy, vx, vy, hScale) {
+        return { x: ox + (u - 0.5) * ux + (v - 0.5) * vx, y: oy + (u - 0.5) * uy + (v - 0.5) * vy - h * hScale };
+      }
+
+      var VW = 900, VH = 410;
+      var activeMode = 0, inView = true, dpr = 1, cw = 900, ch = 410;
+
+      function setMode(idx) {
+        activeMode = idx % 5;
+        modeButtons.forEach(function(btn, i) {
+          var on = i === activeMode;
+          btn.classList.toggle('active', on);
+          btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        if (modeNote) modeNote.textContent = MODE_NOTES[activeMode];
+        renderScene(lastPhase);
+      }
+
+      modeButtons.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          setMode(parseInt(btn.getAttribute('data-mode'), 10) || 0);
+        });
+      });
+
+      var lastPhase = 0.4;
+      function renderScene(phaseVal) {
+        lastPhase = phaseVal;
+        solveBPM(phaseVal);
+
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, cw, ch);
+
+        var scale = Math.min(cw / VW, ch / VH);
+        var tx = (cw - VW * scale) * 0.5;
+        var ty = (ch - VH * scale) * 0.5;
+        ctx.translate(tx, ty);
+        ctx.scale(scale, scale);
+
+        ctx.strokeStyle = 'rgba(148,184,224,0.04)'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (var gx = 32; gx < VW; gx += 32) { ctx.moveTo(gx, 0); ctx.lineTo(gx, VH); }
+        for (var gy = 32; gy < VH; gy += 32) { ctx.moveTo(0, gy); ctx.lineTo(VW, gy); }
+        ctx.stroke();
+
+        if (activeMode === 0) {
+          // V06: Dielectric Glass Slab + Volumetric Caustics (zero academic wafer)
+          var ox = 450, oy = 232, ux = 355, uy = -88, vx = 315, vy = 122, hScale = 76;
+          var c00=iso(0,0,0,ox,oy,ux,uy,vx,vy,1), c10=iso(1,0,0,ox,oy,ux,uy,vx,vy,1),
+              c11=iso(1,1,0,ox,oy,ux,uy,vx,vy,1), c01=iso(0,1,0,ox,oy,ux,uy,vx,vy,1);
+          var th = 36;
+          var gL = ctx.createLinearGradient(c00.x,c00.y,c01.x,c01.y+th);
+          gL.addColorStop(0,'rgba(74,147,212,0.34)'); gL.addColorStop(0.5,'rgba(15,24,44,0.88)'); gL.addColorStop(1,'rgba(74,147,212,0.24)');
+          ctx.fillStyle = gL;
+          ctx.beginPath(); ctx.moveTo(c00.x,c00.y); ctx.lineTo(c01.x,c01.y); ctx.lineTo(c01.x,c01.y+th); ctx.lineTo(c00.x,c00.y+th); ctx.closePath(); ctx.fill();
+          var gR = ctx.createLinearGradient(c01.x,c01.y,c11.x,c11.y+th);
+          gR.addColorStop(0,'rgba(74,147,212,0.26)'); gR.addColorStop(0.5,'rgba(10,16,30,0.92)'); gR.addColorStop(1,'rgba(186,230,253,0.22)');
+          ctx.fillStyle = gR;
+          ctx.beginPath(); ctx.moveTo(c01.x,c01.y); ctx.lineTo(c11.x,c11.y); ctx.lineTo(c11.x,c11.y+th); ctx.lineTo(c01.x,c01.y+th); ctx.closePath(); ctx.fill();
+          var gT = ctx.createLinearGradient(c00.x,c00.y,c11.x,c11.y);
+          gT.addColorStop(0,'rgba(30,52,88,0.6)'); gT.addColorStop(0.5,'rgba(12,20,38,0.82)'); gT.addColorStop(1,'rgba(46,117,182,0.24)');
+          ctx.fillStyle = gT;
+          ctx.beginPath(); ctx.moveTo(c00.x,c00.y); ctx.lineTo(c10.x,c10.y); ctx.lineTo(c11.x,c11.y); ctx.lineTo(c01.x,c01.y); ctx.closePath(); ctx.fill();
+
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (var iz = 0; iz < NZ; iz += 2) {
+            var v = iz/(NZ-1), row = intGrid[iz];
+            ctx.beginPath();
+            for (var ix = 0; ix < NX; ix++) {
+              var pt = iso(ix/(NX-1), v, row[ix], ox, oy + 6, ux, uy, vx, vy, hScale);
+              if (ix === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+            }
+            ctx.strokeStyle = 'rgba(110,179,240,' + (0.14 + 0.28 * v).toFixed(2) + ')';
+            ctx.lineWidth = 1.25; ctx.stroke();
+          }
+          for (var ix2 = 8; ix2 < NX - 8; ix2 += 3) {
+            var u = ix2/(NX-1);
+            ctx.beginPath();
+            for (var iz2 = 0; iz2 < NZ; iz2++) {
+              var pt2 = iso(u, iz2/(NZ-1), intGrid[iz2][ix2], ox, oy + 6, ux, uy, vx, vy, hScale);
+              if (iz2 === 0) ctx.moveTo(pt2.x, pt2.y); else ctx.lineTo(pt2.x, pt2.y);
+            }
+            var hue = (350 - u * 185 + 360) % 360;
+            ctx.strokeStyle = 'hsla(' + hue.toFixed(0) + ', 78%, 62%, 0.24)';
+            ctx.lineWidth = 1.3; ctx.stroke();
+          }
+          ctx.restore();
+          ctx.strokeStyle = 'rgba(186,230,253,0.48)'; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(c00.x,c00.y); ctx.lineTo(c10.x,c10.y); ctx.lineTo(c11.x,c11.y); ctx.lineTo(c01.x,c01.y); ctx.closePath(); ctx.stroke();
+        } else if (activeMode === 1) {
+          // V04: Corporate Optical Ridgeline + 10-Bin Logit Detector Readout
+          var ox3 = 392, oy3 = 240, ux3 = 325, uy3 = -86, vx3 = 315, vy3 = 124, hS3 = 86;
+          var f00=iso(0,0,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3), f10=iso(1,0,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3),
+              f11=iso(1,1,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3), f01=iso(0,1,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3);
+          ctx.save();
+          ctx.beginPath(); ctx.moveTo(f00.x,f00.y); ctx.lineTo(f10.x,f10.y); ctx.lineTo(f11.x,f11.y); ctx.lineTo(f01.x,f01.y); ctx.closePath();
+          ctx.fillStyle = 'rgba(10,18,32,0.92)'; ctx.fill(); ctx.clip();
+          for (var izF = 0; izF < NZ; izF += 2) {
+            var vF0 = izF/(NZ-1), vF1 = Math.min(1,(izF+2)/(NZ-1));
+            for (var ixF = 0; ixF < NX; ixF += 3) {
+              var valF = Math.max(0, Math.min(1, (dnGrid[izF][ixF]+0.2)*0.48));
+              if (valF < 0.16) continue;
+              var uF0 = ixF/(NX-1), uF1 = Math.min(1,(ixF+3)/(NX-1));
+              var s00=iso(uF0,vF0,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3), s10=iso(uF1,vF0,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3),
+                  s11=iso(uF1,vF1,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3), s01=iso(uF0,vF1,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3);
+              ctx.fillStyle = 'rgba(52,211,153,' + (valF * 0.28).toFixed(2) + ')';
+              ctx.beginPath(); ctx.moveTo(s00.x,s00.y); ctx.lineTo(s10.x,s10.y); ctx.lineTo(s11.x,s11.y); ctx.lineTo(s01.x,s01.y); ctx.closePath(); ctx.fill();
+            }
+          }
+          ctx.restore();
+          for (var izR = 0; izR < NZ; izR++) {
+            var vR = izR/(NZ-1), rowR = intGrid[izR];
+            var pSR=iso(0,vR,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3), pER=iso(1,vR,0,ox3,oy3,ux3,uy3,vx3,vy3,hS3);
+            ctx.beginPath();
+            for (var ixR = 0; ixR < NX; ixR++) {
+              var ptR = iso(ixR/(NX-1), vR, rowR[ixR], ox3, oy3, ux3, uy3, vx3, vy3, hS3);
+              if (ixR === 0) ctx.moveTo(ptR.x, ptR.y); else ctx.lineTo(ptR.x, ptR.y);
+            }
+            ctx.lineTo(pER.x,pER.y); ctx.lineTo(pSR.x,pSR.y); ctx.closePath();
+            var fg = ctx.createLinearGradient(0, pSR.y - 84, 0, pER.y);
+            fg.addColorStop(0, 'rgba(74,147,212,' + (0.18 + 0.18 * vR).toFixed(2) + ')');
+            fg.addColorStop(1, 'rgba(9,14,26,0.88)');
+            ctx.fillStyle = fg; ctx.fill();
+            ctx.beginPath();
+            for (var ixR2 = 0; ixR2 < NX; ixR2++) {
+              var ptR2 = iso(ixR2/(NX-1), vR, rowR[ixR2], ox3, oy3, ux3, uy3, vx3, vy3, hS3);
+              if (ixR2 === 0) ctx.moveTo(ptR2.x, ptR2.y); else ctx.lineTo(ptR2.x, ptR2.y);
+            }
+            var isE = izR === 0 || izR === NZ - 1;
+            ctx.strokeStyle = isE ? '#e0f2fe' : 'rgba(110,179,240,' + (0.24 + 0.7 * vR).toFixed(2) + ')';
+            ctx.lineWidth = isE ? 1.85 : 1.05; ctx.stroke();
+          }
+          var bins = 10, outR = intGrid[NZ - 1];
+          ctx.fillStyle = 'rgba(13,20,35,0.88)'; ctx.strokeStyle = 'rgba(148,184,224,0.22)';
+          ctx.beginPath(); ctx.roundRect(732, 108, 148, 188, 10); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#4a93d4'; ctx.font = '600 9.5px "JetBrains Mono", monospace'; ctx.fillText('LOGITS |E(x,L)|²', 746, 128);
+          var maxB = 0.01, bVals = [];
+          for (var b = 0; b < bins; b++) {
+            var sumB = 0, aB = Math.floor((b/bins)*NX), cB = Math.floor(((b+1)/bins)*NX);
+            for (var kB = aB; kB < cB; kB++) sumB += outR[kB];
+            var avgB = sumB / (cB - aB); bVals.push(avgB); if (avgB > maxB) maxB = avgB;
+          }
+          for (var b2 = 0; b2 < bins; b2++) {
+            var normB = bVals[b2] / maxB, bx = 746 + b2 * 12.2, bh = Math.max(5, normB * 124);
+            ctx.fillStyle = normB > 0.92 ? '#38bdf8' : 'rgba(148,184,224,0.34)';
+            ctx.beginPath(); ctx.roundRect(bx, 274 - bh, 8.5, bh, 2); ctx.fill();
+            ctx.fillStyle = '#64748b'; ctx.font = '400 8px "JetBrains Mono", monospace'; ctx.fillText(String(b2), bx + 2, 287);
+          }
+        } else if (activeMode === 2) {
+          // V03: Exploded Vertical Pockels Cutaway
+          var ox2 = 385, ux2 = 300, uy2 = -74, vx2 = 265, vy2 = 108, oyBot = 282, hS2 = 64;
+          var b00=iso(0,0,0,ox2,oyBot,ux2,uy2,vx2,vy2,hS2), b10=iso(1,0,0,ox2,oyBot,ux2,uy2,vx2,vy2,hS2),
+              b11=iso(1,1,0,ox2,oyBot,ux2,uy2,vx2,vy2,hS2), b01=iso(0,1,0,ox2,oyBot,ux2,uy2,vx2,vy2,hS2);
+          ctx.fillStyle = 'rgba(11,17,32,0.92)'; ctx.strokeStyle = 'rgba(74,147,212,0.45)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(b00.x,b00.y); ctx.lineTo(b10.x,b10.y); ctx.lineTo(b11.x,b11.y); ctx.lineTo(b01.x,b01.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+          for (var izB = 0; izB < NZ; izB++) {
+            var vB = izB/(NZ-1), rowB = intGrid[izB];
+            ctx.beginPath();
+            for (var ixB = 0; ixB < NX; ixB++) {
+              var ptB = iso(ixB/(NX-1), vB, rowB[ixB], ox2, oyBot, ux2, uy2, vx2, vy2, hS2);
+              if (ixB === 0) ctx.moveTo(ptB.x, ptB.y); else ctx.lineTo(ptB.x, ptB.y);
+            }
+            var pEB=iso(1,vB,0,ox2,oyBot,ux2,uy2,vx2,vy2,hS2), pSB=iso(0,vB,0,ox2,oyBot,ux2,uy2,vx2,vy2,hS2);
+            ctx.lineTo(pEB.x,pEB.y); ctx.lineTo(pSB.x,pSB.y); ctx.closePath();
+            ctx.fillStyle = 'rgba(9,14,26,0.78)'; ctx.fill();
+            ctx.beginPath();
+            for (var ixB2 = 0; ixB2 < NX; ixB2++) {
+              var ptB2 = iso(ixB2/(NX-1), vB, rowB[ixB2], ox2, oyBot, ux2, uy2, vx2, vy2, hS2);
+              if (ixB2 === 0) ctx.moveTo(ptB2.x, ptB2.y); else ctx.lineTo(ptB2.x, ptB2.y);
+            }
+            ctx.strokeStyle = 'rgba(110,179,240,' + (0.22 + 0.72 * vB).toFixed(2) + ')'; ctx.lineWidth = 1.1; ctx.stroke();
+          }
+          var oyTop = 132;
+          ctx.strokeStyle = 'rgba(74,222,128,0.28)'; ctx.setLineDash([3,4]); ctx.lineWidth = 1;
+          for (var uL = 0.16; uL <= 0.85; uL += 0.34) {
+            for (var vL = 0.16; vL <= 0.85; vL += 0.34) {
+              var qT = iso(uL,vL,0,ox2,oyTop,ux2,uy2,vx2,vy2,1), qB = iso(uL,vL,0,ox2,oyBot,ux2,uy2,vx2,vy2,1);
+              ctx.beginPath(); ctx.moveTo(qT.x,qT.y); ctx.lineTo(qB.x,qB.y); ctx.stroke();
+            }
+          }
+          ctx.setLineDash([]);
+          var t00=iso(0,0,0,ox2,oyTop,ux2,uy2,vx2,vy2,1), t10=iso(1,0,0,ox2,oyTop,ux2,uy2,vx2,vy2,1),
+              t11=iso(1,1,0,ox2,oyTop,ux2,uy2,vx2,vy2,1), t01=iso(0,1,0,ox2,oyTop,ux2,uy2,vx2,vy2,1);
+          ctx.save();
+          ctx.beginPath(); ctx.moveTo(t00.x,t00.y); ctx.lineTo(t10.x,t10.y); ctx.lineTo(t11.x,t11.y); ctx.lineTo(t01.x,t01.y); ctx.closePath();
+          ctx.fillStyle = 'rgba(15,44,34,0.66)'; ctx.fill(); ctx.clip();
+          for (var izT = 0; izT < NZ; izT += 2) {
+            var vT0 = izT/(NZ-1), vT1 = Math.min(1,(izT+2)/(NZ-1));
+            for (var ixT = 0; ixT < NX; ixT += 3) {
+              var valT = Math.max(0, Math.min(1, (dnGrid[izT][ixT]+0.3)*0.48));
+              if (valT < 0.14) continue;
+              var uT0 = ixT/(NX-1), uT1 = Math.min(1,(ixT+3)/(NX-1));
+              var r00=iso(uT0,vT0,0,ox2,oyTop,ux2,uy2,vx2,vy2,1), r10=iso(uT1,vT0,0,ox2,oyTop,ux2,uy2,vx2,vy2,1),
+                  r11=iso(uT1,vT1,0,ox2,oyTop,ux2,uy2,vx2,vy2,1), r01=iso(uT0,vT1,0,ox2,oyTop,ux2,uy2,vx2,vy2,1);
+              ctx.fillStyle = 'rgba(74,222,128,' + (valT * 0.52).toFixed(2) + ')';
+              ctx.beginPath(); ctx.moveTo(r00.x,r00.y); ctx.lineTo(r10.x,r10.y); ctx.lineTo(r11.x,r11.y); ctx.lineTo(r01.x,r01.y); ctx.closePath(); ctx.fill();
+            }
+          }
+          ctx.restore();
+          ctx.strokeStyle = 'rgba(74,222,128,0.6)'; ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(t00.x,t00.y); ctx.lineTo(t10.x,t10.y); ctx.lineTo(t11.x,t11.y); ctx.lineTo(t01.x,t01.y); ctx.closePath(); ctx.stroke();
+          var notes = [
+            { y: 120, col: '#4ade80', t: '01 · WEIGHT PROJECTION Δn(x,z)', s: 'Compiled model weights as index' },
+            { y: 198, col: '#94a3b8', t: '02 · POCKELS E-FIELD COUPLING', s: 'Electro-optic refractive shift' },
+            { y: 280, col: '#6eb3f0', t: '03 · LiNbO₃ WAVEGUIDE |E|²', s: 'Continuous light multiply' }
+          ];
+          for (var ni = 0; ni < notes.length; ni++) {
+            ctx.fillStyle = notes[ni].col; ctx.font = '600 10px "JetBrains Mono", monospace'; ctx.fillText(notes[ni].t, 678, notes[ni].y);
+            ctx.fillStyle = '#6b7d9e'; ctx.font = '400 9.5px "JetBrains Mono", monospace'; ctx.fillText(notes[ni].s, 678, notes[ni].y + 14);
+          }
+        } else if (activeMode === 3) {
+          // V07: Complex Phase Wavefield (|E|² Height + arg(E) Hue)
+          var ox7 = 450, oy7 = 248, ux7 = 350, uy7 = -88, vx7 = 320, vy7 = 132, hS7 = 90;
+          for (var iz7 = 0; iz7 < NZ - 1; iz7++) {
+            var v70 = iz7/(NZ-1), v71 = (iz7+1)/(NZ-1);
+            for (var ix7 = NX - 3; ix7 >= 0; ix7 -= 2) {
+              var u70 = ix7/(NX-1), u71 = (ix7+2)/(NX-1);
+              var h00=intGrid[iz7][ix7], h10=intGrid[iz7][ix7+2], h11=intGrid[iz7+1][ix7+2], h01=intGrid[iz7+1][ix7];
+              var avgH = (h00+h10+h11+h01)*0.25;
+              var pNorm = (phaseGrid[iz7][ix7] + Math.PI) / (2 * Math.PI);
+              var hue7 = 200 + Math.sin(pNorm * Math.PI * 2) * 52;
+              var lum7 = 8 + avgH * 58, sat7 = 42 + avgH * 46;
+              var q70=iso(u70,v70,h00,ox7,oy7,ux7,uy7,vx7,vy7,hS7), q71=iso(u71,v70,h10,ox7,oy7,ux7,uy7,vx7,vy7,hS7),
+                  q72=iso(u71,v71,h11,ox7,oy7,ux7,uy7,vx7,vy7,hS7), q73=iso(u70,v71,h01,ox7,oy7,ux7,uy7,vx7,vy7,hS7);
+              ctx.fillStyle = 'hsl(' + hue7.toFixed(0) + ',' + sat7.toFixed(0) + '%,' + lum7.toFixed(0) + '%)';
+              ctx.beginPath(); ctx.moveTo(q70.x,q70.y); ctx.lineTo(q71.x,q71.y); ctx.lineTo(q72.x,q72.y); ctx.lineTo(q73.x,q73.y); ctx.closePath(); ctx.fill();
+            }
+          }
+          ctx.fillStyle = '#7e8fa8'; ctx.font = '400 9.5px "JetBrains Mono", monospace';
+          ctx.fillText('OPTICAL PHASE arg(E): -π', 628, 34);
+          var lg = ctx.createLinearGradient(772, 0, 868, 0);
+          lg.addColorStop(0,'hsl(200,82%,55%)'); lg.addColorStop(0.25,'hsl(252,82%,60%)');
+          lg.addColorStop(0.5,'hsl(200,82%,55%)'); lg.addColorStop(0.75,'hsl(148,82%,52%)'); lg.addColorStop(1,'hsl(200,82%,55%)');
+          ctx.fillStyle = lg; ctx.fillRect(772, 26, 96, 8);
+          ctx.fillStyle = '#7e8fa8'; ctx.fillText('+π', 873, 34);
+        } else {
+          // V10: Precision 3D Iso-Contour Metrology
+          var ox10 = 450, oy10 = 248, ux10 = 340, uy10 = -88, vx10 = 310, vy10 = 128, hS10 = 88;
+          var p00=iso(0,0,0,ox10,oy10,ux10,uy10,vx10,vy10,hS10), p10=iso(1,0,0,ox10,oy10,ux10,uy10,vx10,vy10,hS10),
+              p11=iso(1,1,0,ox10,oy10,ux10,uy10,vx10,vy10,hS10), p01=iso(0,1,0,ox10,oy10,ux10,uy10,vx10,vy10,hS10);
+          ctx.fillStyle = 'rgba(11,17,32,0.9)'; ctx.strokeStyle = 'rgba(148,184,224,0.22)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(p00.x,p00.y); ctx.lineTo(p10.x,p10.y); ctx.lineTo(p11.x,p11.y); ctx.lineTo(p01.x,p01.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+          var levels = [0.24, 0.38, 0.52, 0.66, 0.80];
+          for (var li = 0; li < levels.length; li++) {
+            var lv = levels[li];
+            ctx.strokeStyle = li >= 3 ? 'rgba(224,242,254,' + (0.58 + li*0.08).toFixed(2) + ')' : 'rgba(74,147,212,' + (0.34 + li*0.14).toFixed(2) + ')';
+            ctx.lineWidth = li >= 3 ? 1.3 : 0.95;
+            ctx.beginPath();
+            for (var iz10 = 0; iz10 < NZ - 1; iz10++) {
+              for (var ix10 = 0; ix10 < NX - 1; ix10++) {
+                var a = intGrid[iz10][ix10] - lv, b = intGrid[iz10][ix10+1] - lv,
+                    c = intGrid[iz10+1][ix10+1] - lv, d = intGrid[iz10+1][ix10] - lv;
+                var pts = [];
+                if ((a < 0) !== (b < 0)) pts.push({ u: (ix10 + a/(a-b))/(NX-1), v: iz10/(NZ-1) });
+                if ((b < 0) !== (c < 0)) pts.push({ u: (ix10+1)/(NX-1), v: (iz10 + b/(b-c))/(NZ-1) });
+                if ((c < 0) !== (d < 0)) pts.push({ u: (ix10 + d/(d-c))/(NX-1), v: (iz10+1)/(NZ-1) });
+                if ((d < 0) !== (a < 0)) pts.push({ u: ix10/(NX-1), v: (iz10 + a/(a-d))/(NZ-1) });
+                if (pts.length >= 2) {
+                  var m0 = iso(pts[0].u, pts[0].v, lv, ox10, oy10, ux10, uy10, vx10, vy10, hS10);
+                  var m1 = iso(pts[1].u, pts[1].v, lv, ox10, oy10, ux10, uy10, vx10, vy10, hS10);
+                  ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y);
+                }
+              }
+            }
+            ctx.stroke();
+          }
+          var slices = [0, Math.floor(NZ/2), NZ - 1], sCols = ['#fb7185', '#34d399', '#38bdf8'];
+          for (var si = 0; si < slices.length; si++) {
+            var izS = slices[si], vS = izS/(NZ-1);
+            ctx.beginPath();
+            for (var ixS = 0; ixS < NX; ixS++) {
+              var ptS = iso(ixS/(NX-1), vS, intGrid[izS][ixS], ox10, oy10, ux10, uy10, vx10, vy10, hS10);
+              if (ixS === 0) ctx.moveTo(ptS.x, ptS.y); else ctx.lineTo(ptS.x, ptS.y);
+            }
+            ctx.strokeStyle = sCols[si]; ctx.lineWidth = 2.0; ctx.stroke();
+          }
+          ctx.font = '600 9.5px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#fb7185'; ctx.fillText('z = 0 (INPUT)', 116, 214);
+          ctx.fillStyle = '#34d399'; ctx.fillText('z = L/2 (INTERFERENCE)', 540, 108);
+          ctx.fillStyle = '#38bdf8'; ctx.fillText('z = L (LOGIT OUTPUT)', 690, 306);
+        }
+        ctx.restore();
+      }
+
+      function resize() {
+        var rect = canvas.parentElement.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cw = Math.max(300, Math.round(rect.width));
+        ch = Math.max(180, Math.round(rect.height));
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+        renderScene(lastPhase);
+      }
+
+      resize();
+      window.addEventListener('resize', resize, { passive: true });
+
+      var benchObserver = new IntersectionObserver(function(entries) {
+        inView = entries[0].isIntersecting;
+      }, { threshold: 0.05 });
+      benchObserver.observe(canvas);
+
+      if (!reducedMotion) {
+        var lastT = 0;
+        function loop(now) {
+          if (inView && now - lastT > 36) {
+            lastT = now;
+            renderScene(0.4 + now * 0.00055);
+          }
+          window.requestAnimationFrame(loop);
+        }
+        window.requestAnimationFrame(loop);
+      }
     })();
   </script>
 </body>

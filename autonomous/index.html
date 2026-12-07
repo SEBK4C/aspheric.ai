@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <title>Aspheric AI — The Autonomous Company Layer</title>
+  <meta name="description" content="How Aspheric, Inc. operates as an autonomous company through our AI operations team and Jane (AI executive layer), and our open-source, self-hosted DevOps offering across Omarchy, NixOS, and Mac.">
+  <link rel="canonical" href="https://aspheric.ai/autonomous/">
+  <meta property="og:title" content="Aspheric AI — The Autonomous Company Layer">
+  <meta property="og:description" content="Open-source, self-hosted DevOps with zero vendor lock-in and software + security lifecycle by default — coordinated by Jane across Omarchy, NixOS, and Mac.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://aspheric.ai/autonomous/">
+  <meta property="og:image" content="https://aspheric.ai/assets/brand/og-autonomous.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Aspheric AI — The Autonomous Company Layer">
+  <meta name="twitter:description" content="Open-source, self-hosted autonomous company infrastructure across Omarchy, NixOS, and Mac.">
+  <meta name="twitter:image" content="https://aspheric.ai/assets/brand/og-autonomous.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/brand/aspheric-mark-dark.svg">
+  <link rel="apple-touch-icon" href="../assets/brand/linkedin-avatar-dark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-void: #070b14;
+      --bg-primary: #0b1120;
+      --bg-elevated: #10182b;
+      --bg-card: rgba(13, 20, 36, 0.72);
+      --bg-card-hover: rgba(18, 28, 50, 0.84);
+      --border-subtle: rgba(148, 184, 224, 0.11);
+      --border-hover: rgba(74, 147, 212, 0.34);
+      --text-primary: #eef1f7;
+      --text-secondary: #94a1b8;
+      --text-dim: #5c6b86;
+
+      --blue: #2E75B6;
+      --blue-light: #4a93d4;
+      --blue-glow: rgba(46, 117, 182, 0.16);
+      --blue-glow-strong: rgba(46, 117, 182, 0.34);
+
+      --amber: #D4A017;
+      --red: #C0392B;
+      --green: #2E8B57;
+      --green-light: #3da86b;
+      --light: #F2F2F2;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 88px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      background: var(--bg-void);
+    }
+
+    body {
+      font-family: 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-void);
+      color: var(--text-primary);
+      line-height: 1.7;
+      overflow-x: clip;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    a, button {
+      touch-action: manipulation;
+    }
+
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--blue), var(--blue-light), #9bc7f0);
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      z-index: 200;
+      pointer-events: none;
+      opacity: 0.85;
+      will-change: transform;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(46, 117, 182, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(46, 117, 182, 0.028) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 28%, black 18%, transparent 72%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 28%, black 18%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 65% 45% at 50% 0%, rgba(46, 117, 182, 0.12), transparent 65%),
+        radial-gradient(ellipse at center, transparent 42%, var(--bg-void) 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .noise {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.018;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 256px 256px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding-left: max(24px, env(safe-area-inset-left));
+      padding-right: max(24px, env(safe-area-inset-right));
+      position: relative;
+      z-index: 1;
+    }
+
+    section {
+      padding: 108px 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .section-divider {
+      max-width: 960px;
+      margin: 0 auto;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border-subtle), transparent);
+      position: relative;
+      z-index: 1;
+    }
+
+    h1, h2, h3 {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--blue-light);
+      display: inline-block;
+    }
+
+    .eyebrow {
+      color: var(--text-dim);
+      margin-bottom: 20px;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.75s var(--ease-out-expo),
+                  transform 0.75s var(--ease-out-expo);
+      will-change: opacity, transform;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-delay-1 { transition-delay: 0.08s; }
+    .reveal-delay-2 { transition-delay: 0.16s; }
+    .reveal-delay-3 { transition-delay: 0.24s; }
+
+    /* Navigation */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: calc(16px + env(safe-area-inset-top)) 0 16px;
+      background: rgba(6, 10, 18, 0.74);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border-bottom: 1px solid rgba(148, 184, 224, 0.08);
+      transition: padding 0.35s var(--ease-out-expo), background 0.35s ease, border-color 0.35s ease;
+    }
+
+    nav.scrolled {
+      padding: calc(12px + env(safe-area-inset-top)) 0 12px;
+      background: rgba(6, 10, 18, 0.92);
+      border-bottom-color: rgba(74, 147, 212, 0.16);
+    }
+
+    nav .container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .nav-logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: none;
+      letter-spacing: -0.025em;
+      min-height: 44px;
+    }
+
+    .nav-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--blue-light);
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(46, 117, 182, 0.12);
+      border: 1px solid rgba(74, 147, 212, 0.24);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .nav-item {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      letter-spacing: 0.02em;
+      transition: color 0.25s;
+    }
+
+    .nav-item:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-link {
+      color: var(--text-primary);
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.73rem;
+      padding: 8px 16px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 7px;
+      transition: all 0.28s var(--ease-out-expo);
+    }
+
+    .nav-link:hover {
+      color: var(--blue-light);
+      border-color: var(--border-hover);
+      background: var(--blue-glow);
+    }
+
+    .nav-toggle {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .mobile-menu {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 0 max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left));
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-height 0.35s var(--ease-out-expo), opacity 0.25s ease, padding 0.35s var(--ease-out-expo);
+    }
+
+    .mobile-menu.open {
+      max-height: 320px;
+      opacity: 1;
+      padding-top: 12px;
+      padding-bottom: 18px;
+      border-top: 1px solid var(--border-subtle);
+      margin-top: 10px;
+    }
+
+    .mobile-menu a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 46px;
+      padding: 0 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .mobile-menu a:hover,
+    .mobile-menu a:active {
+      background: rgba(46, 117, 182, 0.12);
+      color: var(--text-primary);
+    }
+
+    /* Hero */
+    .hero {
+      padding-top: calc(136px + env(safe-area-inset-top));
+      padding-bottom: 84px;
+      text-align: center;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(13, 20, 36, 0.5);
+      margin-bottom: 28px;
+      transition: all 0.25s var(--ease-out-expo);
+    }
+
+    .back-link:hover {
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+      background: var(--blue-glow);
+    }
+
+    .hero-title {
+      font-size: clamp(2.35rem, 5.6vw, 4.4rem);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      margin: 0 auto 22px;
+      max-width: 19ch;
+    }
+
+    .hero-title .accent,
+    h2 .accent {
+      color: var(--blue-light);
+      text-shadow: 0 0 48px var(--blue-glow);
+    }
+
+    .hero-lede {
+      max-width: 670px;
+      margin: 0 auto 16px;
+      font-size: clamp(1rem, 1.55vw, 1.16rem);
+      color: var(--text-secondary);
+      line-height: 1.75;
+    }
+
+    .hero-lede strong {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .hero-lede.dim {
+      color: var(--text-dim);
+      font-size: clamp(0.92rem, 1.35vw, 1rem);
+      margin-bottom: 36px;
+    }
+
+    .hero-ctas {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .cta-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 48px;
+      padding: 13px 26px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--light);
+      background: var(--blue);
+      border: 1px solid var(--blue);
+      border-radius: 9px;
+      text-decoration: none;
+      transition: transform 0.28s var(--ease-out-expo), background 0.28s ease, border-color 0.28s ease, box-shadow 0.35s var(--ease-out-expo);
+    }
+
+    .cta-button:hover {
+      background: var(--blue-light);
+      border-color: var(--blue-light);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px var(--blue-glow-strong);
+    }
+
+    .cta-button:active {
+      transform: scale(0.985);
+    }
+
+    .cta-button.secondary {
+      background: rgba(13, 20, 36, 0.55);
+      color: var(--blue-light);
+      border-color: var(--border-hover);
+    }
+
+    .cta-button.secondary:hover {
+      background: var(--blue-glow);
+      color: var(--text-primary);
+      border-color: var(--blue-light);
+    }
+
+    /* Sections & Grids */
+    .grid-section {
+      text-align: center;
+    }
+
+    .grid-section h2 {
+      font-size: clamp(1.75rem, 4vw, 2.55rem);
+      margin: 0 auto 16px;
+      max-width: 26ch;
+    }
+
+    .section-desc {
+      color: var(--text-secondary);
+      font-size: 1.04rem;
+      margin: 0 auto 44px;
+      max-width: 660px;
+    }
+
+    .pill-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin: 0 auto 44px;
+      max-width: 820px;
+    }
+
+    .pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+      color: var(--blue-light);
+      background: rgba(46, 117, 182, 0.1);
+      border: 1px solid rgba(74, 147, 212, 0.26);
+      padding: 7px 14px;
+      border-radius: 999px;
+    }
+
+    /* Escalation tiers (responsive flexbox instead of tiny scaled text on mobile) */
+    .escalation-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: stretch;
+      gap: 14px;
+      max-width: 1000px;
+      margin: 0 auto 36px;
+    }
+
+    .tier-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 26px 22px;
+      text-align: left;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: transform 0.35s var(--ease-out-expo), border-color 0.3s ease;
+    }
+
+    .tier-box:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-hover);
+    }
+
+    .tier-box.featured {
+      background: linear-gradient(160deg, rgba(46, 117, 182, 0.18), rgba(13, 20, 36, 0.85));
+      border-color: rgba(74, 147, 212, 0.48);
+      box-shadow: 0 12px 38px rgba(46, 117, 182, 0.14);
+    }
+
+    .tier-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .tier-kicker.amber { color: var(--amber); }
+    .tier-kicker.blue { color: var(--blue-light); }
+    .tier-kicker.green { color: var(--green-light); }
+
+    .tier-title {
+      font-size: 1.24rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .tier-desc {
+      font-size: 0.91rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .tier-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--blue-light);
+      opacity: 0.75;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      align-items: stretch;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    .step-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 32px 26px;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.4s var(--ease-out-expo), border-color 0.35s ease, background 0.35s ease, box-shadow 0.4s var(--ease-out-expo);
+    }
+
+    .step-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+    }
+
+    .step-card.accent-blue::before { background: linear-gradient(90deg, transparent, var(--blue-light), transparent); }
+    .step-card.accent-green::before { background: linear-gradient(90deg, transparent, var(--green-light), transparent); }
+    .step-card.accent-amber::before { background: linear-gradient(90deg, transparent, var(--amber), transparent); }
+
+    .step-card:hover {
+      border-color: var(--border-hover);
+      background: var(--bg-card-hover);
+      transform: translateY(-4px);
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.32), 0 0 36px rgba(46, 117, 182, 0.08);
+    }
+
+    .step-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .step-card.accent-blue .step-tag { color: var(--blue-light); }
+    .step-card.accent-green .step-tag { color: var(--green-light); }
+    .step-card.accent-amber .step-tag { color: var(--amber); }
+
+    .step-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      letter-spacing: -0.015em;
+    }
+
+    .step-desc {
+      font-size: 0.93rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      flex: 1;
+    }
+
+    .node-meta {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 184, 224, 0.1);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.69rem;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+    }
+
+    .section-footer {
+      margin: 44px auto 0;
+      max-width: 660px;
+      color: var(--text-secondary);
+      font-size: 0.98rem;
+      line-height: 1.8;
+    }
+
+    /* Contact */
+    .contact {
+      text-align: center;
+    }
+
+    .contact h2 {
+      font-size: clamp(1.75rem, 4vw, 2.45rem);
+      margin: 0 auto 18px;
+      max-width: 26ch;
+    }
+
+    .contact .body {
+      max-width: 600px;
+      margin: 0 auto 38px;
+      color: var(--text-secondary);
+      font-size: 1rem;
+    }
+
+    .contact-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 540px;
+      margin: 0 auto;
+      text-align: left;
+    }
+
+    .contact-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 62px;
+      padding: 18px 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      text-decoration: none;
+      transition: transform 0.3s var(--ease-out-expo), border-color 0.3s ease, background 0.3s ease;
+    }
+
+    .contact-row:hover {
+      border-color: var(--border-hover);
+      background: var(--bg-card-hover);
+      transform: translateY(-2px);
+    }
+
+    .contact-role {
+      font-size: 0.96rem;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .contact-email {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--blue-light);
+    }
+
+    /* Footer */
+    footer {
+      position: relative;
+      z-index: 1;
+      padding: 44px 0 calc(44px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    footer .container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .footer-left,
+    .footer-right {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .footer-right a,
+    .footer-legal a {
+      color: var(--text-dim);
+      text-decoration: none;
+      transition: color 0.25s;
+    }
+
+    .footer-right a:hover,
+    .footer-legal a:hover {
+      color: var(--blue-light);
+    }
+
+    .footer-legal {
+      flex-basis: 100%;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      line-height: 1.75;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    @media (max-width: 860px) {
+      .nav-actions { display: none; }
+      .nav-toggle { display: inline-flex; }
+      .mobile-menu { display: flex; }
+
+      .escalation-flow {
+        grid-template-columns: 1fr;
+        max-width: 480px;
+      }
+
+      .tier-arrow {
+        transform: rotate(90deg);
+        padding: 2px 0;
+      }
+    }
+
+    @media (max-width: 768px) {
+      section { padding: 80px 0; }
+      .hero { padding-top: calc(108px + env(safe-area-inset-top)); padding-bottom: 56px; }
+
+      .steps {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        max-width: 460px;
+      }
+
+      .hero-ctas {
+        flex-direction: column;
+        width: 100%;
+        max-width: 300px;
+        margin: 0 auto;
+      }
+
+      .hero-ctas .cta-button { width: 100%; }
+
+      .contact-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        padding: 16px 20px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .container {
+        padding-left: max(18px, env(safe-area-inset-left));
+        padding-right: max(18px, env(safe-area-inset-right));
+      }
+
+      .nav-badge { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.1s !important;
+      }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+  <div class="noise"></div>
+
+  <!-- Navigation -->
+  <nav id="site-nav">
+    <div class="container">
+      <a href="../" class="nav-logo" aria-label="Aspheric AI Home">
+        <img src="../assets/brand/aspheric-mark-dark.svg" width="32" height="32" alt="">
+        <span>Aspheric AI</span>
+        <span class="nav-badge">Autonomous</span>
+      </a>
+
+      <div class="nav-actions">
+        <a href="#jane" class="nav-item">Operating Model</a>
+        <a href="#architecture" class="nav-item">3-Node Stack</a>
+        <a href="#principles" class="nav-item">Lifecycle</a>
+        <a href="../" class="nav-item">&larr; Photonics</a>
+        <a href="#contact" class="nav-link">Early Access</a>
+      </div>
+
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+          <line x1="4" y1="17" x2="20" y2="17"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="mobile-menu" id="mobile-menu">
+      <a href="#jane">Operating Model &amp; Jane</a>
+      <a href="#architecture">Three-Node Architecture</a>
+      <a href="#principles">Security &amp; Sovereignty</a>
+      <a href="#contact">Early Access</a>
+      <a href="../">&larr; Back to Photonics (Light Surface)</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <a href="../" class="back-link">&larr; Back to Aspheric Photonics &amp; Light Surface</a>
+
+      <h1 class="hero-title">
+        The <span class="accent">Autonomous</span><br>Company Layer.
+      </h1>
+
+      <p class="hero-lede">
+        Aspheric is built as an <strong>autonomous company</strong> from day one &mdash; and we are packaging the operational infrastructure we built to run ourselves as our first commercial offering.
+      </p>
+
+      <p class="hero-lede dim">
+        Open-source, self-hosted DevOps with zero vendor lock-in and software + security lifecycle by default.
+      </p>
+
+      <div class="hero-ctas">
+        <a href="#architecture" class="cta-button">Explore the 3-Node Stack</a>
+        <a href="#contact" class="cta-button secondary">Request Early Access</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Operating Model & Jane -->
+  <section class="grid-section" id="jane">
+    <div class="container">
+      <span class="label eyebrow reveal">How Aspheric operates</span>
+      <h2 class="reveal reveal-delay-1">AI operations first. <span class="accent">Jane</span> at the executive layer.</h2>
+      <p class="section-desc reveal reveal-delay-1">
+        Administrative work, fleet operations, and inbound communications are handled by our AI team first &mdash; escalating to <strong>Jane</strong> (our AI executive layer, named in homage to <em>Ender's Game</em>) and then to human executives only when judgment truly requires it.
+      </p>
+
+      <div class="escalation-flow reveal reveal-delay-2">
+        <div class="tier-box">
+          <div class="tier-kicker amber">Tier 01 / First Line</div>
+          <h3 class="tier-title">AI Operations Team</h3>
+          <p class="tier-desc">Handles inbound correspondence, operational triage, scheduling, documentation, builds, and continuous fleet maintenance around the clock.</p>
+        </div>
+
+        <div class="tier-arrow" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"/>
+            <polyline points="13 6 19 12 13 18"/>
+          </svg>
+        </div>
+
+        <div class="tier-box featured">
+          <div class="tier-kicker blue">Tier 02 / AI Executive Layer</div>
+          <h3 class="tier-title">Jane</h3>
+          <p class="tier-desc">Synthesizes cross-system state across the node mesh, coordinates autonomous teams, enforces security and policy boundaries, and prepares bounded decisions.</p>
+        </div>
+
+        <div class="tier-arrow" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"/>
+            <polyline points="13 6 19 12 13 18"/>
+          </svg>
+        </div>
+
+        <div class="tier-box">
+          <div class="tier-kicker green">Tier 03 / Human Authority</div>
+          <h3 class="tier-title">Human Executives</h3>
+          <p class="tier-desc">Focus on deep-tech R&amp;D, partnerships, strategy, and legal commitments &mdash; signing off cleanly with hardware-backed cryptographic verification.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Three Layers of Nodes -->
+  <section class="grid-section" id="architecture">
+    <div class="container">
+      <span class="label eyebrow reveal">First commercial offering</span>
+      <h2 class="reveal reveal-delay-1">Three layers of nodes. <span class="accent">One sovereign stack.</span></h2>
+      <p class="section-desc reveal reveal-delay-1">
+        Everything required to run autonomous engineering and operations on hardware you own &mdash; with zero cloud hostages and security lifecycle built into the foundation.
+      </p>
+
+      <div class="pill-strip reveal reveal-delay-1">
+        <span class="pill">Open Source</span>
+        <span class="pill">Self-Hosted DevOps</span>
+        <span class="pill">No Vendor Lock-In</span>
+        <span class="pill">Software &amp; Security Lifecycle by Default</span>
+      </div>
+
+      <div class="steps">
+        <div class="step-card accent-blue reveal reveal-delay-1">
+          <div class="step-tag">Layer 01 / Command &amp; Control</div>
+          <h3 class="step-title">Omarchy</h3>
+          <p class="step-desc">The operator control plane and agent hub. Orchestrates autonomous teams, centralizes audit logs and observability, enforces security guardrails, and provides live human-in-the-loop oversight.</p>
+          <div class="node-meta">ORCHESTRATION &middot; AUDIT &middot; COMMAND &amp; CONTROL</div>
+        </div>
+
+        <div class="step-card accent-green reveal reveal-delay-2">
+          <div class="step-tag">Layer 02 / Autonomous Services</div>
+          <h3 class="step-title">NixOS</h3>
+          <p class="step-desc">Declarative, reproducible server infrastructure. Runs autonomous services, private model inference, self-hosted git forge, CI/CD, and automated patching with atomic rollbacks defined as code.</p>
+          <div class="node-meta">DECLARATIVE FLEET &middot; ZERO DRIFT &middot; ATOMIC ROLLBACK</div>
+        </div>
+
+        <div class="step-card accent-amber reveal reveal-delay-3">
+          <div class="step-tag">Layer 03 / Remote Client</div>
+          <h3 class="step-title">Mac</h3>
+          <p class="step-desc">The executive and engineer edge client. Zero-trust private mesh connectivity, hardware passkey and YubiKey approval workflows, and direct escalation from Jane wherever you work.</p>
+          <div class="node-meta">HUMAN EDGE &middot; HARDWARE SIGNING &middot; ZERO-TRUST MESH</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Principles -->
+  <section class="grid-section" id="principles">
+    <div class="container">
+      <span class="label eyebrow reveal">Engineering guarantees</span>
+      <h2 class="reveal reveal-delay-1">Built for teams that refuse lock-in.</h2>
+
+      <div class="steps">
+        <div class="step-card accent-blue reveal reveal-delay-1">
+          <div class="step-tag">Sovereignty</div>
+          <h3 class="step-title">Own every layer</h3>
+          <p class="step-desc">Open-source foundation running on your own servers and workstations. Inspect every line, bring your own models, and migrate hardware without rewriting your company.</p>
+        </div>
+
+        <div class="step-card accent-green reveal reveal-delay-2">
+          <div class="step-tag">Lifecycle</div>
+          <h3 class="step-title">Security by default</h3>
+          <p class="step-desc">Declarative deployments, isolated network namespaces, immutable audit trails, and continuous software and security patching are built in &mdash; never bolted on later.</p>
+        </div>
+
+        <div class="step-card accent-amber reveal reveal-delay-3">
+          <div class="step-tag">Governance</div>
+          <h3 class="step-title">Bounded autonomy</h3>
+          <p class="step-desc">Agents operate freely inside clear cryptographic and policy guardrails, escalating privileged actions for short-lived hardware-signed human approval.</p>
+        </div>
+      </div>
+
+      <p class="section-footer reveal reveal-delay-3">
+        This stack exists because we needed it to build our flagship programmable photonics computer, <strong>Light Surface</strong>. Now we're bringing it to other technical organizations.
+      </p>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Contact -->
+  <section class="contact" id="contact">
+    <div class="container">
+      <span class="label eyebrow reveal">Commercial early access</span>
+      <h2 class="reveal reveal-delay-1">Deploy the autonomous company layer in your own environment.</h2>
+      <p class="body reveal reveal-delay-2">
+        Messages sent to Aspheric are triaged by our AI operations team and Jane before escalating to human executives. Reach out to discuss early access, architecture reviews, or open-source collaboration.
+      </p>
+
+      <div class="contact-list">
+        <a class="contact-row reveal reveal-delay-1" href="mailto:info@aspheric.ai?subject=Autonomous%20Company%20Layer%20Inquiry">
+          <span class="contact-role">Autonomous Layer &amp; early access</span>
+          <span class="contact-email">info@aspheric.ai</span>
+        </a>
+        <a class="contact-row reveal reveal-delay-2" href="mailto:investors@aspheric.ai">
+          <span class="contact-role">Investors</span>
+          <span class="contact-email">investors@aspheric.ai</span>
+        </a>
+        <a class="contact-row reveal reveal-delay-3" href="mailto:careers@aspheric.ai">
+          <span class="contact-role">Engineering &amp; infrastructure</span>
+          <span class="contact-email">careers@aspheric.ai</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div class="footer-left">
+        Aspheric AI &middot; Aspheric, Inc. &copy; 2026
+      </div>
+      <div class="footer-right">
+        <a href="../">&larr; Photonics &amp; Light Surface</a>
+        <a href="mailto:info@aspheric.ai">info@aspheric.ai</a>
+      </div>
+      <div class="footer-legal">
+        Aspheric, Inc. (Delaware C-Corporation) &mdash; [PENDING: insert active business mailing address before merging to main]<br>
+        Customer service: <a href="mailto:info@aspheric.ai">info@aspheric.ai</a>. Inquiries are triaged automatically and answered within two business days.<br>
+        Commercial &amp; refund policy: Early-access commercial agreements for the Aspheric Autonomous Company Layer include full pricing, support, and refund/dispute terms prior to billing. If you believe you have been charged in error, contact <a href="mailto:info@aspheric.ai">info@aspheric.ai</a> for an immediate investigation and full refund.
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      var observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: '0px 0px -32px 0px' });
+
+      document.querySelectorAll('.reveal').forEach(function(el) {
+        observer.observe(el);
+      });
+
+      var bar = document.getElementById('scroll-progress');
+      var nav = document.getElementById('site-nav');
+      var ticking = false;
+      function onScroll() {
+        if (!ticking) {
+          window.requestAnimationFrame(function() {
+            var y = window.scrollY || window.pageYOffset;
+            var max = document.documentElement.scrollHeight - window.innerHeight;
+            if (bar && max > 0) {
+              bar.style.transform = 'scaleX(' + Math.min(1, Math.max(0, y / max)) + ')';
+            }
+            if (nav) {
+              nav.classList.toggle('scrolled', y > 24);
+            }
+            ticking = false;
+          });
+          ticking = true;
+        }
+      }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      var toggle = document.getElementById('nav-toggle');
+      var menu = document.getElementById('mobile-menu');
+      if (toggle && menu) {
+        toggle.addEventListener('click', function() {
+          var open = menu.classList.toggle('open');
+          toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        menu.querySelectorAll('a').forEach(function(link) {
+          link.addEventListener('click', function() {
+            menu.classList.remove('open');
+            toggle.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <mask id="a-legs-mw" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="#ffffff"/>
+      <path d="M10.5 42.2 C20 35.8, 44 35.8, 53.5 42.2 C44 50.4, 20 50.4, 10.5 42.2 Z" fill="#000000"/>
+      <circle cx="32" cy="10" r="4.8" fill="#000000"/>
+    </mask>
+  </defs>
+  <g stroke="#ffffff" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" opacity="0.72">
+    <path d="M23.2 55.5 L23.2 45.6 L24.1 39.5 L32 10"/>
+    <path d="M27.6 55.5 L27.6 46.7 L28.0 38.8 L32 10"/>
+    <path d="M32.0 55.5 L32.0 47.0 L32.0 38.6 L32 10"/>
+    <path d="M36.4 55.5 L36.4 46.7 L36.0 38.8 L32 10"/>
+    <path d="M40.8 55.5 L40.8 45.6 L39.9 39.5 L32 10"/>
+  </g>
+  <g fill="#ffffff" mask="url(#a-legs-mw)">
+    <path d="M9.5 56 L28.2 12.2 L31.2 12.2 L15.4 56 Z"/>
+    <path d="M54.5 56 L35.8 12.2 L32.8 12.2 L48.6 56 Z"/>
+  </g>
+  <path d="M12.5 42.2 C21 37.4, 43 37.4, 51.5 42.2 C43 48.8, 21 48.8, 12.5 42.2 Z" fill="#ffffff" fill-opacity="0.2" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/>
+  <circle cx="32" cy="10" r="3.0" fill="#ffffff"/>
+</svg>
