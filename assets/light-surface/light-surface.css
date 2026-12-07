@@ -481,6 +481,15 @@
 /* ----------------------------------------------------------------------------
    MODULE 1: CONCRETE REAL-WORLD INPUT CARD (IMAGE / AUDIO / LLM)
    ---------------------------------------------------------------------------- */
+.ls-modality-note {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.62rem;
+  line-height: 1.32;
+  color: var(--text-muted, #8b9bb8);
+  white-space: normal;
+  word-break: break-word;
+}
+
 .ls-modality-body {
   min-width: 0;
 }

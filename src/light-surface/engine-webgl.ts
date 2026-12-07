@@ -88,17 +88,17 @@ export function computeStageWeights(
 
 const STAGE_CAMERAS: readonly CameraPose[] = [
   // Stage 0 (V06): Single-Slit Fan
-  { eye: [6.5, 4.8, 7.3], target: [0.0, 0.14, -0.1], fov: 38 },
+  { eye: [7.0, 5.2, 7.9], target: [0.0, 0.14, -0.05], fov: 39 },
   // Stage 1 (V06): Multi-Slit Self-Interference
-  { eye: [5.6, 5.15, 6.85], target: [0.0, 0.22, 0.05], fov: 38 },
+  { eye: [6.2, 5.5, 7.5], target: [0.0, 0.22, 0.05], fov: 39 },
   // Stage 2 (V03): Weight Compilation Cutaway
-  { eye: [8.15, 4.45, 5.5], target: [0.0, 0.62, 0.0], fov: 39 },
+  { eye: [8.45, 4.75, 5.95], target: [0.0, 0.58, 0.05], fov: 39 },
   // Stage 3 (V07): Signed Addition & Subtraction
-  { eye: [5.65, 3.55, 6.5], target: [0.0, 0.3, 0.15], fov: 38 },
+  { eye: [6.35, 4.15, 7.45], target: [0.0, 0.3, 0.12], fov: 39 },
   // Stage 4 (V10): Convergence Metrology
-  { eye: [3.6, 7.55, 6.65], target: [0.0, 0.16, 0.05], fov: 37 },
-  // Stage 5 (V04): Superposition & Logit Readout
-  { eye: [5.85, 4.4, 8.15], target: [0.05, 0.36, 0.45], fov: 39 },
+  { eye: [3.9, 8.15, 7.25], target: [0.0, 0.16, 0.08], fov: 38 },
+  // Stage 5 (V04): Superposition & Logit Readout (frames all 8 pillars 0..7 cleanly)
+  { eye: [6.35, 4.95, 9.2], target: [-0.12, 0.42, 0.42], fov: 40 },
 ];
 
 /**

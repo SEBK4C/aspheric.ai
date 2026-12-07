@@ -94,6 +94,7 @@ export class LightSurfaceHUD {
   // Module 1: Concrete Modality Input Card
   private readonly modalityKickerEl: HTMLElement;
   private readonly modalitySubEl: HTMLElement;
+  private readonly modalityNoteEl: HTMLElement;
   private readonly modalityBodyEl: HTMLElement;
   private readonly modalityPresetBarEl: HTMLElement;
   private modalityPresetButtons: HTMLButtonElement[] = [];
@@ -177,14 +178,16 @@ export class LightSurfaceHUD {
     modalityMod.className = 'ls-hud-module ls-hud-modality';
     modalityMod.innerHTML = `
       <div class="ls-hud-head">
-        <span class="ls-hud-kicker" data-role="mod-kicker">INPUT · IMAGE</span>
-        <span class="ls-hud-sub" data-role="mod-sub">8×8 DIGIT</span>
+        <span class="ls-hud-kicker" data-role="mod-kicker">INPUT · 8×8 DIGIT</span>
+        <span class="ls-hud-sub" data-role="mod-sub">PHASE MASK</span>
       </div>
+      <div class="ls-modality-note" data-role="mod-note"></div>
       <div class="ls-modality-body" data-role="mod-body"></div>
       <div class="ls-preset-bar" data-role="mod-presets" role="group" aria-label="Input presets"></div>
     `;
     this.modalityKickerEl = modalityMod.querySelector('[data-role="mod-kicker"]') as HTMLElement;
     this.modalitySubEl = modalityMod.querySelector('[data-role="mod-sub"]') as HTMLElement;
+    this.modalityNoteEl = modalityMod.querySelector('[data-role="mod-note"]') as HTMLElement;
     this.modalityBodyEl = modalityMod.querySelector('[data-role="mod-body"]') as HTMLElement;
     this.modalityPresetBarEl = modalityMod.querySelector('[data-role="mod-presets"]') as HTMLElement;
 
@@ -635,15 +638,18 @@ export class LightSurfaceHUD {
 
     if (mod.kind === 'image') {
       this.modalityKickerEl.textContent = 'INPUT · 8×8 DIGIT';
-      this.modalitySubEl.textContent = mod.subtitle || 'PHASE-MASKED ROWS';
+      this.modalitySubEl.textContent = 'BINARY PHASE MASK';
+      this.modalityNoteEl.textContent = mod.subtitle || '';
       this.renderImageModality(mod, presetIndex);
     } else if (mod.kind === 'audio') {
       this.modalityKickerEl.textContent = 'INPUT · AUDIO WAVE';
-      this.modalitySubEl.textContent = mod.subtitle || `${mod.sampleRateHz} Hz`;
+      this.modalitySubEl.textContent = `${(mod.sampleRateHz / 1000).toFixed(1)} kHz · DCT-II`;
+      this.modalityNoteEl.textContent = mod.subtitle || '';
       this.renderAudioModality(mod, presetIndex, inputVector);
     } else {
       this.modalityKickerEl.textContent = 'INPUT · LLM PROMPT';
-      this.modalitySubEl.textContent = mod.subtitle || '8-DIM SEMANTIC';
+      this.modalitySubEl.textContent = 'HADAMARD H₈';
+      this.modalityNoteEl.textContent = mod.subtitle || '';
       this.renderLlmModality(mod, inputVector, winnerLabel);
     }
 

@@ -21,26 +21,20 @@ import {
 } from './chapters';
 import {
   computeBlankSlabBasis,
-  loadManifest,
+  loadLightSurfaceManifest as loadManifest,
   loadScenarioBasis,
 } from './loader';
-import { composeWavefield } from './compose';
-import { WebGLLightSurfaceEngine } from './engine-webgl';
+import { composeWavefield, createComposeScratch } from './compose';
+import {
+  WebGLLightSurfaceEngine,
+  type LightSurfaceRenderer,
+} from './engine-webgl';
 import { Fallback2DLightSurfaceEngine } from './engine-fallback2d';
 import { LightSurfaceHUD } from './hud';
 
 export { CHAPTERS, STAGES } from './chapters';
 
-export interface LightSurfaceEngine {
-  readonly kind?: 'webgl' | 'canvas2d';
-  render(
-    composed: ComposedWavefield,
-    meta: ScenarioMetadata,
-    state: RenderControlState,
-  ): void;
-  resize(): void;
-  destroy(): void;
-}
+export type LightSurfaceEngine = LightSurfaceRenderer;
 
 export interface MountOptions {
   readonly bakedBasePath?: string;
@@ -165,6 +159,7 @@ export async function createStandaloneEngine(
   const basePath = options.bakedBasePath;
   const manifest: BakedWavefieldManifest = await loadManifest(basePath);
   const blankBasis = computeBlankSlabBasis(manifest.physics);
+  const composeScratch = createComposeScratch(manifest.physics.nx, manifest.physics.nz);
 
   // Preload all scenarios so deterministic single-frame renders are 100% synchronous
   const basisCache = new Map<number, LoadedScenarioBasis>();
@@ -209,24 +204,23 @@ export async function createStandaloneEngine(
       ...state.slitAlpha.map((a) => Math.round(a * 1000)),
     ].join('|');
 
-    let composed: ComposedWavefield;
     if (key !== lastComposeKey || !lastComposed) {
       lastComposeKey = key;
-      composed = composeWavefield(
+      lastComposed = composeWavefield(
         basis,
         blankBasis,
         manifest.physics,
+        meta,
         inputVec,
         state.slitAlpha,
         state.weightGamma,
+        composeScratch,
       );
-      lastComposed = composed;
-    } else {
-      composed = lastComposed;
+      engine.updateComposed(lastComposed, meta, inputVec, manifest.physics);
     }
 
     engine.resize();
-    engine.render(composed, meta, state);
+    engine.render(state);
   };
 
   renderNow();
@@ -333,6 +327,7 @@ export async function mountLightSurface(
   const basePath = options.bakedBasePath;
   const manifest: BakedWavefieldManifest = await loadManifest(basePath);
   const blankBasis = computeBlankSlabBasis(manifest.physics);
+  const composeScratch = createComposeScratch(manifest.physics.nx, manifest.physics.nz);
 
   const basisCache = new Map<number, LoadedScenarioBasis>();
   const basisPromises = new Map<number, Promise<LoadedScenarioBasis>>();
@@ -1059,11 +1054,14 @@ export async function mountLightSurface(
         basis,
         blankBasis,
         manifest.physics,
+        meta,
         currentInputVector,
         effectiveAlpha,
         state.weightGamma,
+        composeScratch,
       );
       cachedComposed = composed;
+      engine.updateComposed(composed, meta, currentInputVector, manifest.physics);
     } else {
       composed = cachedComposed;
     }
@@ -1073,7 +1071,7 @@ export async function mountLightSurface(
         ? { ...state, slitAlpha: effectiveAlpha }
         : state;
 
-    engine.render(composed, meta, renderState);
+    engine.render(renderState);
     hud.update({
       state: renderState,
       meta,
