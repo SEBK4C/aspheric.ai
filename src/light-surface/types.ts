@@ -253,7 +253,14 @@ export interface LightSurfaceController {
   setIncoherentCompare(mix: number): void;
   setAutoTour(enabled: boolean): void;
   /** Deterministic single-frame render API (for HyperFrames 1080p video & automated tests) */
-  renderDeterministic(state: RenderControlState): void;
+  renderDeterministic(
+    state: RenderControlState,
+    cameraOverride?: {
+      readonly eye: readonly [number, number, number];
+      readonly target: readonly [number, number, number];
+      readonly fov: number;
+    },
+  ): void;
   getState(): Readonly<RenderControlState & { activeStage: StageIndex; renderer: 'webgl' | 'canvas2d' }>;
   destroy(): void;
 }

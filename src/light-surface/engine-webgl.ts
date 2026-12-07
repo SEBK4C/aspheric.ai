@@ -55,6 +55,7 @@ export interface LightSurfaceRenderer {
   render(state: RenderControlState, cameraOverride?: CameraPose): void;
   pickHoverTarget?(clientX: number, clientY: number): LightSurfaceHoverInfo | null;
   setHoveredTarget?(kind: 'output' | 'input' | null, index: number): void;
+  setAmbientCleanMode?(enabled: boolean): void;
   destroy(): void;
   dispose(): void;
 }
@@ -694,6 +695,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
   private lastTotalDispP = 0;
   private lastDispWinnerIdx = 0;
   private lastDispDarkestIdx = 0;
+  private ambientCleanMode = false;
 
   private destroyed = false;
 
@@ -2960,7 +2962,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
     // Update Back-Wall Mounted AI Model Weight Mask Plaque (physically on x = +SLAB_W/2 + 0.34)
     const metaForMask = this.currentMeta;
     const backWallX = SLAB_W * 0.5 + 0.34;
-    if (metaForMask) {
+    if (metaForMask && !this.ambientCleanMode) {
       const scenarioKind = metaForMask.modality.kind;
       paintWeightMaskCallout(this.weightMaskCallout, scenarioKind, isCompiled);
       this.weightMaskCallout.mesh.visible = true;
@@ -3038,7 +3040,10 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
         alpha < 0.02 ? 0.0 : clamp((0.12 + amp * 0.44) * (0.72 + 0.28 * (w0 + w1)), 0, 0.72);
 
       if (this.inputTagLabels[m]) {
-        paintSlitTag(this.inputTagLabels[m], m, alpha < 0.02 ? 'off' : isPositive ? 'pos' : 'neg');
+        this.inputTagLabels[m].sprite.visible = !this.ambientCleanMode;
+        if (!this.ambientCleanMode) {
+          paintSlitTag(this.inputTagLabels[m], m, alpha < 0.02 ? 'off' : isPositive ? 'pos' : 'neg');
+        }
       }
     }
 
@@ -3141,23 +3146,26 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
 
       // Update crisp tilted 3D output channel tile (pure luminance scale, zero red)
       if (this.detectorLabels[k]) {
-        const rawLabel = meta?.outputLabels[k] ?? String(k);
-        const tileMode: 'brightest' | 'darkest' | 'normal' = isBrightest
-          ? 'brightest'
-          : isDarkest
-            ? 'darkest'
-            : 'normal';
-        paintOutputChannelLabel(
-          this.detectorLabels[k],
-          formatShortOutputLabel(rawLabel),
-          tileMode,
-          isHovered,
-        );
+        this.detectorLabels[k].mesh.visible = !this.ambientCleanMode;
+        if (!this.ambientCleanMode) {
+          const rawLabel = meta?.outputLabels[k] ?? String(k);
+          const tileMode: 'brightest' | 'darkest' | 'normal' = isBrightest
+            ? 'brightest'
+            : isDarkest
+              ? 'darkest'
+              : 'normal';
+          paintOutputChannelLabel(
+            this.detectorLabels[k],
+            formatShortOutputLabel(rawLabel),
+            tileMode,
+            isHovered,
+          );
+        }
       }
     }
 
     // Update Back-Wall Mounted Output Summary Plaque (right side of back wall, never blocking any sensor!)
-    if (composed && meta && totalDispP > 1e-6) {
+    if (composed && meta && totalDispP > 1e-6 && !this.ambientCleanMode) {
       const winLabel = meta.outputLabels[dispWinnerIdx] ?? String(dispWinnerIdx);
       const calloutMode: 'locked' | 'blank' | 'flat' =
         state.weightGamma < 0.5
@@ -3196,6 +3204,10 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
   public setHoveredTarget(kind: 'output' | 'input' | null, index: number): void {
     this.hoveredKind = kind;
     this.hoveredIndex = index;
+  }
+
+  public setAmbientCleanMode(enabled: boolean): void {
+    this.ambientCleanMode = enabled;
   }
 
   public pickHoverTarget(clientX: number, clientY: number): LightSurfaceHoverInfo | null {

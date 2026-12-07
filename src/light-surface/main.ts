@@ -27,6 +27,7 @@ import {
 import { composeWavefield, createComposeScratch } from './compose';
 import {
   WebGLLightSurfaceEngine,
+  type CameraPose,
   type LightSurfaceRenderer,
 } from './engine-webgl';
 import { Fallback2DLightSurfaceEngine } from './engine-fallback2d';
@@ -40,11 +41,13 @@ export interface MountOptions {
   readonly bakedBasePath?: string;
   readonly preferCanvas2D?: boolean;
   readonly autoTour?: boolean;
+  readonly ambientCleanMode?: boolean;
 }
 
 export interface StandaloneOptions {
   readonly bakedBasePath?: string;
   readonly preferCanvas2D?: boolean;
+  readonly ambientCleanMode?: boolean;
 }
 
 declare global {
@@ -175,6 +178,9 @@ export async function createStandaloneEngine(
     manifest.physics,
     options.preferCanvas2D,
   );
+  if (options.ambientCleanMode) {
+    engine.setAmbientCleanMode?.(true);
+  }
 
   const firstMeta = manifest.scenarios[0];
   if (!firstMeta) {
@@ -188,7 +194,7 @@ export async function createStandaloneEngine(
   let lastComposed: ComposedWavefield | null = null;
   let lastComposeKey = '';
 
-  const renderNow = (): void => {
+  const renderNow = (cameraOverride?: CameraPose): void => {
     const n = manifest.scenarios.length;
     if (n === 0) return;
     const scIdx = ((state.scenarioIndex % n) + n) % n;
@@ -220,7 +226,7 @@ export async function createStandaloneEngine(
     }
 
     engine.resize();
-    engine.render(state);
+    engine.render(state, cameraOverride);
   };
 
   renderNow();
@@ -268,7 +274,7 @@ export async function createStandaloneEngine(
     setAutoTour(): void {
       // Standalone engine is externally driven
     },
-    renderDeterministic(next: RenderControlState): void {
+    renderDeterministic(next: RenderControlState, cameraOverride?: CameraPose): void {
       const n = manifest.scenarios.length;
       state.stageProgress = clamp(next.stageProgress, 0, MAX_STAGE_PROGRESS);
       state.scenarioIndex = ((next.scenarioIndex % n) + n) % n;
@@ -283,7 +289,7 @@ export async function createStandaloneEngine(
       state.opticalPhase = next.opticalPhase;
       state.orbitYawOffset = next.orbitYawOffset ?? 0;
       state.orbitPitchOffset = next.orbitPitchOffset ?? 0;
-      renderNow();
+      renderNow(cameraOverride);
     },
     getState() {
       return {
@@ -361,6 +367,9 @@ export async function mountLightSurface(
     manifest.physics,
     options.preferCanvas2D,
   );
+  if (options.ambientCleanMode) {
+    engine.setAmbientCleanMode?.(true);
+  }
 
   // Locate DOM controls & footer readouts
   const badgeEl = root.querySelector('[data-ls="topology-badge"]') as HTMLElement | null;
@@ -738,6 +747,21 @@ export async function mountLightSurface(
     `;
   }
 
+  let lastAutoTourScrolledStage = -1;
+
+  function scrollStageCardIntoView(stageIdx: StageIndex): void {
+    if (!isDesktopScrolly()) return;
+    const card = stageCards.find(
+      (c) => Number(c.dataset.lsStage ?? c.dataset.lsChapter) === stageIdx,
+    );
+    if (!card) return;
+    manualStageLockUntil = performance.now() + 1200;
+    const rect = card.getBoundingClientRect();
+    const desiredTop = Math.max(92, (window.innerHeight - rect.height) * 0.42);
+    const targetScrollY = window.scrollY + rect.top - desiredTop;
+    window.scrollTo({ top: Math.max(0, targetScrollY), behavior: 'smooth' });
+  }
+
   function syncStageUI(progress: number, force = false): void {
     const active = activeStageFromProgress(progress);
     if (!force && active === lastActiveStage) return;
@@ -766,6 +790,7 @@ export async function mountLightSurface(
 
   function setAutoTourInternal(enabled: boolean): void {
     autoTour = enabled;
+    root?.classList.toggle('is-auto-tour', enabled);
     if (autoTourBtn) {
       autoTourBtn.classList.toggle('is-active', enabled);
       autoTourBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
@@ -773,8 +798,14 @@ export async function mountLightSurface(
     }
     if (enabled) {
       manualOverride = false;
+      userExplicitlySetBlank = false;
       stopPlayRamp();
-      autoTourClock = state.stageProgress * 5.4;
+      const startIdx = activeStageFromProgress(state.stageProgress);
+      autoTourClock = startIdx * 6.6;
+      lastAutoTourScrolledStage = startIdx;
+      scrollStageCardIntoView(startIdx);
+    } else {
+      lastAutoTourScrolledStage = -1;
     }
   }
 
@@ -799,16 +830,7 @@ export async function mountLightSurface(
     }
 
     if (scrollCard && isDesktopScrolly()) {
-      const card = stageCards.find(
-        (c) => Number(c.dataset.lsStage ?? c.dataset.lsChapter) === clamped,
-      );
-      if (card) {
-        manualStageLockUntil = performance.now() + 900;
-        const rect = card.getBoundingClientRect();
-        const targetScrollY =
-          window.scrollY + rect.top - window.innerHeight * 0.34 + rect.height * 0.25;
-        window.scrollTo({ top: Math.max(0, targetScrollY), behavior: 'smooth' });
-      }
+      scrollStageCardIntoView(clamped);
     }
 
     syncStageUI(clamped);
@@ -1062,7 +1084,17 @@ export async function mountLightSurface(
       window.requestAnimationFrame(computeScrollStageProgress);
     }
   };
+  const onUserScrollIntent = (e: Event): void => {
+    if (!autoTour) return;
+    // Allow scrolling inside the side HUD rail without cancelling Auto-Tour
+    const target = e.target as Node | null;
+    if (target && hudRail.contains(target)) return;
+    setAutoTourInternal(false);
+  };
+
   window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('wheel', onUserScrollIntent, { passive: true });
+  window.addEventListener('touchmove', onUserScrollIntent, { passive: true });
 
   // ResizeObserver for crisp DPR-scaled WebGL/Canvas2D sizing
   const stageWrap = canvas.parentElement ?? root;
@@ -1176,9 +1208,10 @@ export async function mountLightSurface(
     state.opticalPhase += dt * 2.15;
 
     // Auto-tour progression across all 6 stages (0 -> 5) + clean darkness-fade scenario cycling
+    // Smoothly scrolls the active narrative stage card into alignment beside the sticky 3D stage.
     if (autoTour) {
       autoTourClock += dt;
-      const segDur = 5.4;
+      const segDur = 6.6;
       const totalCycle = segDur * 6;
       const prevLap = Math.floor((autoTourClock - dt) / totalCycle);
       const currLap = Math.floor(autoTourClock / totalCycle);
@@ -1190,13 +1223,18 @@ export async function mountLightSurface(
       }
 
       const cycleT = autoTourClock % totalCycle;
-      const segIdx = Math.floor(cycleT / segDur);
+      const segIdx = Math.floor(cycleT / segDur) as StageIndex;
       const segFrac = (cycleT % segDur) / segDur;
-      const moveFrac = smoothstep(0.70, 1.0, segFrac);
+      const moveFrac = smoothstep(0.76, 1.0, segFrac);
       if (segIdx < 5) {
         targetStageProgress = segIdx + moveFrac;
       } else {
         targetStageProgress = 5 * (1 - moveFrac);
+      }
+
+      if (segIdx !== lastAutoTourScrolledStage) {
+        lastAutoTourScrolledStage = segIdx;
+        scrollStageCardIntoView(segIdx);
       }
     }
 
@@ -1451,6 +1489,8 @@ export async function mountLightSurface(
       destroyed = true;
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wheel', onUserScrollIntent);
+      window.removeEventListener('touchmove', onUserScrollIntent);
       window.removeEventListener('keydown', onKeyDown);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);

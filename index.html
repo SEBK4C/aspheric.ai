@@ -1089,13 +1089,13 @@
         <!-- Left column: 6 Helion-style narrative stage cards (desktop scroll-driven) -->
         <div class="ls-narrative-col">
           <article class="ls-chapter-card is-active" data-ls-stage="0" tabindex="0">
-            <div class="ls-card-tag">[01 / SINGLE-SLIT FAN]</div>
-            <h3 class="ls-card-title">Single-Slit Diffraction on Blank LiNbO&#x2083;</h3>
-            <p class="ls-card-lead">A concrete real-world input enters, starting with Slit 4 (S4) firing alone on blank lithium niobate (&gamma; = 0).</p>
-            <p class="ls-card-body">Feed an 8&times;8 handwritten digit, a 440 Hz audio waveform, or an LLM next-token prompt directly into the optical slab. With only Slit 4 active and zero programmed weights, 1550 nm light spreads into a wide hyperbolic Huygens divergence fan and lands as a weak, flat ~2&ndash;3% glow across the eight detectors.</p>
+            <div class="ls-card-tag">[01 / PHASE ENCODING &amp; SINGLE-SLIT FAN]</div>
+            <h3 class="ls-card-title">Phase-Encoded Inputs &amp; Single-Slit Diffraction</h3>
+            <p class="ls-card-lead">Optical phase (0 rad = +1, &pi; rad = &minus;1) compresses 64 image pixels into 8 signed laser slits &mdash; starting with Slit 4 alone on blank LiNbO&#x2083; (&gamma; = 0).</p>
+            <p class="ls-card-body">Rather than needing one physical waveguide per pixel, a passive binary phase plate K &isin; {&minus;1, +1}&#x2078;&#x02E3;&#x2078; flips the optical phase of selected pixels by &pi; before summing each row into slits S1&ndash;S8 (S<sub>r+1</sub> = &Sigma;<sub>c</sub> px<sub>r,c</sub>&middot;K<sub>r,c</sub>). Encoding signed information in phase multiplies input capacity per slit. With only Slit 4 active and zero programmed weights, 1550 nm light fans out broadly across the eight sensors.</p>
             <div class="ls-card-formula">
-              <span>SINGLE-SLIT HUYGENS FAN</span>
-              <code>E(x, z) = x&#x0302;&#x2084; &middot; G&#x2084;&#x2070;(x, z), &nbsp; &gamma; = 0, &nbsp; P_out &approx; 2&ndash;3% peak</code>
+              <span>PHASE ENCODING &amp; SINGLE-SLIT FAN</span>
+              <code>S<sub>r+1</sub> = &Sigma;<sub>c</sub> px&middot;K<sub>r,c</sub> (0 / &pi;), &nbsp; E = x&#x0302;&#x2084;&middot;G&#x2084;&#x2070;(x, z), &nbsp; &gamma; = 0</code>
             </div>
           </article>
 
@@ -1111,21 +1111,21 @@
           </article>
 
           <article class="ls-chapter-card" data-ls-stage="2" tabindex="0">
-            <div class="ls-card-tag">[03 / WEIGHT COMPILATION]</div>
-            <h3 class="ls-card-title">Compiled Neural Weights &rarr; &Delta;n(x, z)</h3>
-            <p class="ls-card-lead">All eight slits engage as compiled weights ramp on (&gamma;: 0 &rarr; 1), bending flat uncertainty into a sharp ground-truth prediction.</p>
-            <p class="ls-card-body">A projected control field drives the electro-optic Pockels effect (r&#x2083;&#x2083; = 30.8 pm/V), writing positive (+&Delta;n, emerald) and negative (&minus;&Delta;n, coral) refractive-index shifts across the crystal. We can already take existing model weights and compile them directly into this Light Surface optical multiply &mdash; steering coherent light straight onto the winning detector and reprogramming milliseconds later.</p>
+            <div class="ls-card-tag">[03 / AI MODEL WEIGHT MASK]</div>
+            <h3 class="ls-card-title">AI Model Weights Compiled as &Delta;n(x, z) Mask</h3>
+            <p class="ls-card-lead">All eight phase-encoded slits engage as pre-calculated AI model weights project onto the crystal (&gamma;: 0 &rarr; 1), bending flat light into a sharp prediction.</p>
+            <p class="ls-card-body">A projected control pattern drives the electro-optic Pockels effect (r&#x2083;&#x2083; = 30.8 pm/V), writing positive (+&Delta;n, emerald) and negative (&minus;&Delta;n, coral) refractive-index regions directly across the LiNbO&#x2083; slab. Pre-calculated model weights &mdash; whether a handwriting recognizer, audio DCT filterbank, or linear token projection &mdash; compile straight into this optical mask, steering coherent light onto the brightest output sensor and reprogramming milliseconds later.</p>
             <div class="ls-card-formula">
-              <span>POCKELS COUPLING</span>
+              <span>POCKELS WEIGHT MASK</span>
               <code>&Delta;n(x, z) = &minus;&frac12; n&#x2080;&sup3; r&#x2083;&#x2083; E_ctrl(x, z) &lArr; W, &nbsp; &gamma;: 0 &rarr; 1</code>
             </div>
           </article>
 
           <article class="ls-chapter-card" data-ls-stage="3" tabindex="0">
-            <div class="ls-card-tag">[04 / SIGNED ADDITION &amp; SUBTRACTION]</div>
-            <h3 class="ls-card-title">Constructive Addition (+) &amp; Destructive Subtraction (&minus;)</h3>
-            <p class="ls-card-lead">Coherent interference relocates energy &Delta;I = I_coh &minus; I_inc against the translucent ghost incoherent veil.</p>
-            <p class="ls-card-body">Height encodes optical intensity |E|&sup2; while the ghost veil shows the incoherent baseline &Sigma;|E&#x2098;|&sup2; without phase coherence. Inspect the live phasor walk in the console: at the winning detector, all eight complex slit arrows align tip-to-tail into a long constructive vector (+); at cancelled detectors, &pi;-shifted arrows curl back near zero (&minus;) to execute exact signed subtraction in flight.</p>
+            <div class="ls-card-tag">[04 / PHASE ARITHMETIC]</div>
+            <h3 class="ls-card-title">Phase Arithmetic: Addition (+) &amp; Subtraction (&minus;)</h3>
+            <p class="ls-card-lead">Phase-shifted waves relocate light &Delta;I = I_coh &minus; I_inc against the ghost incoherent veil &mdash; concentrating brightness on the prediction and darkening wrong sensors.</p>
+            <p class="ls-card-body">Because light is a complex wave, optical phase carries sign: in-phase crests add constructively (+), while &pi;-shifted waves cancel destructively (&minus;) so almost no light hits wrong output sensors. Inspect the live phasor walk in the console: at the brightest sensor (the prediction), all eight slit arrows align tip-to-tail into a long vector; at the darkest sensors, opposing arrows curl back near zero to execute exact signed subtraction in flight.</p>
             <div class="ls-card-formula">
               <span>INTERFERENCE EXCESS</span>
               <code>&Delta;I = I_coh &minus; I_inc = |&Sigma;&#x2098; E&#x2098;|&sup2; &minus; &Sigma;&#x2098; |E&#x2098;|&sup2;</code>
