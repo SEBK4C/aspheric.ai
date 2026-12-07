@@ -87,18 +87,18 @@ export function computeStageWeights(
 }
 
 const STAGE_CAMERAS: readonly CameraPose[] = [
-  // Stage 0 (V06): Single-Slit Fan
-  { eye: [7.0, 5.2, 7.9], target: [0.0, 0.14, -0.05], fov: 39 },
+  // Stage 0 (V06): Single-Slit Fan (Inputs LEFT -> Outputs RIGHT)
+  { eye: [-7.55, 5.45, 8.65], target: [0.18, 0.14, 0.14], fov: 41 },
   // Stage 1 (V06): Multi-Slit Self-Interference
-  { eye: [6.2, 5.5, 7.5], target: [0.0, 0.22, 0.05], fov: 39 },
+  { eye: [-6.85, 5.75, 8.3], target: [0.18, 0.22, 0.18], fov: 41 },
   // Stage 2 (V03): Weight Compilation Cutaway
-  { eye: [8.45, 4.75, 5.95], target: [0.0, 0.58, 0.05], fov: 39 },
+  { eye: [-9.15, 5.1, 6.75], target: [0.22, 0.54, 0.2], fov: 41 },
   // Stage 3 (V07): Signed Addition & Subtraction
-  { eye: [6.35, 4.15, 7.45], target: [0.0, 0.3, 0.12], fov: 39 },
+  { eye: [-6.95, 4.4, 8.15], target: [0.18, 0.3, 0.22], fov: 41 },
   // Stage 4 (V10): Convergence Metrology
-  { eye: [3.9, 8.15, 7.25], target: [0.0, 0.16, 0.08], fov: 38 },
-  // Stage 5 (V04): Superposition & Logit Readout (frames all 8 pillars 0..7 cleanly)
-  { eye: [6.35, 4.95, 9.2], target: [-0.12, 0.42, 0.42], fov: 40 },
+  { eye: [-4.45, 8.65, 8.0], target: [0.14, 0.16, 0.22], fov: 40 },
+  // Stage 5 (V04): Superposition & Logit Readout (frames all 8 labeled pillars + prediction callout)
+  { eye: [-6.85, 5.2, 9.75], target: [0.2, 0.48, 0.5], fov: 41 },
 ];
 
 /**
@@ -147,6 +147,210 @@ export function sampleStageCameraPose(
     target,
     fov: c0.fov + (c1.fov - c0.fov) * t,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Crisp 3D Canvas Sprite Label Helpers (Inputs LEFT -> Labeled Logits RIGHT)
+// ---------------------------------------------------------------------------
+
+interface LabelSpriteHandle {
+  readonly sprite: THREE.Sprite;
+  readonly canvas: HTMLCanvasElement;
+  readonly ctx: CanvasRenderingContext2D;
+  readonly texture: THREE.CanvasTexture;
+  lastKey: string;
+}
+
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function createLabelSprite(
+  canvasW: number,
+  canvasH: number,
+  worldW: number,
+  worldH: number,
+  renderOrder: number,
+): LabelSpriteHandle {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvasW;
+  canvas.height = canvasH;
+  const ctx = canvas.getContext('2d')!;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(worldW, worldH, 1);
+  sprite.renderOrder = renderOrder;
+  return { sprite, canvas, ctx, texture, lastKey: '' };
+}
+
+function formatShortOutputLabel(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.toUpperCase().startsWith('DC')) return 'DC';
+  // Audio labels like "A4 440Hz" -> crisp note token "A4"
+  if (trimmed.includes(' ') && trimmed.endsWith('Hz')) {
+    return trimmed.split(' ')[0];
+  }
+  return trimmed;
+}
+
+function paintOutputChannelLabel(
+  handle: LabelSpriteHandle,
+  shortLabel: string,
+  mode: 'winner' | 'cancelled' | 'normal',
+): void {
+  const key = `${shortLabel}|${mode}`;
+  if (handle.lastKey === key) return;
+  handle.lastKey = key;
+
+  const { ctx, canvas } = handle;
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pad = 6;
+  drawRoundedRectPath(ctx, pad, pad, W - pad * 2, H - pad * 2, 18);
+  if (mode === 'winner') {
+    ctx.fillStyle = 'rgba(7, 36, 62, 0.96)';
+    ctx.fill();
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = '#38bdf8';
+    ctx.stroke();
+  } else if (mode === 'cancelled') {
+    ctx.fillStyle = 'rgba(42, 14, 26, 0.88)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(251, 113, 133, 0.72)';
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = 'rgba(9, 16, 30, 0.88)';
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(148, 184, 224, 0.36)';
+    ctx.stroke();
+  }
+
+  const fontSize = shortLabel.length <= 2 ? 48 : shortLabel.length <= 4 ? 40 : 31;
+  ctx.font = `700 ${fontSize}px "JetBrains Mono", ui-monospace, monospace`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle =
+    mode === 'winner' ? '#f0f9ff' : mode === 'cancelled' ? '#fda4af' : '#cbd5e1';
+  ctx.fillText(shortLabel, W * 0.5, H * 0.52);
+
+  handle.texture.needsUpdate = true;
+}
+
+function paintSlitTag(
+  handle: LabelSpriteHandle,
+  index: number,
+  state: 'off' | 'pos' | 'neg',
+): void {
+  const key = `${index}|${state}`;
+  if (handle.lastKey === key) return;
+  handle.lastKey = key;
+
+  const { ctx, canvas } = handle;
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  drawRoundedRectPath(ctx, 5, 5, W - 10, H - 10, 14);
+  if (state === 'pos') {
+    ctx.fillStyle = 'rgba(8, 30, 52, 0.90)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.80)';
+    ctx.stroke();
+    ctx.fillStyle = '#bae6fd';
+  } else if (state === 'neg') {
+    ctx.fillStyle = 'rgba(44, 18, 22, 0.90)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(251, 146, 60, 0.80)';
+    ctx.stroke();
+    ctx.fillStyle = '#fed7aa';
+  } else {
+    ctx.fillStyle = 'rgba(10, 17, 30, 0.72)';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(100, 116, 139, 0.34)';
+    ctx.stroke();
+    ctx.fillStyle = '#64748b';
+  }
+
+  ctx.font = '700 34px "JetBrains Mono", ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`S${index + 1}`, W * 0.5, H * 0.53);
+  handle.texture.needsUpdate = true;
+}
+
+function paintWinnerCallout(
+  handle: LabelSpriteHandle,
+  label: string,
+  sharePct: number,
+  isLocked: boolean,
+): void {
+  const pctStr = sharePct >= 99.95 ? '99.9%' : `${sharePct.toFixed(1)}%`;
+  const key = `${label}|${pctStr}|${isLocked ? 1 : 0}`;
+  if (handle.lastKey === key) return;
+  handle.lastKey = key;
+
+  const { ctx, canvas } = handle;
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pad = 7;
+  drawRoundedRectPath(ctx, pad, pad, W - pad * 2, H - pad * 2, 22);
+  ctx.fillStyle = isLocked ? 'rgba(6, 26, 48, 0.95)' : 'rgba(12, 20, 36, 0.90)';
+  ctx.fill();
+  ctx.lineWidth = isLocked ? 4.5 : 3;
+  ctx.strokeStyle = isLocked ? '#38bdf8' : 'rgba(148, 184, 224, 0.45)';
+  ctx.stroke();
+
+  // Top micro-kicker
+  ctx.font = '700 22px "JetBrains Mono", ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = isLocked ? '#38bdf8' : '#94a3b8';
+  ctx.fillText(isLocked ? 'PREDICTION' : 'PEAK WAVE · FLAT', W * 0.5, H * 0.30);
+
+  // Main value line
+  const valueText = `${label}  ·  ${pctStr}`;
+  const mainSize = valueText.length <= 12 ? 42 : valueText.length <= 17 ? 35 : 30;
+  ctx.font = `700 ${mainSize}px "JetBrains Mono", ui-monospace, monospace`;
+  ctx.fillStyle = isLocked ? '#f8fafc' : '#cbd5e1';
+  ctx.fillText(valueText, W * 0.5, H * 0.69);
+
+  handle.texture.needsUpdate = true;
 }
 
 // ---------------------------------------------------------------------------
@@ -317,6 +521,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
   private readonly inputCores: THREE.Mesh[] = [];
   private readonly inputStreaks: THREE.Mesh[] = [];
   private readonly inputCollars: THREE.Mesh[] = [];
+  private readonly inputTagLabels: LabelSpriteHandle[] = [];
 
   // Output photodiode & ghost incoherent pillar handles
   private readonly detectorSlotGroups: THREE.Group[] = [];
@@ -325,6 +530,10 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
   private readonly detectorHalos: THREE.Mesh[] = [];
   private readonly detectorGhostBoxes: THREE.Mesh[] = [];
   private readonly detectorGhostEdges: THREE.LineSegments[] = [];
+  private readonly detectorLabels: LabelSpriteHandle[] = [];
+  private winnerCallout!: LabelSpriteHandle;
+  private winnerStemLine!: THREE.Line;
+  private winnerStemPosAttr!: THREE.BufferAttribute;
 
   private destroyed = false;
 
@@ -802,6 +1011,13 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
       this.inputStreaks.push(streak);
       this.disposables.push(streakMat);
 
+      const slitTag = createLabelSprite(128, 72, 0.42, 0.24, 38);
+      slitTag.sprite.position.set(0, -0.04, zBase - 0.62);
+      paintSlitTag(slitTag, i, 'off');
+      slot.add(slitTag.sprite);
+      this.inputTagLabels.push(slitTag);
+      this.disposables.push(slitTag.texture, slitTag.sprite.material as THREE.SpriteMaterial);
+
       group.add(slot);
       this.inputSlotGroups.push(slot);
     }
@@ -924,9 +1140,42 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
       this.detectorGhostEdges.push(ghostEdges);
       this.disposables.push(ghostEdgeMat);
 
+      // Direct 3D output logit channel label pill anchored right beside each detector
+      const lbl = createLabelSprite(240, 96, 0.64, 0.26, 42);
+      lbl.sprite.position.set(0, -SLAB_H + 0.08, zOut + 0.50);
+      paintOutputChannelLabel(lbl, String(k), 'normal');
+      slot.add(lbl.sprite);
+      this.detectorLabels.push(lbl);
+      this.disposables.push(lbl.texture, lbl.sprite.material as THREE.SpriteMaterial);
+
       group.add(slot);
       this.detectorSlotGroups.push(slot);
     }
+
+    // Floating Winner Prediction Callout + glowing vertical stem above the largest wave/pillar
+    this.winnerCallout = createLabelSprite(520, 132, 2.05, 0.52, 50);
+    this.winnerCallout.sprite.visible = false;
+    group.add(this.winnerCallout.sprite);
+    this.disposables.push(
+      this.winnerCallout.texture,
+      this.winnerCallout.sprite.material as THREE.SpriteMaterial,
+    );
+
+    const stemPos = new Float32Array(6);
+    const stemGeom = new THREE.BufferGeometry();
+    this.winnerStemPosAttr = new THREE.BufferAttribute(stemPos, 3);
+    stemGeom.setAttribute('position', this.winnerStemPosAttr);
+    const stemMat = new THREE.LineBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.85,
+      depthTest: false,
+    });
+    this.winnerStemLine = new THREE.Line(stemGeom, stemMat);
+    this.winnerStemLine.renderOrder = 49;
+    this.winnerStemLine.visible = false;
+    group.add(this.winnerStemLine);
+    this.disposables.push(stemGeom, stemMat);
 
     this.scene.add(group);
     this.disposables.push(
@@ -2473,6 +2722,10 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
       streakMat.color.setHex(streakHex);
       streakMat.opacity =
         alpha < 0.02 ? 0.0 : clamp((0.12 + amp * 0.44) * (0.72 + 0.28 * (w0 + w1)), 0, 0.72);
+
+      if (this.inputTagLabels[m]) {
+        paintSlitTag(this.inputTagLabels[m], m, alpha < 0.02 ? 'off' : isPositive ? 'pos' : 'neg');
+      }
     }
 
     // -----------------------------------------------------------------------
@@ -2484,24 +2737,48 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
     const pRef = Math.max(meta?.refs.pRef ?? 1.0, 1e-9);
     const pillarScaleMax = 0.34 + w4 * 0.36 + w5 * 1.18;
     const baseY = -SLAB_H + 0.19;
+    const zOut = SLAB_L * 0.5 + 0.24;
+
+    // Compute live displayed powers & dominant output channel so labels always match the largest wave
+    let totalDispP = 0;
+    let dispWinnerIdx = 0;
+    let dispWinnerP = -1;
+    const dispPowers = new Float64Array(NUM_CHANNELS);
+    for (let k = 0; k < NUM_CHANNELS; k++) {
+      const pCoh = composed ? composed.coherentPowers[k] : 0;
+      const pInc = composed ? composed.incoherentPowers[k] : 0;
+      const dp = pCoh * (1 - incMix) + pInc * incMix;
+      dispPowers[k] = dp;
+      totalDispP += dp;
+      if (dp > dispWinnerP) {
+        dispWinnerP = dp;
+        dispWinnerIdx = k;
+      }
+    }
+    const dispWinnerShare = totalDispP > 1e-9 ? dispWinnerP / totalDispP : 0;
+    let winnerPillarHeight = 0.035;
 
     for (let k = 0; k < NUM_CHANNELS; k++) {
       const pCoh = composed ? composed.coherentPowers[k] : 0;
       const pInc = composed ? composed.incoherentPowers[k] : 0;
-      const displayP = pCoh * (1 - incMix) + pInc * incMix;
+      const displayP = dispPowers[k];
 
       const normCoh = clamp(displayP / pRef, 0, 2.2);
       const normInc = clamp(pInc / pRef, 0, 2.2);
 
-      const isWinner = composed !== null && k === composed.winnerIndex && pCoh > 1e-6;
+      const isWinner = composed !== null && k === dispWinnerIdx && displayP > 1e-6;
       const isCancelled =
         composed !== null &&
         k === composed.cancelledIndex &&
         pInc > 1e-6 &&
-        pCoh < 0.65 * pInc;
+        pCoh < 0.65 * pInc &&
+        incMix < 0.5;
 
       const hSolid = Math.max(0.035, normCoh * pillarScaleMax);
       const hGhost = Math.max(0.035, normInc * pillarScaleMax);
+      if (isWinner) {
+        winnerPillarHeight = hSolid;
+      }
 
       // Solid coherent pillar
       this.detectorPillars[k].scale.set(1, hSolid, 1);
@@ -2541,6 +2818,46 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
       gbMat.opacity = 0.07 * ghostEmph;
       geMat.opacity = clamp(0.46 * ghostEmph, 0.16, 0.72);
       geMat.color.setHex(isCancelled ? 0xfda4af : 0xcbd5e1);
+
+      // Update crisp 3D output channel logit label pill
+      if (this.detectorLabels[k]) {
+        const rawLabel = meta?.outputLabels[k] ?? String(k);
+        paintOutputChannelLabel(
+          this.detectorLabels[k],
+          formatShortOutputLabel(rawLabel),
+          isWinner && dispWinnerShare >= 0.35 ? 'winner' : isCancelled ? 'cancelled' : 'normal',
+        );
+      }
+    }
+
+    // Update Floating Winner Prediction Callout directly above the tallest wave/pillar
+    if (composed && meta && totalDispP > 1e-6) {
+      const winX = this.channelWorldX(dispWinnerIdx);
+      const winLabel = meta.outputLabels[dispWinnerIdx] ?? String(dispWinnerIdx);
+      const isLocked = dispWinnerShare >= 0.35;
+      const stemBottomY = baseY + winnerPillarHeight + 0.06;
+      const stemTopY = stemBottomY + 0.34;
+      const pillY = stemTopY + 0.26;
+
+      paintWinnerCallout(this.winnerCallout, winLabel, dispWinnerShare * 100, isLocked);
+      this.winnerCallout.sprite.position.set(winX, pillY, zOut);
+      this.winnerCallout.sprite.visible = true;
+
+      const sArr = this.winnerStemPosAttr.array as Float32Array;
+      sArr[0] = winX;
+      sArr[1] = stemBottomY;
+      sArr[2] = zOut;
+      sArr[3] = winX;
+      sArr[4] = stemTopY;
+      sArr[5] = zOut;
+      this.winnerStemPosAttr.needsUpdate = true;
+      (this.winnerStemLine.material as THREE.LineBasicMaterial).color.setHex(
+        isLocked ? 0x38bdf8 : 0x64748b,
+      );
+      this.winnerStemLine.visible = true;
+    } else {
+      this.winnerCallout.sprite.visible = false;
+      this.winnerStemLine.visible = false;
     }
 
     // -----------------------------------------------------------------------

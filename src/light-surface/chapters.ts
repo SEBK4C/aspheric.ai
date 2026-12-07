@@ -57,7 +57,7 @@ export const CHAPTERS: readonly ChapterDefinition[] = [
     formulaValue: 'E(x, z) = x̂₄ · G₄⁰(x, z),   γ = 0,   P_out ≈ 2–3% peak',
     accentColor: '#38bdf8',
     camera: {
-      eye: [6.4, 5.1, 7.2],
+      eye: [-7.2, 5.3, 8.15],
       target: [0.0, 0.14, -0.35],
       fov: 38,
     },
@@ -77,7 +77,7 @@ export const CHAPTERS: readonly ChapterDefinition[] = [
     formulaValue: 'E(x, z) = Σₘ αₘ x̂ₘ Gₘ⁰(x, z),   Talbot z ≈ 0.59–0.71 L',
     accentColor: '#60a5fa',
     camera: {
-      eye: [5.4, 5.95, 6.8],
+      eye: [-6.45, 5.6, 7.8],
       target: [0.0, 0.18, 0.12],
       fov: 37,
     },
@@ -97,7 +97,7 @@ export const CHAPTERS: readonly ChapterDefinition[] = [
     formulaValue: 'Δn(x, z) = −½ n₀³ r₃₃ E_ctrl(x, z) ⇐ W,   γ: 0 → 1',
     accentColor: '#34d399',
     camera: {
-      eye: [8.25, 4.4, 5.55],
+      eye: [-8.75, 4.95, 6.25],
       target: [0.0, 0.62, 0.0],
       fov: 39,
     },
@@ -117,7 +117,7 @@ export const CHAPTERS: readonly ChapterDefinition[] = [
     formulaValue: 'ΔI = I_coh − I_inc = |Σₘ Eₘ|² − Σₘ |Eₘ|²',
     accentColor: '#a78bfa',
     camera: {
-      eye: [5.85, 3.65, 6.65],
+      eye: [-6.65, 4.25, 7.75],
       target: [0.0, 0.28, 0.15],
       fov: 38,
     },
@@ -137,7 +137,7 @@ export const CHAPTERS: readonly ChapterDefinition[] = [
     formulaValue: 'v = Jₓ / I,   κ = −∂ₓv   (κ < 0 fan → κ > 0 focus)',
     accentColor: '#bae6fd',
     camera: {
-      eye: [3.65, 7.65, 6.75],
+      eye: [-4.25, 8.35, 7.6],
       target: [0.0, 0.15, 0.0],
       fov: 37,
     },
@@ -157,7 +157,7 @@ export const CHAPTERS: readonly ChapterDefinition[] = [
     formulaValue: 'P_coh(k) = |Σₘ₌₁ᵏ Aₘ|² ∝ k²   (33×–64× vs P_inc)',
     accentColor: '#38bdf8',
     camera: {
-      eye: [5.95, 4.45, 8.2],
+      eye: [-6.75, 5.15, 9.6],
       target: [0.05, 0.34, 0.45],
       fov: 39,
     },

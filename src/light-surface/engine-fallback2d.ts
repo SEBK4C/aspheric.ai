@@ -491,6 +491,24 @@ export class Fallback2DLightSurfaceEngine implements LightSurfaceRenderer {
         ctx.lineWidth = 1.1;
         ctx.strokeRect(pBase.x - gw * 0.5, pBase.y - hInc, gw, hInc);
       }
+
+      // Direct output logit label below each bar
+      const rawLbl = meta?.outputLabels[k] ?? String(k);
+      const shortLbl = rawLbl.includes(' ') && rawLbl.endsWith('Hz') ? rawLbl.split(' ')[0] : rawLbl;
+      ctx.font = isWinner
+        ? '700 10px "JetBrains Mono", monospace'
+        : '500 9px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = isWinner ? '#38bdf8' : isCancelled ? '#fda4af' : '#94a3b8';
+      ctx.fillText(shortLbl, pBase.x, pBase.y + 14);
+
+      if (isWinner) {
+        const totalP = composed.coherentPowers.reduce((acc, v) => acc + v, 0);
+        const sharePct = totalP > 1e-9 ? ((pCoh / totalP) * 100).toFixed(1) : '0.0';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillText(`PRED: ${rawLbl} (${sharePct}%)`, pBase.x, pBase.y - hCoh - 8);
+      }
     }
 
     // Crystal slab rim highlight
