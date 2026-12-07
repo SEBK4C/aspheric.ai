@@ -2259,8 +2259,22 @@ function main(): void {
   for (const res of results) {
     fs.writeFileSync(path.join(outDir, res.meta.greenFile), res.greenBuffer);
     fs.writeFileSync(path.join(outDir, res.meta.deltaNFile), res.dnBuffer);
+    // Lazy JS payload wrapper for preview proxies / file:// where .f16/.u16 fetches are blocked
+    const scenarioJs =
+      `window.__ASPHERIC_BAKED_DATA__=window.__ASPHERIC_BAKED_DATA__||{binaries:{}};` +
+      `window.__ASPHERIC_BAKED_DATA__.binaries=window.__ASPHERIC_BAKED_DATA__.binaries||{};` +
+      `Object.assign(window.__ASPHERIC_BAKED_DATA__.binaries,${JSON.stringify({
+        [res.meta.greenFile]: res.greenBuffer.toString('base64'),
+        [res.meta.deltaNFile]: res.dnBuffer.toString('base64'),
+      })});\n`;
+    fs.writeFileSync(path.join(outDir, `scenario-${res.meta.index}.js`), scenarioJs, 'utf8');
   }
-  fs.writeFileSync(path.join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  const manifestJson = JSON.stringify(manifest, null, 2);
+  fs.writeFileSync(path.join(outDir, 'manifest.json'), `${manifestJson}\n`, 'utf8');
+  const manifestJs =
+    `window.__ASPHERIC_BAKED_DATA__=window.__ASPHERIC_BAKED_DATA__||{binaries:{}};` +
+    `window.__ASPHERIC_BAKED_DATA__.manifest=${JSON.stringify(manifest)};\n`;
+  fs.writeFileSync(path.join(outDir, 'manifest.js'), manifestJs, 'utf8');
 
   // Remove obsolete v1 baked artifacts if present
   const obsoleteFiles = ['scenario-0.bin', 'scenario-1.bin', 'scenario-2.bin', 'baked-inline.js'];

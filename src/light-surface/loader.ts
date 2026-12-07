@@ -385,9 +385,123 @@ function resolveEmbeddedBinary(
   embedded: EmbeddedBakedData,
   fileName: string,
 ): ArrayBuffer | null {
-  const entry = embedded.binaries[fileName];
+  const entry = embedded.binaries?.[fileName];
   if (!entry) return null;
   return toArrayBuffer(entry);
+}
+
+const scriptFallbackCache = new Map<string, Promise<void>>();
+let preferJsFallback = false;
+
+/**
+ * Dynamically injects a lazy `.js` fallback payload (used automatically when raw
+ * `.json` / `.f16` / `.u16` fetches are unavailable, e.g., preview proxies or `file://`).
+ */
+function loadScriptFallback(url: string): Promise<void> {
+  if (typeof document === 'undefined') {
+    return Promise.reject(new Error(`Cannot load script fallback ${url} without DOM`));
+  }
+  const existing = scriptFallbackCache.get(url);
+  if (existing) return existing;
+
+  const promise = new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = url;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      scriptFallbackCache.delete(url);
+      reject(new Error(`Failed to load JS fallback payload: ${url}`));
+    };
+    document.head.appendChild(script);
+  });
+
+  scriptFallbackCache.set(url, promise);
+  return promise;
+}
+
+async function fetchManifestWithFallback(baseUrl: string): Promise<{
+  manifest: BakedWavefieldManifest;
+  source: 'embedded' | 'network';
+}> {
+  const embedded = getEmbeddedData();
+  if (embedded && embedded.manifest && embedded.manifest.version === 2) {
+    return { manifest: embedded.manifest, source: 'embedded' };
+  }
+
+  if (!preferJsFallback) {
+    try {
+      const res = await fetch(`${baseUrl}/manifest.json`, { cache: 'default' });
+      if (res.ok) {
+        const parsed = (await res.json()) as BakedWavefieldManifest;
+        if (parsed.version !== 2) {
+          throw new Error(
+            `Expected Light Surface manifest version 2, got ${String((parsed as { version?: unknown }).version)}`,
+          );
+        }
+        return { manifest: parsed, source: 'network' };
+      }
+      preferJsFallback = true;
+    } catch {
+      preferJsFallback = true;
+    }
+  }
+
+  await loadScriptFallback(`${baseUrl}/manifest.js`);
+  const loaded = getEmbeddedData();
+  if (loaded && loaded.manifest && loaded.manifest.version === 2) {
+    return { manifest: loaded.manifest, source: 'embedded' };
+  }
+  throw new Error(`Failed to load Light Surface v2 manifest from ${baseUrl}`);
+}
+
+async function fetchScenarioBuffersWithFallback(
+  baseUrl: string,
+  normIdx: number,
+  meta: ScenarioMetadata,
+): Promise<{ greenBuf: ArrayBuffer; dnBuf: ArrayBuffer }> {
+  const embedded = getEmbeddedData();
+  let greenBuf = embedded ? resolveEmbeddedBinary(embedded, meta.greenFile) : null;
+  let dnBuf = embedded ? resolveEmbeddedBinary(embedded, meta.deltaNFile) : null;
+
+  if ((!greenBuf || !dnBuf) && !preferJsFallback) {
+    try {
+      const [greenRes, dnRes] = await Promise.all([
+        greenBuf
+          ? Promise.resolve(null)
+          : fetch(`${baseUrl}/${meta.greenFile}`, { cache: 'default' }),
+        dnBuf
+          ? Promise.resolve(null)
+          : fetch(`${baseUrl}/${meta.deltaNFile}`, { cache: 'default' }),
+      ]);
+      if (greenRes && greenRes.ok) {
+        greenBuf = await greenRes.arrayBuffer();
+      } else if (greenRes && !greenRes.ok) {
+        preferJsFallback = true;
+      }
+      if (dnRes && dnRes.ok) {
+        dnBuf = await dnRes.arrayBuffer();
+      } else if (dnRes && !dnRes.ok) {
+        preferJsFallback = true;
+      }
+    } catch {
+      preferJsFallback = true;
+    }
+  }
+
+  if (!greenBuf || !dnBuf) {
+    await loadScriptFallback(`${baseUrl}/scenario-${normIdx}.js`);
+    const loaded = getEmbeddedData();
+    if (loaded) {
+      if (!greenBuf) greenBuf = resolveEmbeddedBinary(loaded, meta.greenFile);
+      if (!dnBuf) dnBuf = resolveEmbeddedBinary(loaded, meta.deltaNFile);
+    }
+  }
+
+  if (!greenBuf || !dnBuf) {
+    throw new Error(`Failed to resolve binary payloads for scenario ${meta.id}`);
+  }
+  return { greenBuf, dnBuf };
 }
 
 /**
@@ -424,24 +538,10 @@ export class LightSurfaceLoader {
     }
 
     this.manifestPromise = (async () => {
-      const embedded = getEmbeddedData();
-      if (embedded && embedded.manifest && embedded.manifest.version === 2) {
-        this.manifest = embedded.manifest;
-        this.source = 'embedded';
-        return embedded.manifest;
-      }
-
-      const res = await fetch(`${this.baseUrl}/manifest.json`, { cache: 'default' });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status} loading ${this.baseUrl}/manifest.json`);
-      }
-      const parsed = (await res.json()) as BakedWavefieldManifest;
-      if (parsed.version !== 2) {
-        throw new Error(`Expected Light Surface manifest version 2, got ${String((parsed as { version?: unknown }).version)}`);
-      }
-      this.manifest = parsed;
-      this.source = 'network';
-      return parsed;
+      const { manifest, source } = await fetchManifestWithFallback(this.baseUrl);
+      this.manifest = manifest;
+      this.source = source;
+      return manifest;
     })();
 
     try {
@@ -502,42 +602,11 @@ export class LightSurfaceLoader {
     const { nx, nz } = manifest.physics;
 
     const task = (async (): Promise<LoadedScenarioBasis> => {
-      const embedded = getEmbeddedData();
-      let greenBuf: ArrayBuffer | null = null;
-      let dnBuf: ArrayBuffer | null = null;
-
-      if (embedded) {
-        greenBuf = resolveEmbeddedBinary(embedded, meta.greenFile);
-        dnBuf = resolveEmbeddedBinary(embedded, meta.deltaNFile);
-      }
-
-      if (!greenBuf || !dnBuf) {
-        const [greenRes, dnRes] = await Promise.all([
-          greenBuf
-            ? Promise.resolve(null)
-            : fetch(`${this.baseUrl}/${meta.greenFile}`, { cache: 'default' }),
-          dnBuf
-            ? Promise.resolve(null)
-            : fetch(`${this.baseUrl}/${meta.deltaNFile}`, { cache: 'default' }),
-        ]);
-
-        if (greenRes) {
-          if (!greenRes.ok) {
-            throw new Error(`HTTP ${greenRes.status} loading ${meta.greenFile}`);
-          }
-          greenBuf = await greenRes.arrayBuffer();
-        }
-        if (dnRes) {
-          if (!dnRes.ok) {
-            throw new Error(`HTTP ${dnRes.status} loading ${meta.deltaNFile}`);
-          }
-          dnBuf = await dnRes.arrayBuffer();
-        }
-      }
-
-      if (!greenBuf || !dnBuf) {
-        throw new Error(`Failed to resolve binary payloads for scenario ${meta.id}`);
-      }
+      const { greenBuf, dnBuf } = await fetchScenarioBuffersWithFallback(
+        this.baseUrl,
+        normIdx,
+        meta,
+      );
 
       const { greenRe, greenIm, greenHalfRaw } = decodeGreenHalfBuffer(
         greenBuf,
@@ -598,20 +667,11 @@ export async function loadScenarioBasis(
   const meta = manifest.scenarios[normIdx];
   const { nx, nz } = manifest.physics;
 
-  const embedded = getEmbeddedData();
-  let greenBuf = embedded ? resolveEmbeddedBinary(embedded, meta.greenFile) : null;
-  let dnBuf = embedded ? resolveEmbeddedBinary(embedded, meta.deltaNFile) : null;
-
-  if (!greenBuf) {
-    const res = await fetch(`${cleanBase}/${meta.greenFile}`, { cache: 'default' });
-    if (!res.ok) throw new Error(`HTTP ${res.status} loading ${meta.greenFile}`);
-    greenBuf = await res.arrayBuffer();
-  }
-  if (!dnBuf) {
-    const res = await fetch(`${cleanBase}/${meta.deltaNFile}`, { cache: 'default' });
-    if (!res.ok) throw new Error(`HTTP ${res.status} loading ${meta.deltaNFile}`);
-    dnBuf = await res.arrayBuffer();
-  }
+  const { greenBuf, dnBuf } = await fetchScenarioBuffersWithFallback(
+    cleanBase,
+    normIdx,
+    meta,
+  );
 
   const { greenRe, greenIm, greenHalfRaw } = decodeGreenHalfBuffer(
     greenBuf,
