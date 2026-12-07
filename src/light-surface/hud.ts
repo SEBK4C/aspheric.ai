@@ -130,6 +130,8 @@ export class LightSurfaceHUD {
 
   // Module 5: Optical Readout Bars & Honest Metrics
   private readonly cosSimBadgeEl: HTMLElement;
+  private readonly topPredictionBoxEl: HTMLElement;
+  private readonly topLabelEl: HTMLElement;
   private readonly topPredictionEl: HTMLElement;
   private readonly topPeakPctEl: HTMLElement;
   private readonly logitRows: HTMLElement[] = [];
@@ -457,8 +459,8 @@ export class LightSurfaceHUD {
         <span class="ls-hud-kicker">DETECTOR READOUT |E(x,L)|²</span>
         <span class="ls-hud-fidelity" data-role="cos-sim">cos 0.00</span>
       </div>
-      <div class="ls-top-prediction">
-        <span class="ls-top-label">PREDICTED</span>
+      <div class="ls-top-prediction" data-role="top-box">
+        <span class="ls-top-label" data-role="top-label">PREDICTED</span>
         <span class="ls-top-token" data-role="top-token">—</span>
         <span class="ls-top-peak" data-role="top-peak">0% pk</span>
       </div>
@@ -488,6 +490,8 @@ export class LightSurfaceHUD {
       </div>
     `;
     this.cosSimBadgeEl = logitMod.querySelector('[data-role="cos-sim"]') as HTMLElement;
+    this.topPredictionBoxEl = logitMod.querySelector('[data-role="top-box"]') as HTMLElement;
+    this.topLabelEl = logitMod.querySelector('[data-role="top-label"]') as HTMLElement;
     this.topPredictionEl = logitMod.querySelector('[data-role="top-token"]') as HTMLElement;
     this.topPeakPctEl = logitMod.querySelector('[data-role="top-peak"]') as HTMLElement;
     this.metricSlitsEl = logitMod.querySelector('[data-role="hm-slits"]') as HTMLElement;
@@ -721,11 +725,11 @@ export class LightSurfaceHUD {
     legend.innerHTML = `
       <div class="ls-digit-readout">
         <span class="ls-digit-badge">DIGIT ${mod.presetLabels[safeIdx] ?? safeIdx}</span>
-        <span class="ls-digit-note">Row r → Slit S<sub>r+1</sub></span>
+        <span class="ls-digit-note">S<sub>r+1</sub> = Σ<sub>c</sub> px · K<sub>r,c</sub></span>
       </div>
       <div class="ls-digit-signs">
-        <span><i class="ls-sign-pos"></i>+mask</span>
-        <span><i class="ls-sign-neg"></i>&minus;mask</span>
+        <span><i class="ls-sign-pos"></i>+1 (0 rad)</span>
+        <span><i class="ls-sign-neg"></i>&minus;1 (&pi; rad)</span>
       </div>
     `;
 
@@ -1145,12 +1149,25 @@ export class LightSurfaceHUD {
         1.25,
       );
 
-      this.topPredictionEl.textContent =
-        onCount === 0 ? '—' : `"${winnerLabel}"`;
-      this.topPeakPctEl.textContent =
-        showIncoherent
-          ? `${formatPowerPct(winPowerRatio)} inc`
-          : `${formatPowerPct(winPowerRatio)} pk`;
+      const isUncompiled = gammaVal < 0.5;
+      this.topPredictionBoxEl.classList.toggle('is-uncompiled', isUncompiled || showIncoherent);
+      if (onCount === 0) {
+        this.topLabelEl.textContent = 'NO INPUT';
+        this.topPredictionEl.textContent = '—';
+        this.topPeakPctEl.textContent = '0% pk';
+      } else if (isUncompiled) {
+        this.topLabelEl.textContent = 'BLANK SLAB (γ=0)';
+        this.topPredictionEl.textContent = 'No weights loaded';
+        this.topPeakPctEl.textContent = `${formatPowerPct(winPowerRatio)} raw`;
+      } else if (showIncoherent) {
+        this.topLabelEl.textContent = 'NO INTERFERENCE';
+        this.topPredictionEl.textContent = `"${winnerLabel}" (flat)`;
+        this.topPeakPctEl.textContent = `${formatPowerPct(winPowerRatio)} inc`;
+      } else {
+        this.topLabelEl.textContent = 'PREDICTED';
+        this.topPredictionEl.textContent = `"${winnerLabel}"`;
+        this.topPeakPctEl.textContent = `${formatPowerPct(winPowerRatio)} pk`;
+      }
 
       for (let k = 0; k < 8; k++) {
         const cohRatio = clamp((composed.coherentPowers[k] ?? 0) / pRef, 0, 1.15);

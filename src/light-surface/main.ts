@@ -414,6 +414,7 @@ export async function mountLightSurface(
   let manualOverride = false;
   let overrideStageAnchor = 0;
   let stage6AutoRampArmed = true;
+  let userExplicitlySetBlank = false;
 
   // Progressive 1->8 ramp playback state (6s buildup)
   let rampPlaying = false;
@@ -610,7 +611,19 @@ export async function mountLightSurface(
     {
       onSelectInputPreset(presetIndex: number): void {
         deterministicLocked = false;
-        selectInputPresetInternal(presetIndex);
+        // When a visitor clicks a digit / audio note / LLM prompt while still in
+        // Stage 0/1 blank-slab mode, automatically engage compiled weights + slits
+        // so the Light Surface actually classifies the input they selected.
+        if (!userExplicitlySetBlank && targetWeightGamma < 0.5) {
+          claimManualOverride();
+          state.weightGamma = 1;
+          targetWeightGamma = 1;
+          gammaTween.active = false;
+          if (sumSlitAlpha(targetSlitAlpha) < 1.5) {
+            applySlitAlphaImmediate([1, 1, 1, 1, 1, 1, 1, 1]);
+          }
+        }
+        selectInputPresetInternal(presetIndex, true);
       },
       onToggleSlit(slitIndex: number): void {
         deterministicLocked = false;
@@ -659,6 +672,7 @@ export async function mountLightSurface(
         deterministicLocked = false;
         claimManualOverride();
         const nextGamma = targetWeightGamma >= 0.5 ? 0 : 1;
+        userExplicitlySetBlank = nextGamma < 0.5;
         tweenGammaTo(nextGamma, 0.32);
         if (reducedMotion) renderFrameNow();
       },

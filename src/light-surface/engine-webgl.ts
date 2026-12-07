@@ -316,10 +316,10 @@ function paintWinnerCallout(
   handle: LabelSpriteHandle,
   label: string,
   sharePct: number,
-  isLocked: boolean,
+  mode: 'locked' | 'blank' | 'flat',
 ): void {
   const pctStr = sharePct >= 99.95 ? '99.9%' : `${sharePct.toFixed(1)}%`;
-  const key = `${label}|${pctStr}|${isLocked ? 1 : 0}`;
+  const key = `${label}|${pctStr}|${mode}`;
   if (handle.lastKey === key) return;
   handle.lastKey = key;
 
@@ -328,6 +328,7 @@ function paintWinnerCallout(
   const H = canvas.height;
   ctx.clearRect(0, 0, W, H);
 
+  const isLocked = mode === 'locked';
   const pad = 7;
   drawRoundedRectPath(ctx, pad, pad, W - pad * 2, H - pad * 2, 22);
   ctx.fillStyle = isLocked ? 'rgba(6, 26, 48, 0.95)' : 'rgba(12, 20, 36, 0.90)';
@@ -341,11 +342,20 @@ function paintWinnerCallout(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = isLocked ? '#38bdf8' : '#94a3b8';
-  ctx.fillText(isLocked ? 'PREDICTION' : 'PEAK WAVE · FLAT', W * 0.5, H * 0.30);
+  ctx.fillText(
+    isLocked
+      ? 'PREDICTION'
+      : mode === 'blank'
+        ? 'BLANK SLAB (γ=0) · NO WEIGHTS'
+        : 'PEAK WAVE · FLAT',
+    W * 0.5,
+    H * 0.30,
+  );
 
   // Main value line
-  const valueText = `${label}  ·  ${pctStr}`;
-  const mainSize = valueText.length <= 12 ? 42 : valueText.length <= 17 ? 35 : 30;
+  const valueText =
+    mode === 'blank' ? `raw peak ${label} · ${pctStr}` : `${label}  ·  ${pctStr}`;
+  const mainSize = valueText.length <= 12 ? 42 : valueText.length <= 17 ? 35 : 29;
   ctx.font = `700 ${mainSize}px "JetBrains Mono", ui-monospace, monospace`;
   ctx.fillStyle = isLocked ? '#f8fafc' : '#cbd5e1';
   ctx.fillText(valueText, W * 0.5, H * 0.69);
@@ -2822,10 +2832,12 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
       // Update crisp 3D output channel logit label pill
       if (this.detectorLabels[k]) {
         const rawLabel = meta?.outputLabels[k] ?? String(k);
+        const isCompiledLock =
+          state.weightGamma >= 0.5 && incMix < 0.5 && dispWinnerShare >= 0.35;
         paintOutputChannelLabel(
           this.detectorLabels[k],
           formatShortOutputLabel(rawLabel),
-          isWinner && dispWinnerShare >= 0.35 ? 'winner' : isCancelled ? 'cancelled' : 'normal',
+          isWinner && isCompiledLock ? 'winner' : isCancelled ? 'cancelled' : 'normal',
         );
       }
     }
@@ -2834,12 +2846,18 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
     if (composed && meta && totalDispP > 1e-6) {
       const winX = this.channelWorldX(dispWinnerIdx);
       const winLabel = meta.outputLabels[dispWinnerIdx] ?? String(dispWinnerIdx);
-      const isLocked = dispWinnerShare >= 0.35;
+      const calloutMode: 'locked' | 'blank' | 'flat' =
+        state.weightGamma < 0.5
+          ? 'blank'
+          : incMix < 0.5 && dispWinnerShare >= 0.35
+            ? 'locked'
+            : 'flat';
+      const isLocked = calloutMode === 'locked';
       const stemBottomY = baseY + winnerPillarHeight + 0.06;
       const stemTopY = stemBottomY + 0.34;
       const pillY = stemTopY + 0.26;
 
-      paintWinnerCallout(this.winnerCallout, winLabel, dispWinnerShare * 100, isLocked);
+      paintWinnerCallout(this.winnerCallout, winLabel, dispWinnerShare * 100, calloutMode);
       this.winnerCallout.sprite.position.set(winX, pillY, zOut);
       this.winnerCallout.sprite.visible = true;
 

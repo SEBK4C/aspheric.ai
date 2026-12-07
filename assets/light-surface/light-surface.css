@@ -1285,6 +1285,16 @@
   border: 1px solid rgba(56, 189, 248, 0.28);
 }
 
+.ls-top-prediction.is-uncompiled {
+  background: rgba(30, 41, 59, 0.55);
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+.ls-top-prediction.is-uncompiled .ls-top-token {
+  color: #cbd5e1;
+  font-weight: 500;
+}
+
 .ls-top-label {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.52rem;
