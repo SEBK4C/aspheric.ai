@@ -355,12 +355,9 @@ export async function mountLightSurface(
     return created;
   };
 
-  // Load initial scenario 0 immediately for fast first paint
+  // Load ONLY initial scenario 0 immediately for fast startup;
+  // Scenarios 1 (Audio) & 2 (LLM) load strictly on demand when their tabs are selected.
   await ensureScenarioBasis(0);
-  // Preload remaining scenarios lazily in background so switches & renderDeterministic are instant
-  for (let i = 1; i < manifest.scenarios.length; i++) {
-    void ensureScenarioBasis(i);
-  }
 
   const { engine, kind: rendererKind } = createEngine(
     canvas,
@@ -1241,6 +1238,9 @@ export async function mountLightSurface(
   targetWeightGamma = startChoreo.weightGamma;
   renderFrameNow();
   root.setAttribute('data-ls-ready', rendererKind);
+  window.dispatchEvent(
+    new CustomEvent('aspheric:light-surface-ready', { detail: { renderer: rendererKind } }),
+  );
 
   // Main 60fps animation loop
   const tick = (nowMs: number): void => {

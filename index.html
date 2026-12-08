@@ -18,10 +18,10 @@
   <meta name="twitter:image" content="https://aspheric.ai/assets/brand/og-card.png">
   <link rel="icon" type="image/svg+xml" href="assets/brand/aspheric-mark-dark.svg">
   <link rel="apple-touch-icon" href="assets/brand/linkedin-avatar-dark.png">
+  <link rel="preload" as="image" href="assets/light-surface/light-surface-hero-poster.webp" type="image/webp" fetchpriority="high">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/light-surface/light-surface.css">
   <style>
     /* ========================================
        RESET & BASE
@@ -145,12 +145,12 @@
       pointer-events: none;
     }
 
-    #approach.bg-photo::before {
-      background-image: url('assets/laser-beams.jpg');
+    #approach.bg-photo.bg-ready::before {
+      background-image: url('assets/laser-beams.webp');
     }
 
-    #company.bg-photo::before {
-      background-image: url('assets/prism-spectrum.jpg');
+    #company.bg-photo.bg-ready::before {
+      background-image: url('assets/prism-spectrum.webp');
       opacity: 0.12;
     }
 
@@ -487,7 +487,7 @@
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
-      background: #050912 url('assets/light-surface/light-surface-hero-poster.jpg') center center / cover no-repeat;
+      background: #050912 url('assets/light-surface/light-surface-hero-poster.webp') center center / cover no-repeat;
     }
 
     .hero-bg-video {
@@ -572,6 +572,30 @@
       gap: 12px;
       flex-wrap: wrap;
       justify-content: center;
+    }
+
+    .hero-scroll-cue {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 34px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      text-decoration: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      background: rgba(13, 20, 35, 0.68);
+      transition: border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
+    }
+
+    .hero-scroll-cue:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(46, 117, 182, 0.2);
+      transform: translateY(1px);
     }
 
     /* ========================================
@@ -1037,6 +1061,320 @@
       }
     }
 
+    /* ========================================
+       ON-DEMAND LIGHT SURFACE LAUNCHER & DRAWER
+       (Zero simulator CSS/JS/WebGL loaded until opened)
+       ======================================== */
+    .ls-section {
+      position: relative;
+      z-index: 1;
+      padding: 84px 0 88px;
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+      background:
+        radial-gradient(ellipse 75% 40% at 62% 18%, rgba(46, 117, 182, 0.11), transparent 72%),
+        linear-gradient(180deg, rgba(7, 11, 20, 0.94) 0%, rgba(9, 14, 26, 0.98) 50%, rgba(7, 11, 20, 0.96) 100%);
+    }
+
+    .ls-container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding-left: max(24px, env(safe-area-inset-left));
+      padding-right: max(24px, env(safe-area-inset-right));
+    }
+
+    .ls-section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 28px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .ls-section-kicker {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      color: var(--blue-light);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .ls-section-title {
+      font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      color: var(--text-primary);
+    }
+
+    .ls-section-sub {
+      max-width: 470px;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    .ls-launcher-card {
+      position: relative;
+      border-radius: 16px;
+      border: 1px solid rgba(148, 184, 224, 0.18);
+      background: rgba(10, 16, 30, 0.9);
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(2, 6, 16, 0.58);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .ls-launcher-card:hover {
+      border-color: rgba(74, 147, 212, 0.42);
+    }
+
+    .ls-launcher-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      align-items: stretch;
+    }
+
+    .ls-launcher-visual {
+      position: relative;
+      min-height: 290px;
+      background: #050912;
+      overflow: hidden;
+    }
+
+    .ls-launcher-visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      opacity: 0.9;
+      transition: transform 0.6s var(--ease-out-expo), opacity 0.3s ease;
+    }
+
+    .ls-launcher-card:hover .ls-launcher-visual img {
+      transform: scale(1.02);
+      opacity: 1;
+    }
+
+    .ls-launcher-visual::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 58%, rgba(10, 16, 30, 0.92) 100%),
+                  linear-gradient(180deg, rgba(7, 11, 20, 0.12) 0%, rgba(7, 11, 20, 0.5) 100%);
+      pointer-events: none;
+    }
+
+    .ls-launcher-copy {
+      padding: 30px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .ls-launcher-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ls-launcher-chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.67rem;
+      letter-spacing: 0.04em;
+      color: #9bc7f0;
+      background: rgba(46, 117, 182, 0.14);
+      border: 1px solid rgba(74, 147, 212, 0.28);
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    .ls-launcher-title {
+      font-size: 1.32rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .ls-launcher-desc {
+      font-size: 0.9rem;
+      line-height: 1.62;
+      color: var(--text-secondary);
+    }
+
+    .ls-launcher-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .ls-launcher-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: rgba(13, 21, 38, 0.88);
+      border: 1px solid rgba(74, 147, 212, 0.3);
+      margin-bottom: 18px;
+    }
+
+    .ls-launcher-bar[hidden] {
+      display: none !important;
+    }
+
+    .ls-launcher-bar-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: #cbd5e1;
+    }
+
+    .ls-launcher-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+    }
+
+    .ls-launcher-bar-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: #9bc7f0;
+      background: rgba(46, 117, 182, 0.14);
+      border: 1px solid rgba(74, 147, 212, 0.35);
+      border-radius: 7px;
+      padding: 7px 14px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .ls-launcher-bar-btn:hover {
+      background: rgba(46, 117, 182, 0.28);
+      border-color: var(--blue-light);
+      color: #fff;
+    }
+
+    .ls-drawer {
+      position: relative;
+      min-height: 360px;
+    }
+
+    .ls-drawer[hidden] {
+      display: none !important;
+    }
+
+    .ls-drawer-loading {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 360px;
+      border-radius: 16px;
+      background: rgba(7, 11, 20, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 184, 224, 0.2);
+      padding: 36px 24px;
+      text-align: center;
+    }
+
+    .ls-drawer-loading[hidden] {
+      display: none !important;
+    }
+
+    .ls-spinner {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 2.5px solid rgba(148, 184, 224, 0.2);
+      border-top-color: #38bdf8;
+      animation: ls-spin 0.8s linear infinite;
+    }
+
+    @keyframes ls-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .ls-loading-txt {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+
+    .ls-loading-sub {
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      max-width: 420px;
+    }
+
+    .ls-lite-video-panel {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 184, 224, 0.22);
+      background: #050912;
+      box-shadow: 0 24px 64px rgba(2, 6, 16, 0.58);
+    }
+
+    .ls-lite-video-panel[hidden] {
+      display: none !important;
+    }
+
+    .ls-lite-video-panel video {
+      width: 100%;
+      display: block;
+      aspect-ratio: 16 / 9;
+      background: #050912;
+    }
+
+    .ls-lite-video-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 18px;
+      border-top: 1px solid rgba(148, 184, 224, 0.14);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 920px) {
+      .ls-section {
+        padding: 58px 0 64px;
+      }
+
+      .ls-launcher-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .ls-launcher-visual {
+        min-height: 210px;
+      }
+
+      .ls-launcher-visual::after {
+        background: linear-gradient(180deg, transparent 52%, rgba(10, 16, 30, 0.96) 100%);
+      }
+
+      .ls-launcher-copy {
+        padding: 22px 20px 24px;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -1054,7 +1392,7 @@
   <nav id="site-nav">
     <div class="container">
       <a href="#" class="nav-logo" aria-label="Aspheric AI Home">
-        <img src="assets/brand/aspheric-mark-dark.svg" width="32" height="32" alt="">
+        <img src="assets/brand/aspheric-mark-dark.svg" width="36" height="36" alt="">
         <span class="nav-brand-text">
           <span class="nav-brand-name">Aspheric AI</span>
           <span class="nav-brand-inc">Inc.</span>
@@ -1097,16 +1435,15 @@
   <section class="hero">
     <div class="hero-bg-media" aria-hidden="true">
       <video
+        id="hero-bg-video"
         class="hero-bg-video"
         autoplay
         muted
         loop
         playsinline
-        preload="metadata"
-        poster="assets/light-surface/light-surface-hero-poster.jpg"
-      >
-        <source src="assets/light-surface/light-surface-hero-bg.mp4" type="video/mp4">
-      </video>
+        preload="none"
+        poster="assets/light-surface/light-surface-hero-poster.webp"
+      ></video>
       <div class="hero-bg-scrim"></div>
     </div>
     <div class="container">
@@ -1123,14 +1460,14 @@
         <a href="autonomous/" class="cta-button ghost">Autonomous Company &rarr;</a>
       </div>
 
-      <a href="#light-surface" class="hero-scroll-cue">
+      <a href="#light-surface" class="hero-scroll-cue" id="hero-launch-ls">
         <span>Explore the 3D Light Surface</span>
         <span aria-hidden="true">&darr;</span>
       </a>
     </div>
   </section>
 
-  <!-- Interactive 3D Light Surface Scrollytelling Showcase -->
+  <!-- Interactive 3D Light Surface (On-Demand Lazy Drop-Down Drawer) -->
   <section class="ls-section" id="light-surface" aria-label="Interactive 3D Light Surface Photonic Waveguide">
     <div class="ls-container" id="light-surface-root">
       <div class="ls-section-head">
@@ -1139,11 +1476,86 @@
           <h2 class="ls-section-title">Inside the Aspheric Light Surface</h2>
         </div>
         <p class="ls-section-sub">
-          Scroll through six optical stages &mdash; from a single diffracting slit to 8-slit superlinear coherent readout &mdash; or feed live digits, audio waveforms, and LLM prompts directly into lithium niobate.
+          Open the live 3D photonic waveguide to explore six optical stages &mdash; from a single diffracting slit to 8-slit superlinear coherent readout &mdash; with handwritten digits, audio waveforms, and LLM prompts.
         </p>
       </div>
 
-      <div class="ls-scrolly-grid">
+      <!-- Collapsed Preview Drop-Down Card (0 KB simulator JS/CSS/WebGL until opened) -->
+      <div class="ls-launcher-card" id="ls-launcher-card">
+        <div class="ls-launcher-grid">
+          <div class="ls-launcher-visual">
+            <img
+              src="assets/light-surface/light-surface-preview.webp"
+              alt="3D Aspheric Light Surface photonic waveguide classifying handwritten digit 4 through optical interference"
+              width="1280"
+              height="750"
+              loading="lazy"
+              decoding="async"
+            >
+          </div>
+          <div class="ls-launcher-copy">
+            <div class="ls-launcher-chips">
+              <span class="ls-launcher-chip">6 Optical Stages</span>
+              <span class="ls-launcher-chip">Handwriting &middot; Audio &middot; LLM</span>
+              <span class="ls-launcher-chip">Loads on Demand</span>
+            </div>
+            <h3 class="ls-launcher-title">Interactive 3D Waveguide Simulator</h3>
+            <p class="ls-launcher-desc">
+              Toggle individual laser slits S1&ndash;S8, inspect the compiled &Delta;n(x, z) refractive-index weight mask, hover output photodiodes, and compare coherent interference against incoherent light &mdash; loaded separately so the rest of the site stays instant.
+            </p>
+            <div class="ls-launcher-actions">
+              <button type="button" class="cta-button" id="ls-launch-btn" aria-expanded="false" aria-controls="light-surface-drawer">
+                <span>Launch Interactive 3D Light Surface</span>
+                <span aria-hidden="true">&#x25BE;</span>
+              </button>
+              <button type="button" class="cta-button secondary" id="ls-lite-video-btn" aria-expanded="false" aria-controls="ls-lite-video-panel">
+                <span>Watch 1080p Demo</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lightweight 1080p Demo Video Panel (zero WebGL / zero simulator bundle) -->
+      <div class="ls-lite-video-panel" id="ls-lite-video-panel" hidden>
+        <video
+          id="ls-lite-video-el"
+          controls
+          loop
+          muted
+          playsinline
+          preload="none"
+          poster="assets/light-surface/light-surface-preview.webp"
+        ></video>
+        <div class="ls-lite-video-bar">
+          <span>Pre-rendered 1080p optical physics walkthrough &mdash; zero WebGL GPU load</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="ls-launcher-bar-btn" id="ls-lite-to-3d-btn">Launch Live 3D &#x25BE;</button>
+            <button type="button" class="ls-launcher-bar-btn" id="ls-lite-close-btn">Collapse &#x25B4;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Drawer Header Bar (shown while simulator drawer is expanded) -->
+      <div class="ls-launcher-bar" id="ls-drawer-bar" hidden>
+        <span class="ls-launcher-bar-status">
+          <span class="ls-launcher-dot" aria-hidden="true"></span>
+          <span id="ls-drawer-status-txt">Interactive 3D Light Surface &middot; Live WebGL</span>
+        </span>
+        <button type="button" class="ls-launcher-bar-btn" id="ls-collapse-btn" aria-expanded="true" aria-controls="light-surface-drawer">
+          Collapse Simulator &#x25B4;
+        </button>
+      </div>
+
+      <!-- Expandable Simulator Drawer (mounts assets/light-surface/light-surface.{css,js} on first open) -->
+      <div class="ls-drawer" id="light-surface-drawer" hidden>
+        <div class="ls-drawer-loading" id="ls-drawer-loading" role="status" aria-live="polite">
+          <div class="ls-spinner" aria-hidden="true"></div>
+          <div class="ls-loading-txt">Loading 3D Light Surface &amp; baked Green&rsquo;s-function wavefields&hellip;</div>
+          <div class="ls-loading-sub">Streaming Three.js shader surface + 1550 nm LiNbO&#x2083; optical basis (~930 KB gzip, cached after first load).</div>
+        </div>
+
+        <div class="ls-scrolly-grid" id="ls-scrolly-grid" style="display:none;">
         <!-- Left column: 6 Helion-style narrative stage cards (desktop scroll-driven) -->
         <div class="ls-narrative-col">
           <article class="ls-chapter-card is-active" data-ls-stage="0" tabindex="0">
@@ -1249,7 +1661,7 @@
                 muted
                 playsinline
                 preload="none"
-                poster="assets/light-surface/light-surface-hero-poster.jpg"
+                poster="assets/light-surface/light-surface-preview.webp"
               >
                 <source src="assets/light-surface/light-surface-showcase.mp4" type="video/mp4">
               </video>
@@ -1310,6 +1722,7 @@
           <div class="ls-mobile-narrative" data-ls="mobile-narrative" aria-live="polite"></div>
         </div>
       </div>
+      </div><!-- /.ls-drawer -->
     </div>
   </section>
 
@@ -1408,7 +1821,10 @@
       </div>
 
       <figure class="photo-card reveal reveal-delay-2">
-        <img src="assets/fiber-optic.jpg" alt="A fiber-coupled narrow-linewidth laser module with gold pins and an FC/APC connector" loading="lazy" width="1800" height="1011">
+        <picture>
+          <source srcset="assets/fiber-optic.webp" type="image/webp">
+          <img src="assets/fiber-optic.jpg" alt="A fiber-coupled narrow-linewidth laser module with gold pins and an FC/APC connector" loading="lazy" decoding="async" width="1800" height="1011">
+        </picture>
         <figcaption>Fiber-coupled narrow-linewidth laser module &mdash; the class of component our Light Surface chips are driven by.</figcaption>
       </figure>
 
@@ -1505,7 +1921,8 @@
   <footer>
     <div class="container">
       <div class="footer-left">
-        Aspheric AI &middot; Aspheric, Inc. &copy; 2026
+        <img src="assets/brand/aspheric-mark-dark.svg" width="22" height="22" alt="" loading="lazy" style="display:block;flex-shrink:0;">
+        <span>Aspheric AI &middot; Aspheric, Inc. &copy; 2026</span>
       </div>
       <div class="footer-right">
         <a href="autonomous/">Autonomous Layer</a>
@@ -1575,8 +1992,179 @@
           });
         });
       }
+      // Lazy-load below-the-fold CSS background photos only when scrolled within 400px
+      var bgPhotos = document.querySelectorAll('.bg-photo');
+      if (bgPhotos.length && 'IntersectionObserver' in window) {
+        var bgObserver = new IntersectionObserver(function(entries) {
+          entries.forEach(function(entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('bg-ready');
+              bgObserver.unobserve(entry.target);
+            }
+          });
+        }, { rootMargin: '400px 0px' });
+        bgPhotos.forEach(function(el) { bgObserver.observe(el); });
+      } else {
+        bgPhotos.forEach(function(el) { el.classList.add('bg-ready'); });
+      }
+
+      // Smart-load responsive Hero background video AFTER initial paint
+      var heroVideo = document.getElementById('hero-bg-video');
+      var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var saveData = navigator.connection && navigator.connection.saveData;
+      if (heroVideo && !prefersReduced && !saveData) {
+        var bootHeroVideo = function() {
+          if (heroVideo.dataset.loaded) return;
+          heroVideo.dataset.loaded = '1';
+          var isSmall = window.innerWidth <= 820;
+          var src = document.createElement('source');
+          src.src = isSmall
+            ? 'assets/light-surface/light-surface-hero-bg-mobile.mp4'
+            : 'assets/light-surface/light-surface-hero-bg.mp4';
+          src.type = 'video/mp4';
+          heroVideo.appendChild(src);
+          heroVideo.load();
+          var p = heroVideo.play();
+          if (p && typeof p.catch === 'function') p.catch(function() {});
+        };
+        if ('requestIdleCallback' in window) {
+          window.requestIdleCallback(bootHeroVideo, { timeout: 600 });
+        } else {
+          window.setTimeout(bootHeroVideo, 180);
+        }
+      }
+
+      // On-Demand Interactive 3D Light Surface Drop-Down Loader
+      var launcherCard = document.getElementById('ls-launcher-card');
+      var launchBtn = document.getElementById('ls-launch-btn');
+      var collapseBtn = document.getElementById('ls-collapse-btn');
+      var drawerBar = document.getElementById('ls-drawer-bar');
+      var drawerStatus = document.getElementById('ls-drawer-status-txt');
+      var drawer = document.getElementById('light-surface-drawer');
+      var loadingBox = document.getElementById('ls-drawer-loading');
+      var scrollyGrid = document.getElementById('ls-scrolly-grid');
+      var heroLaunchCue = document.getElementById('hero-launch-ls');
+
+      var liteVideoBtn = document.getElementById('ls-lite-video-btn');
+      var liteVideoPanel = document.getElementById('ls-lite-video-panel');
+      var liteVideoEl = document.getElementById('ls-lite-video-el');
+      var liteTo3dBtn = document.getElementById('ls-lite-to-3d-btn');
+      var liteCloseBtn = document.getElementById('ls-lite-close-btn');
+
+      var simLoaded = false;
+      var simLoading = false;
+
+      function closeLiteVideo() {
+        if (liteVideoEl && !liteVideoEl.paused) liteVideoEl.pause();
+        if (liteVideoPanel) liteVideoPanel.hidden = true;
+        if (liteVideoBtn) liteVideoBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      function revealReadySim() {
+        if (loadingBox) loadingBox.hidden = true;
+        if (scrollyGrid) scrollyGrid.style.display = '';
+        if (drawerStatus) drawerStatus.textContent = 'Interactive 3D Light Surface · Live WebGL';
+        window.dispatchEvent(new Event('resize'));
+      }
+
+      function openLightSurfaceDrawer() {
+        if (!drawer || !launcherCard) return;
+        closeLiteVideo();
+        launcherCard.hidden = true;
+        if (drawerBar) drawerBar.hidden = false;
+        drawer.hidden = false;
+        if (launchBtn) launchBtn.setAttribute('aria-expanded', 'true');
+        if (collapseBtn) collapseBtn.setAttribute('aria-expanded', 'true');
+
+        if (simLoaded) {
+          revealReadySim();
+          return;
+        }
+        if (simLoading) return;
+        simLoading = true;
+        if (loadingBox) loadingBox.hidden = false;
+        if (drawerStatus) drawerStatus.textContent = 'Loading 3D Light Surface…';
+
+        var injectScript = function() {
+          var onReady = function() {
+            simLoaded = true;
+            simLoading = false;
+            revealReadySim();
+          };
+          window.addEventListener('aspheric:light-surface-ready', onReady, { once: true });
+
+          // Reveal layout container right before mounting so canvas measures true width/height
+          if (scrollyGrid) scrollyGrid.style.display = '';
+          var s = document.createElement('script');
+          s.src = 'assets/light-surface/light-surface.js';
+          s.async = true;
+          s.onerror = function() {
+            simLoading = false;
+            if (drawerStatus) drawerStatus.textContent = 'Failed to load 3D simulator — try refreshing';
+          };
+          document.body.appendChild(s);
+        };
+
+        // Load simulator stylesheet first (7.6 KB gzip) so WebGL canvas initializes at final styled size
+        var cssLink = document.createElement('link');
+        cssLink.rel = 'stylesheet';
+        cssLink.href = 'assets/light-surface/light-surface.css';
+        cssLink.onload = injectScript;
+        cssLink.onerror = injectScript;
+        document.head.appendChild(cssLink);
+      }
+
+      function collapseLightSurfaceDrawer() {
+        if (!drawer || !launcherCard) return;
+        drawer.hidden = true;
+        if (drawerBar) drawerBar.hidden = true;
+        launcherCard.hidden = false;
+        if (launchBtn) {
+          launchBtn.setAttribute('aria-expanded', 'false');
+          var labelSpan = launchBtn.querySelector('span');
+          if (labelSpan && simLoaded) labelSpan.textContent = 'Resume Interactive 3D Light Surface';
+        }
+        if (collapseBtn) collapseBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      if (launchBtn) launchBtn.addEventListener('click', openLightSurfaceDrawer);
+      if (collapseBtn) collapseBtn.addEventListener('click', collapseLightSurfaceDrawer);
+      if (heroLaunchCue) {
+        heroLaunchCue.addEventListener('click', function() {
+          openLightSurfaceDrawer();
+        });
+      }
+
+      if (liteVideoBtn && liteVideoPanel && liteVideoEl) {
+        liteVideoBtn.addEventListener('click', function() {
+          launcherCard.hidden = true;
+          liteVideoPanel.hidden = false;
+          liteVideoBtn.setAttribute('aria-expanded', 'true');
+          if (!liteVideoEl.dataset.loaded) {
+            liteVideoEl.dataset.loaded = '1';
+            var vs = document.createElement('source');
+            vs.src = 'assets/light-surface/light-surface-showcase.mp4';
+            vs.type = 'video/mp4';
+            liteVideoEl.appendChild(vs);
+            liteVideoEl.load();
+          }
+          var p = liteVideoEl.play();
+          if (p && typeof p.catch === 'function') p.catch(function() {});
+        });
+      }
+      if (liteCloseBtn) {
+        liteCloseBtn.addEventListener('click', function() {
+          closeLiteVideo();
+          if (launcherCard) launcherCard.hidden = false;
+        });
+      }
+      if (liteTo3dBtn) {
+        liteTo3dBtn.addEventListener('click', openLightSurfaceDrawer);
+      }
+      if (window.location.hash === '#light-surface=open') {
+        openLightSurfaceDrawer();
+      }
     })();
   </script>
-  <script defer src="assets/light-surface/light-surface.js"></script>
 </body>
 </html>
