@@ -1,0 +1,23 @@
+{
+  "name": "aspheric-light-surface",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aspheric AI Light Surface — pre-baked Split-Step Fourier BPM wavefield compiler and interactive 3D WebGL photonic waveguide engine",
+  "type": "module",
+  "scripts": {
+    "bake": "node --experimental-strip-types scripts/bake-light-surface.ts",
+    "typecheck": "tsc --noEmit",
+    "build:js": "esbuild src/light-surface/main.ts --bundle --format=iife --global-name=AsphericLightSurface --target=es2020 --minify --outfile=assets/light-surface/light-surface.js",
+    "build": "npm run typecheck && npm run build:js",
+    "verify": "npm run bake && npm run build"
+  },
+  "dependencies": {
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/three": "^0.175.0",
+    "esbuild": "^0.25.2",
+    "typescript": "^5.8.2"
+  }
+}
