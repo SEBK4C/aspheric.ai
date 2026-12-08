@@ -375,7 +375,7 @@ function applyDiffraction(
 
 /**
  * Input/output waveguide stubs ONLY (no 64 GRIN pass-through tracks!).
- * Matches stub_arch() in /home/k4c/Projects/ls-math-proto/bpm.py 1:1.
+ * Matches the reference SS-BPM stub architecture (stub_arch in bpm.py) 1:1.
  */
 function buildStubArchDeltaN(amp = STUB_ARCH_AMP): Float64Array {
   const arch = new Float64Array(TOTAL_STEPS * NX);
@@ -713,7 +713,7 @@ function buildImageScenario(): ScenarioBlueprint {
     ['.######.', '......#.', '.....#..', '....#...', '....#...', '...#....', '...#....', '...#....'],
   ];
 
-  // Exact binary phase mask K3 from /home/k4c/Projects/ls-math-proto/K3.npy
+  // Exact fixed binary phase mask K3 ∈ {-1, +1}^(8×8)
   const phaseMask: readonly (readonly number[])[] = [
     [-1, -1, 1, 1, 1, -1, -1, 1],
     [-1, -1, -1, 1, -1, -1, 1, -1],
