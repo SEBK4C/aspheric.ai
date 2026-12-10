@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#070b14">
   <title>Aspheric AI — Programmable Photonics. Computing at the speed of light.</title>
-  <meta name="description" content="Aspheric, Inc. (Aspheric AI) is a pre-seed company building programmable photonic computers — the Aspheric Light Surface, a slab of lithium niobate programmed with light and reconfigured into the photonic circuit a workload needs.">
+  <meta name="description" content="Aspheric, Inc. (Aspheric AI) is a pre-seed company building programmable photonic computers — the Aspheric Light Surface, a slab of lithium niobate programmed with light and designed to be reconfigured into the photonic circuit a workload needs.">
   <link rel="canonical" href="https://aspheric.ai/">
   <meta property="og:title" content="Aspheric AI — Programmable Photonics. Computing at the speed of light.">
   <meta property="og:description" content="Aspheric, Inc. is building the Aspheric Light Surface — a programmable photonic computer on thin-film lithium niobate, designed to be reconfigured into the photonic circuit a workload needs.">
@@ -942,6 +942,106 @@
     }
 
     /* ========================================
+       CITATIONS & SOURCES
+       ======================================== */
+    sup {
+      line-height: 0;
+    }
+
+    a.cite {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7em;
+      font-weight: 500;
+      color: var(--blue-light);
+      text-decoration: none;
+      padding: 0 1px;
+      transition: color 0.25s;
+    }
+
+    a.cite:hover,
+    a.cite:focus-visible {
+      color: var(--text-primary);
+      text-decoration: underline;
+    }
+
+    .sources {
+      padding: 80px 0;
+    }
+
+    .sources h2 {
+      font-size: clamp(1.5rem, 3.2vw, 2rem);
+      margin-bottom: 16px;
+    }
+
+    .sources-note {
+      max-width: 720px;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      line-height: 1.75;
+      margin-bottom: 32px;
+    }
+
+    .sources-list {
+      max-width: 860px;
+      padding-left: 2.2em;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+    }
+
+    .sources-list li {
+      padding-left: 4px;
+      border-radius: 6px;
+      transition: background 0.35s ease;
+    }
+
+    .sources-list li::marker {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--blue-light);
+    }
+
+    .sources-list li:target {
+      background: var(--blue-glow);
+      outline: 1px solid var(--border-hover);
+      outline-offset: 6px;
+    }
+
+    .sources-list .ref-title {
+      color: var(--text-primary);
+    }
+
+    .sources-list a {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      color: var(--blue-light);
+      text-decoration: none;
+      border-bottom: 1px solid var(--border-hover);
+    }
+
+    .sources-list a:hover {
+      color: var(--text-primary);
+      border-color: var(--blue-light);
+    }
+
+    .ref-supports {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.84rem;
+      color: var(--text-dim);
+    }
+
+    @media (max-width: 768px) {
+      .sources-list {
+        padding-left: 1.6em;
+        font-size: 0.86rem;
+      }
+    }
+
+    /* ========================================
        FOOTER
        ======================================== */
     footer {
@@ -1575,7 +1675,7 @@
           <h2 class="ls-section-title">A blank slab of glass that rewrites itself into any AI circuit.</h2>
         </div>
         <p class="ls-section-sub">
-          Today&rsquo;s AI chips burn watts pushing electrons through fixed wires, and earlier optical chips had to physically etch fixed light paths. The <strong>Aspheric Light Surface</strong> starts with a blank dielectric crystal &mdash; using projected light to sculpt AI weights directly inside the glass and compute a full layer in a single flash.
+          Today&rsquo;s AI chips burn watts pushing electrons through fixed wires, and earlier optical chips had to physically etch fixed light paths.<sup><a class="cite" href="#ref-1">1</a>,<a class="cite" href="#ref-3">3</a></sup> The <strong>Aspheric Light Surface</strong> starts with a blank dielectric crystal &mdash; using projected light to sculpt AI weights directly inside the crystal and compute a full layer in a single flash (so far shown for small layers, up to 49 inputs).<sup><a class="cite" href="#ref-1">1</a></sup>
         </p>
       </div>
 
@@ -1584,17 +1684,17 @@
         <div class="ls-pitch-card">
           <div class="ls-pitch-tag">01 &middot; Blank Dielectric</div>
           <h3 class="ls-pitch-title">Zero fixed wiring</h3>
-          <p class="ls-pitch-desc">A flat, unetched slab of lithium niobate crystal &mdash; no transistors, no etched waveguides, and no resistive heat.</p>
+          <p class="ls-pitch-desc">A flat slab of lithium niobate crystal &mdash; no transistors and no etched circuit pattern where the light computes. Published chips are unetched slabs; scaling up is expected to need etched side walls around the slab.<sup><a class="cite" href="#ref-1">1</a></sup></p>
         </div>
         <div class="ls-pitch-card is-weights">
           <div class="ls-pitch-tag">02 &middot; Projected Weights</div>
           <h3 class="ls-pitch-title">Light writes the model</h3>
-          <p class="ls-pitch-desc">A projected control pattern shifts how fast light travels across each spot in the crystal, turning solid glass into an invisible lens &mdash; reprogrammable in milliseconds.</p>
+          <p class="ls-pitch-desc">A projected control pattern shifts how fast light travels across each spot in the crystal, turning solid crystal into an invisible lens &mdash; rewritten in about a second in published chips,<sup><a class="cite" href="#ref-1">1</a>,<a class="cite" href="#ref-2">2</a></sup> with milliseconds projected for improved materials.<sup><a class="cite" href="#ref-2">2</a></sup></p>
         </div>
         <div class="ls-pitch-card is-compute">
           <div class="ls-pitch-tag">03 &middot; Single-Pass Compute</div>
           <h3 class="ls-pitch-title">Waves do the math</h3>
-          <p class="ls-pitch-desc">Laser inputs cross the crystal once. Waves reinforce on the right output sensor and cancel on the wrong ones &mdash; finishing the matrix multiply in picoseconds.</p>
+          <p class="ls-pitch-desc">Laser inputs cross the crystal once. Waves reinforce on the right output sensor and cancel on the wrong ones &mdash; the light crosses the slab in tens of picoseconds (31&nbsp;ps over 4.2&nbsp;mm in our simulation);<sup><a class="cite" href="#ref-5">5</a></sup> reading out the sensors takes longer.</p>
         </div>
       </div>
 
@@ -1604,7 +1704,7 @@
           <div class="ls-launcher-visual">
             <img
               src="assets/light-surface/light-surface-preview.webp"
-              alt="3D Aspheric Light Surface photonic waveguide classifying handwritten digit 4 through optical interference"
+              alt="Simulated 3D Aspheric Light Surface photonic waveguide classifying handwritten digit 4 through optical interference"
               width="1280"
               height="750"
               loading="lazy"
@@ -1619,7 +1719,7 @@
             </div>
             <h3 class="ls-launcher-title">See Light Compute in Real Time</h3>
             <p class="ls-launcher-desc">
-              Step through how a blank crystal turns into a working neural network: turn laser inputs on one by one, project the AI weights into the glass, and watch light waves cancel out wrong answers and lock onto the right prediction.
+              Step through, in our simulator, how a blank crystal turns into a small working neural-network layer (8 inputs, 8 outputs): turn laser inputs on one by one, project the AI weights into the crystal, and watch light waves cancel out wrong answers and lock onto the right prediction.
             </p>
             <div class="ls-launcher-actions">
               <button type="button" class="cta-button" id="ls-launch-btn" aria-expanded="false" aria-controls="light-surface-drawer">
@@ -1680,7 +1780,7 @@
             <div class="ls-card-tag">[01 / PHASE ENCODING &amp; SINGLE-SLIT FAN]</div>
             <h3 class="ls-card-title">Phase-Encoded Inputs &amp; Single-Slit Diffraction</h3>
             <p class="ls-card-lead">Optical phase (0 rad = +1, &pi; rad = &minus;1) compresses 64 image pixels into 8 signed laser slits &mdash; starting with Slit 4 alone on blank LiNbO&#x2083; (&gamma; = 0).</p>
-            <p class="ls-card-body">Rather than needing one physical waveguide per pixel, a passive binary phase plate K &isin; {&minus;1, +1}&#x2078;&#x02E3;&#x2078; flips the optical phase of selected pixels by &pi; before summing each row into slits S1&ndash;S8 (S<sub>r+1</sub> = &Sigma;<sub>c</sub> px<sub>r,c</sub>&middot;K<sub>r,c</sub>). Encoding signed information in phase multiplies input capacity per slit. With only Slit 4 active and zero programmed weights, 1550 nm light fans out broadly across the eight sensors.</p>
+            <p class="ls-card-body">Rather than needing one physical waveguide per pixel, a passive binary phase plate K &isin; {&minus;1, +1}&#x2078;&#x02E3;&#x2078; flips the optical phase of selected pixels by &pi; before summing each row into slits S1&ndash;S8 (S<sub>r+1</sub> = &Sigma;<sub>c</sub> px<sub>r,c</sub>&middot;K<sub>r,c</sub>). Encoding sign in phase lets each slit carry a signed value. With only Slit 4 active and zero programmed weights, 1550 nm light fans out broadly across the eight sensors.</p>
             <div class="ls-card-formula">
               <span>PHASE ENCODING &amp; SINGLE-SLIT FAN</span>
               <code>S<sub>r+1</sub> = &Sigma;<sub>c</sub> px&middot;K<sub>r,c</sub> (0 / &pi;), &nbsp; E = x&#x0302;&#x2084;&middot;G&#x2084;&#x2070;(x, z), &nbsp; &gamma; = 0</code>
@@ -1702,7 +1802,7 @@
             <div class="ls-card-tag">[03 / AI MODEL WEIGHT MASK]</div>
             <h3 class="ls-card-title">AI Model Weights Compiled as &Delta;n(x, z) Mask</h3>
             <p class="ls-card-lead">All eight phase-encoded slits engage as pre-calculated AI model weights project onto the crystal (&gamma;: 0 &rarr; 1), bending flat light into a sharp prediction.</p>
-            <p class="ls-card-body">A projected control pattern drives the electro-optic Pockels effect (r&#x2083;&#x2083; = 30.8 pm/V), writing positive (+&Delta;n, emerald) and negative (&minus;&Delta;n, coral) refractive-index regions directly across the LiNbO&#x2083; slab. Pre-calculated model weights &mdash; whether a handwriting recognizer, audio DCT filterbank, or linear token projection &mdash; compile straight into this optical mask, steering coherent light onto the brightest output sensor and reprogramming milliseconds later.</p>
+            <p class="ls-card-body">A projected control pattern drives the electro-optic Pockels effect (r&#x2083;&#x2083; = 30.8 pm/V), writing positive (+&Delta;n, emerald) and negative (&minus;&Delta;n, coral) refractive-index regions directly across the LiNbO&#x2083; slab. Pre-calculated model weights &mdash; whether a handwriting recognizer, audio DCT filterbank, or linear token projection &mdash; compile straight into this optical mask, steering coherent light onto the brightest output sensor. Published chips rewrite a pattern in about a second; milliseconds is a projection.<sup><a class="cite" href="#ref-1">1</a>,<a class="cite" href="#ref-2">2</a></sup></p>
             <div class="ls-card-formula">
               <span>POCKELS WEIGHT MASK</span>
               <code>&Delta;n(x, z) = &minus;&frac12; n&#x2080;&sup3; r&#x2083;&#x2083; E_ctrl(x, z) &lArr; W, &nbsp; &gamma;: 0 &rarr; 1</code>
@@ -1735,10 +1835,10 @@
             <div class="ls-card-tag">[06 / SUPERPOSITION &amp; PREDICTION]</div>
             <h3 class="ls-card-title">1 &rarr; 8 Superlinear Buildup &amp; 3D Logit Readout</h3>
             <p class="ls-card-lead">Step slits 1 through 8 left-to-right and watch the winning 3D crystal pillar climb superlinearly over ghost wire pillars.</p>
-            <p class="ls-card-body">Because coherent amplitudes sum before squaring, activating slits sequentially boosts the winning detector quadratically (~2% &rarr; 12% &rarr; 27% &rarr; 48% &rarr; 100%) &mdash; achieving 33&times;&ndash;64&times; coherent gain over the ghost incoherent wire pillars while wrong classes remain dark. Scrub 1 &rarr; 8, solo individual slits, or hold &ldquo;No Interference&rdquo; to inspect the optical multiply live.</p>
+            <p class="ls-card-body">Because coherent amplitudes sum before squaring, activating slits sequentially boosts the winning detector quadratically (~2% &rarr; 12% &rarr; 27% &rarr; 48% &rarr; 100%) &mdash; reaching up to ~8&times; coherent gain over the ghost incoherent wire pillars (the ceiling for eight inputs) while wrong classes remain dark. Scrub 1 &rarr; 8, solo individual slits, or hold &ldquo;No Interference&rdquo; to inspect the optical multiply live.</p>
             <div class="ls-card-formula">
               <span>COHERENT SUPERLINEAR GAIN</span>
-              <code>P_coh(k) = |&Sigma;&#x2098;&#x208D;&#x2081;&#x208E;&#x1D4F; A&#x2098;|&sup2; &prop; k&sup2; &nbsp; (33&times;&ndash;64&times; vs P_inc)</code>
+              <code>P_coh(k) = |&Sigma;&#x2098;&#x208D;&#x2081;&#x208E;&#x1D4F; A&#x2098;|&sup2; &prop; k&sup2; &nbsp; (&le; 8&times; vs P_inc at k = 8)</code>
             </div>
           </article>
         </div>
@@ -1784,7 +1884,7 @@
                 <source src="assets/light-surface/light-surface-showcase.mp4" type="video/mp4">
               </video>
               <div class="ls-video-bar">
-                <span>Pre-rendered 1080p showcase &mdash; exact SS-BPM physics, zero WebGL GPU load</span>
+                <span>Pre-rendered 1080p showcase &mdash; SS-BPM wave simulation, zero WebGL GPU load</span>
                 <button type="button" class="ls-mini-btn" data-ls="video-back">Return to Live 3D</button>
               </div>
             </div>
@@ -1793,7 +1893,7 @@
               <div class="ls-viewport">
                 <canvas data-ls="canvas" id="light-surface-canvas"></canvas>
                 <div class="ls-corner ls-corner-tl">&lambda;&#x2080; = 1550 nm &middot; LiNbO&#x2083;</div>
-                <div class="ls-corner ls-corner-tr" data-ls="z-scan-overlay">z-scan: 1.12 / 4.0 mm</div>
+                <div class="ls-corner ls-corner-tr" data-ls="z-scan-overlay">z-scan: 1.12 / 4.2 mm</div>
                 <div class="ls-corner ls-corner-bl">DRAG TO ORBIT &middot; DBL-CLICK RESET &middot; KEYS 1&ndash;8 SLITS</div>
                 <div class="ls-corner ls-corner-br" aria-label="Output sensor light intensity legend">
                   <span class="ls-leg-chip"><i class="ls-dot-bright"></i>Most light (Prediction)</span>
@@ -1831,7 +1931,7 @@
               </div>
               <div class="ls-metric">
                 <span class="ls-metric-k">OPTICAL LATENCY</span>
-                <span class="ls-metric-v" data-ls="footer-latency">18.4 ps</span>
+                <span class="ls-metric-v" data-ls="footer-latency">31.0 ps</span>
               </div>
             </div>
           </div>
@@ -1850,7 +1950,7 @@
       <span class="label eyebrow reveal">The problem</span>
       <h2 class="reveal reveal-delay-1">AI is hitting a wall, and it's made of <span class="accent">electrons</span>.</h2>
       <p class="body reveal reveal-delay-2">
-        Modern inference workloads now consume <strong>hundreds to thousands of watts per GPU</strong>. Data center power draw is growing faster than the grid can keep up. Every generation of silicon delivers smaller gains for greater cost &mdash; and the physics doesn't get easier from here.
+        Modern inference workloads now consume <strong>hundreds to over a thousand watts per GPU</strong>. Data center power draw is growing far faster than the grid as a whole. Every generation of silicon delivers smaller gains for greater cost &mdash; and the physics doesn't get easier from here.
       </p>
       <p class="body reveal reveal-delay-3">
         The next leap won't come from packing more transistors onto a die. It will come from changing what does the computing.
@@ -1864,10 +1964,10 @@
       <span class="label eyebrow reveal">Our approach</span>
       <h2 class="reveal reveal-delay-1">We compute with <span class="accent">light</span>.</h2>
       <p class="body reveal reveal-delay-2">
-        Published research has shown that projecting patterns onto a photoconductive layer above a lithium niobate waveguide can program optical neural networks directly into the chip's refractive index. <strong>No etching. No fixed wiring. No discrete components.</strong>
+        Published research has shown that projecting patterns onto a photoconductive layer above a lithium niobate waveguide can program optical neural networks directly into the chip's refractive index.<sup><a class="cite" href="#ref-1">1</a>,<a class="cite" href="#ref-2">2</a></sup> <strong>No etched circuit pattern. No fixed wiring. No discrete components.</strong> The published chips are unetched slabs; scaling them up is expected to need etched side walls around the programmable region.<sup><a class="cite" href="#ref-1">1</a></sup>
       </p>
       <p class="body reveal reveal-delay-3">
-        The thesis: a single small chip that performs a high-dimensional matrix-vector multiply at a fraction of the power of conventional silicon, and can be reprogrammed milliseconds later for an entirely different computation. <strong>We can already take existing neural network model weights and compile them directly into refractive-index patterns for this optical multiply on the Light Surface.</strong> Aspheric's near-term work is to reproduce that result in our own hands and improve on it.
+        The thesis, not yet demonstrated: a single small chip that performs a high-dimensional matrix-vector multiply at a fraction of the power of conventional silicon,<sup><a class="cite" href="#ref-1">1</a>,<a class="cite" href="#ref-4">4</a></sup> and can be reprogrammed for an entirely different computation &mdash; in about a second in today's published chips, in milliseconds if projected material improvements hold.<sup><a class="cite" href="#ref-2">2</a></sup> <strong>We can already compile 8&times;8 weight matrices into refractive-index patterns for this optical multiply in our Light Surface simulator.</strong> Aspheric's near-term work is to reproduce the published results in our own hands and improve on them.
       </p>
       <p class="punchline reveal reveal-delay-3">
         Our North Star: the Light Surface &mdash; an FPGA for photonics, a reprogrammable substrate for the optical circuits a workload needs.
@@ -1943,7 +2043,7 @@
           <source srcset="assets/fiber-optic.webp" type="image/webp">
           <img src="assets/fiber-optic.jpg" alt="A fiber-coupled narrow-linewidth laser module with gold pins and an FC/APC connector" loading="lazy" decoding="async" width="1800" height="1011">
         </picture>
-        <figcaption>Fiber-coupled narrow-linewidth laser module &mdash; the class of component our Light Surface chips are driven by.</figcaption>
+        <figcaption>Fiber-coupled narrow-linewidth laser module &mdash; the class of component the Light Surface is designed to be driven by.</figcaption>
       </figure>
 
       <p class="section-footer reveal reveal-delay-3">
@@ -1968,19 +2068,19 @@
         <div class="step-card accent-1 reveal reveal-delay-1">
           <div class="step-tag">Manufacturing</div>
           <h3 class="step-title">The fab has caught up</h3>
-          <p class="step-desc">Thin-film lithium niobate, once a laboratory curiosity, is moving to high-volume foundry production.</p>
+          <p class="step-desc">Thin-film lithium niobate, once a laboratory curiosity, is moving to wafer-scale foundry production.<sup><a class="cite" href="#ref-5">5</a>,<a class="cite" href="#ref-6">6</a></sup></p>
         </div>
 
         <div class="step-card accent-2 reveal reveal-delay-2">
           <div class="step-tag">Workloads</div>
           <h3 class="step-title">The math has caught up</h3>
-          <p class="step-desc">The AI industry's move toward low-precision inference matches the natural operating range of analog optical computing.</p>
+          <p class="step-desc">The AI industry's move toward low-precision inference matches the natural operating range of analog optical computing.<sup><a class="cite" href="#ref-4">4</a></sup></p>
         </div>
 
         <div class="step-card accent-3 reveal reveal-delay-3">
           <div class="step-tag">Capital</div>
           <h3 class="step-title">The market has caught up</h3>
-          <p class="step-desc">Federal research programs and strategic acquirers are actively funding photonic compute as the successor architecture to GPU-based inference.</p>
+          <p class="step-desc">Strategic investors are now funding photonic compute for AI inference, and acquirers are paying billions for optical interconnect.</p>
         </div>
       </div>
 
@@ -1996,7 +2096,7 @@
       <span class="label eyebrow reveal">Company</span>
       <h2 class="reveal reveal-delay-1">Founded to commercialize a new generation of programmable photonic systems.</h2>
       <p class="body reveal reveal-delay-2">
-        Our technical foundation builds on peer-reviewed research published in <strong>Nature Physics</strong>. Aspheric, Inc. is independently reproducing those results and developing improvements over the academic baseline. Our work is grounded in close collaboration with experts across the photonics community.
+        Our technical foundation builds on peer-reviewed research published in <strong>Nature Physics</strong>.<sup><a class="cite" href="#ref-1">1</a></sup> Aspheric, Inc. is independently reproducing those results and developing improvements over the academic baseline. Our work is grounded in close collaboration with experts across the photonics community.
       </p>
       <p class="punchline reveal reveal-delay-3">
         We're a small team. We're hiring.
@@ -2009,6 +2109,51 @@
         </div>
         <a href="autonomous/" class="cta-button secondary">Explore Autonomous Layer &rarr;</a>
       </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Sources -->
+  <section class="sources" id="sources" aria-labelledby="sources-title">
+    <div class="container">
+      <span class="label eyebrow">Sources</span>
+      <h2 id="sources-title">What this page rests on.</h2>
+      <p class="sources-note">
+        Results credited to published work below were demonstrated by those research groups, not by Aspheric. Figures marked &ldquo;in our simulation&rdquo; come from our own Light Surface simulator. Aspheric has not yet built a Light Surface chip.
+      </p>
+      <ol class="sources-list">
+        <li id="ref-1">
+          T. Onodera, M. M. Stein, B. A. Ash, et al. (incl. L. G. Wright, P. L. McMahon). <span class="ref-title">&ldquo;Arbitrary control over multimode wave propagation for machine learning.&rdquo;</span> <em>Nature Physics</em> 22, 164&ndash;171 (2026).
+          <a href="https://doi.org/10.1038/s41567-025-03094-2" rel="noopener">doi:10.1038/s41567-025-03094-2</a> &middot; <a href="https://arxiv.org/abs/2402.17750" rel="noopener">arXiv:2402.17750</a>
+          <span class="ref-supports">Light-programmed, lithographically unetched TFLN slab with ~10,000 programmable degrees of freedom; full pattern updated at 3&nbsp;Hz; MNIST classification (49-dimensional inputs) in a single pass. Scaling to large matrices is theory and simulation, and needs an etched wide multimode waveguide with sub-micron programming not yet attainable (Supplementary 8D).</span>
+        </li>
+        <li id="ref-2">
+          Y. Zhao, M. M. Stein, F. O. Wu, et al. (incl. T. Onodera, P. L. McMahon). <span class="ref-title">&ldquo;Lithography-free in situ photonic inverse design.&rdquo;</span> arXiv preprint (2026).
+          <a href="https://arxiv.org/abs/2610.10404" rel="noopener">arXiv:2610.10404</a>
+          <span class="ref-supports">Same light-programming approach on a TFLN slab: 4&times;4 matrix&ndash;vector multiplication and up to 8&times;8 mode permutations; a new pattern settles within 1.5&nbsp;s; millisecond updates projected with a 100&times; more conductive photoconductor (Appendix E1).</span>
+        </li>
+        <li id="ref-3">
+          Y. Shen, N. C. Harris, S. Skirlo, et al. <span class="ref-title">&ldquo;Deep learning with coherent nanophotonic circuits.&rdquo;</span> <em>Nature Photonics</em> 11, 441&ndash;446 (2017).
+          <a href="https://doi.org/10.1038/nphoton.2017.93" rel="noopener">doi:10.1038/nphoton.2017.93</a> &middot; <a href="https://arxiv.org/abs/1610.02365" rel="noopener">arXiv:1610.02365</a>
+          <span class="ref-supports">An earlier optical neural-network chip: a mesh of interferometers joined by waveguides fabricated in silicon-on-insulator.</span>
+        </li>
+        <li id="ref-4">
+          P. L. McMahon. <span class="ref-title">&ldquo;The physics of optical computing.&rdquo;</span> <em>Nature Reviews Physics</em> 5, 717&ndash;734 (2023).
+          <a href="https://doi.org/10.1038/s42254-023-00645-5" rel="noopener">doi:10.1038/s42254-023-00645-5</a> &middot; <a href="https://arxiv.org/abs/2308.00088" rel="noopener">arXiv:2308.00088</a>
+          <span class="ref-supports">Where an optical energy advantage could come from; analog computers rarely exceed 10&nbsp;bits of precision, while neural-network inference tolerates fewer than 8.</span>
+        </li>
+        <li id="ref-5">
+          D. Zhu, L. Shao, M. Yu, et al. (incl. M. Lon&ccaron;ar). <span class="ref-title">&ldquo;Integrated photonics on thin-film lithium niobate.&rdquo;</span> <em>Advances in Optics and Photonics</em> 13, 242 (2021).
+          <a href="https://doi.org/10.1364/AOP.411024" rel="noopener">doi:10.1364/AOP.411024</a> &middot; <a href="https://arxiv.org/abs/2102.11956" rel="noopener">arXiv:2102.11956</a>
+          <span class="ref-supports">Lithium niobate&rsquo;s refractive index (~2.1&ndash;2.2 at 1550&nbsp;nm) and Pockels coefficient (r&#x2083;&#x2083; &asymp; 31&nbsp;pm/V); thin-film wafers up to 6&nbsp;inches commercially available.</span>
+        </li>
+        <li id="ref-6">
+          K. Luke, P. Kharel, C. Reimer, L. He, M. Lon&ccaron;ar, M. Zhang. <span class="ref-title">&ldquo;Wafer-scale low-loss lithium niobate photonic integrated circuits.&rdquo;</span> <em>Optics Express</em> 28, 24452 (2020).
+          <a href="https://doi.org/10.1364/OE.401959" rel="noopener">doi:10.1364/OE.401959</a> &middot; <a href="https://arxiv.org/abs/2007.06498" rel="noopener">arXiv:2007.06498</a>
+          <span class="ref-supports">Thin-film lithium niobate circuits fabricated on 4- and 6-inch wafers with deep-ultraviolet lithography.</span>
+        </li>
+      </ol>
     </div>
   </section>
 
