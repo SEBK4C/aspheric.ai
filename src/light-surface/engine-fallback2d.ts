@@ -62,6 +62,7 @@ export class Fallback2DLightSurfaceEngine implements LightSurfaceRenderer {
   private width = 760;
   private height = 460;
   private dpr = 1;
+  private hasSized = false;
 
   constructor(canvas: HTMLCanvasElement, physics?: PhysicsSpec) {
     const ctx = canvas.getContext('2d');
@@ -91,20 +92,40 @@ export class Fallback2DLightSurfaceEngine implements LightSurfaceRenderer {
   }
 
   public resize(width?: number, height?: number, dpr?: number): void {
+    const resolvedDpr = Math.min(
+      dpr ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1),
+      2,
+    );
     let w = width;
     let h = height;
     if (w === undefined || h === undefined) {
       const targetEl = this.canvas.parentElement ?? this.canvas;
       const rect = targetEl.getBoundingClientRect();
-      w = rect.width || this.canvas.width || 760;
-      h = rect.height || this.canvas.height || 460;
+      if (rect.width < 1 || rect.height < 1) {
+        if (this.hasSized) {
+          return;
+        }
+        w = Math.round(this.canvas.width / resolvedDpr) || 760;
+        h = Math.round(this.canvas.height / resolvedDpr) || 460;
+      } else {
+        w = rect.width;
+        h = rect.height;
+      }
     }
-    this.dpr = Math.min(
-      dpr ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1),
-      2,
-    );
-    this.width = Math.max(240, Math.round(w));
-    this.height = Math.max(180, Math.round(h));
+    const resolvedW = Math.max(240, Math.round(w));
+    const resolvedH = Math.max(180, Math.round(h));
+    if (
+      this.hasSized &&
+      resolvedW === this.width &&
+      resolvedH === this.height &&
+      resolvedDpr === this.dpr
+    ) {
+      return;
+    }
+    this.hasSized = true;
+    this.dpr = resolvedDpr;
+    this.width = resolvedW;
+    this.height = resolvedH;
     this.canvas.width = Math.round(this.width * this.dpr);
     this.canvas.height = Math.round(this.height * this.dpr);
   }

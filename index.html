@@ -2101,7 +2101,7 @@
           // Reveal layout container right before mounting so canvas measures true width/height
           if (scrollyGrid) scrollyGrid.style.display = '';
           var s = document.createElement('script');
-          s.src = 'assets/light-surface/light-surface.js';
+          s.src = 'assets/light-surface/light-surface.js?v=20261210';
           s.async = true;
           s.onerror = function() {
             simLoading = false;
@@ -2113,7 +2113,7 @@
         // Load simulator stylesheet first (7.6 KB gzip) so WebGL canvas initializes at final styled size
         var cssLink = document.createElement('link');
         cssLink.rel = 'stylesheet';
-        cssLink.href = 'assets/light-surface/light-surface.css';
+        cssLink.href = 'assets/light-surface/light-surface.css?v=20261210';
         cssLink.onload = injectScript;
         cssLink.onerror = injectScript;
         document.head.appendChild(cssLink);

@@ -1147,13 +1147,16 @@ export async function mountLightSurface(
   narrativeCol?.addEventListener('wheel', onNarrativeUserScroll, { passive: true });
   narrativeCol?.addEventListener('touchmove', onNarrativeUserScroll, { passive: true });
 
-  // ResizeObserver for crisp DPR-scaled WebGL/Canvas2D sizing
+  // ResizeObserver + window resize for crisp DPR-scaled WebGL/Canvas2D sizing
   const stageWrap = canvas.parentElement ?? root;
-  const resizeObserver = new ResizeObserver(() => {
+  const onViewportResize = (): void => {
+    if (destroyed || videoModeActive) return;
     engine.resize();
     renderFrameNow();
-  });
+  };
+  const resizeObserver = new ResizeObserver(onViewportResize);
   resizeObserver.observe(stageWrap);
+  window.addEventListener('resize', onViewportResize);
 
   // Pause rendering when completely off-screen
   const visibilityObserver = new IntersectionObserver(
@@ -1564,6 +1567,7 @@ export async function mountLightSurface(
       narrativeCol?.removeEventListener('wheel', onNarrativeUserScroll);
       narrativeCol?.removeEventListener('touchmove', onNarrativeUserScroll);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onViewportResize);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);

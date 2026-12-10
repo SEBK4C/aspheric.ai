@@ -696,6 +696,9 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
   private lastDispWinnerIdx = 0;
   private lastDispDarkestIdx = 0;
   private ambientCleanMode = false;
+  private lastCssW = 0;
+  private lastCssH = 0;
+  private lastDpr = 0;
 
   private destroyed = false;
 
@@ -2897,20 +2900,38 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
 
   public resize(width?: number, height?: number, dpr?: number): void {
     if (this.destroyed) return;
+    const resolvedDpr = Math.min(
+      dpr ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1),
+      2,
+    );
     let w = width;
     let h = height;
     if (w === undefined || h === undefined) {
       const targetEl = this.canvas.parentElement ?? this.canvas;
       const rect = targetEl.getBoundingClientRect();
-      w = rect.width || this.canvas.width || 1280;
-      h = rect.height || this.canvas.height || 720;
+      if (rect.width < 1 || rect.height < 1) {
+        if (this.lastCssW > 0 && this.lastCssH > 0) {
+          return;
+        }
+        w = Math.round(this.canvas.width / resolvedDpr) || 1280;
+        h = Math.round(this.canvas.height / resolvedDpr) || 720;
+      } else {
+        w = rect.width;
+        h = rect.height;
+      }
     }
     const resolvedW = Math.max(1, Math.round(w));
     const resolvedH = Math.max(1, Math.round(h));
-    const resolvedDpr = Math.min(
-      dpr ?? (typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1),
-      2,
-    );
+    if (
+      resolvedW === this.lastCssW &&
+      resolvedH === this.lastCssH &&
+      resolvedDpr === this.lastDpr
+    ) {
+      return;
+    }
+    this.lastCssW = resolvedW;
+    this.lastCssH = resolvedH;
+    this.lastDpr = resolvedDpr;
     this.renderer.setPixelRatio(resolvedDpr);
     this.renderer.setSize(resolvedW, resolvedH, false);
     this.camera.aspect = resolvedW / resolvedH;
