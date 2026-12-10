@@ -464,20 +464,20 @@ function paintWeightMaskCallout(
 
   if (!isCompiled) {
     kicker = 'BLANK CRYSTAL (γ = 0) · NO WEIGHTS';
-    title = 'No AI Model Weights Projected';
+    title = 'No Weight Pattern Projected';
     sub = 'Toggle Compiled (γ=1) to project Δn(x, z) mask';
   } else if (scenarioKind === 'image') {
-    kicker = 'AI MODEL WEIGHTS · Δn(x, z) MASK';
-    title = 'Handwriting Recognition Model';
-    sub = 'Pre-calculated weights compiled as optical mask';
+    kicker = '8×8 WEIGHTS · Δn(x, z) MASK';
+    title = 'Digit Template Bank (synthetic)';
+    sub = 'Test matrix, not a trained model';
   } else if (scenarioKind === 'audio') {
-    kicker = 'AI MODEL WEIGHTS · Δn(x, z) MASK';
-    title = 'Audio Filterbank Model (DCT-II)';
-    sub = 'Pre-calculated weights compiled as optical mask';
+    kicker = '8×8 WEIGHTS · Δn(x, z) MASK';
+    title = 'DCT-II Filterbank (fixed transform)';
+    sub = 'Standard transform, not a trained model';
   } else {
-    kicker = 'AI MODEL WEIGHTS · Δn(x, z) MASK';
-    title = 'Next-Token Projection Model';
-    sub = 'Pre-calculated weights compiled as optical mask';
+    kicker = '8×8 WEIGHTS · Δn(x, z) MASK';
+    title = 'Hadamard H₈ Toy Token Readout';
+    sub = 'Fixed matrix, not a trained language model';
   }
 
   ctx.textAlign = 'center';
@@ -764,7 +764,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
       uIref: { value: 1.0 },
       uIncoherentMix: { value: 0 },
       uWeightGamma: { value: 0 },
-      uKDiff: { value: physics?.kDiff ?? 0.0054 },
+      uKDiff: { value: physics?.kDiff ?? 0.0254 },
       uScanZ: { value: 0.5 },
       uOpticalPhase: { value: 0 },
       uPockelsY: { value: 0.04 },
@@ -1539,7 +1539,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
           col2 += vec3(0.70, 0.90, 1.0) * spec * 0.26;
 
           // ------------------------------------------------------------------
-          // STAGE 3 (V07): Signed Addition & Subtraction + Exact Carrier Phase Fronts
+          // STAGE 3 (V07): Signed Addition & Subtraction + visualized phase fronts (slowed carrier, not the true 1550 nm carrier)
           // ------------------------------------------------------------------
           float phi = atan(f.E.y, f.E.x);
           float kCarrier = 1.0 / (2.0 * max(uKDiff, 1e-4));
@@ -1558,7 +1558,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
           col3 = mix(col3, posCol3, posInterf * 0.88);
           col3 = mix(col3, negCol3, negInterf * 0.86);
           col3 *= (0.68 + 0.42 * diff1 + 0.16 * diff2);
-          // Exact carrier-matched propagating optical wavefront lines (shift by pi across nodes!)
+          // Visualized wavefront lines from the field phase plus a slowed display carrier (the true carrier has ~11,000 cycles over the slab)
           vec3 crestCol = mix(vec3(0.45, 0.86, 1.0), vec3(0.96, 0.99, 1.0), posInterf);
           col3 += crestCol * phaseCrest * energyVis * (0.28 + 0.22 * posInterf) * (1.0 - uIncoherentMix * 0.65);
           col3 += vec3(0.92, 0.97, 1.0) * (spec * 0.36 + pow(clamp(normI, 0.0, 1.5), 2.8) * 0.34);
@@ -3272,7 +3272,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
           badge: 'MOST LIGHT · PREDICTION',
           metric: `${pctStr} of output light hitting this sensor`,
           description:
-            'Constructive wave interference concentrates the most light here — the brightest sensor becomes the model prediction.',
+            'Constructive wave interference concentrates the most light here — the brightest sensor is the predicted output.',
           tone: 'brightest',
         };
       }
@@ -3285,7 +3285,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
           metric: `${pctStr} of output light hitting this sensor`,
           description: isCompiled
             ? 'Highest light share right now, but without full coherent multi-slit interference it does not lock sharply.'
-            : 'Plain unprogrammed LiNbO₃ (γ=0) has no AI weight mask yet — light spreads broadly across sensors.',
+            : 'Plain unprogrammed LiNbO₃ (γ=0) has no weight pattern yet — light spreads broadly across sensors.',
           tone: 'brightest',
         };
       }
@@ -3297,7 +3297,7 @@ export class LightSurfaceEngine implements LightSurfaceRenderer {
           badge: 'LEAST LIGHT · CANCELLED',
           metric: `${pctStr} of output light hitting this sensor`,
           description:
-            'Out-of-phase waves cancel destructively here so almost no light reaches this photodiode.',
+            'Out-of-phase waves cancel destructively here, so little light reaches this photodiode.',
           tone: 'darkest',
         };
       }

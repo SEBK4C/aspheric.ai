@@ -206,6 +206,7 @@ export class LightSurfaceHUD {
   // Module 3: 8×8 Signed Weight Matrix
   private readonly matrixScanStageEl: HTMLElement;
   private readonly matrixLayerTagEl: HTMLElement;
+  private readonly bakeReportEl: HTMLElement;
   private readonly matrixGridEl: HTMLElement;
   private readonly matrixColHeaders: HTMLElement[] = [];
   private readonly matrixCells: HTMLElement[][] = [];
@@ -267,7 +268,7 @@ export class LightSurfaceHUD {
     modalityMod.className = 'ls-hud-module ls-hud-modality';
     modalityMod.innerHTML = `
       <div class="ls-hud-head">
-        <span class="ls-hud-kicker" data-role="mod-kicker">INPUT · HANDWRITING</span>
+        <span class="ls-hud-kicker" data-role="mod-kicker">INPUT · DIGIT GLYPH</span>
         <span class="ls-hud-sub" data-role="mod-sub">8×8 PHASE MASK</span>
       </div>
       <div class="ls-modality-note" data-role="mod-note"></div>
@@ -480,7 +481,7 @@ export class LightSurfaceHUD {
     matMod.className = 'ls-hud-module ls-hud-matrix';
     matMod.innerHTML = `
       <div class="ls-hud-head">
-        <span class="ls-hud-kicker">AI MODEL WEIGHTS → Δn(x,z) MASK</span>
+        <span class="ls-hud-kicker">8×8 WEIGHTS → Δn(x,z) MASK</span>
         <span class="ls-hud-stage" data-role="scan-stage">z=0.00mm</span>
       </div>
       <div class="ls-matrix-subrow">
@@ -491,10 +492,14 @@ export class LightSurfaceHUD {
         </span>
       </div>
       <div class="ls-matrix-colheads" data-role="col-heads"></div>
-      <div class="ls-matrix-grid" data-role="matrix-grid" role="img" aria-label="8 by 8 signed neural weight matrix heatmap"></div>
+      <div class="ls-matrix-grid" data-role="matrix-grid" role="img" aria-label="8 by 8 signed weight matrix heatmap"></div>
+      <div class="ls-matrix-subrow ls-bake-report">
+        <span class="ls-matrix-layer" data-role="bake-report"></span>
+      </div>
     `;
     this.matrixScanStageEl = matMod.querySelector('[data-role="scan-stage"]') as HTMLElement;
     this.matrixLayerTagEl = matMod.querySelector('[data-role="layer-tag"]') as HTMLElement;
+    this.bakeReportEl = matMod.querySelector('[data-role="bake-report"]') as HTMLElement;
     const colHeadsWrap = matMod.querySelector('[data-role="col-heads"]') as HTMLElement;
     this.matrixGridEl = matMod.querySelector('[data-role="matrix-grid"]') as HTMLElement;
 
@@ -713,6 +718,40 @@ export class LightSurfaceHUD {
     return { labelEl, magEl, stepLines, stepDots, resLine, resDot };
   }
 
+  /**
+   * One line with the results measured when this pattern was baked (the simulated device uses
+   * published, demonstrated parameters: see manifest.physics.parameterSources).
+   */
+  private renderBakeReport(meta: ScenarioMetadata): void {
+    const m = meta.metrics;
+    const p = this.physics;
+    if (!this.bakeReportEl || typeof m.operatorFidelity !== 'number') return;
+    const parts = [
+      `Simulated: fidelity ${m.operatorFidelity.toFixed(3)}`,
+      typeof m.classCorrect === 'number' ? `${m.classCorrect}/8 correct` : null,
+      `${(m.targetPowerShare * 100).toFixed(1)}% to target`,
+      typeof m.targetInsertionLossDb === 'number' ? `${m.targetInsertionLossDb.toFixed(1)} dB loss` : null,
+      typeof m.deltaNPeakToPeak === 'number' ? `Δn ${(m.deltaNPeakToPeak * 1e3).toFixed(2)}×10⁻³ p-p` : null,
+      `${m.opticalLatencyPs.toFixed(0)} ps`,
+    ].filter((v): v is string => v !== null);
+    const sources = p.parameterSources ?? [];
+    const projections = sources.filter((s) => s.status === 'projection');
+    if (projections.length > 0) {
+      // Any parameter beyond what has been demonstrated is named on screen, not only in the tooltip
+      parts.push(`PROJECTION: ${projections.map((s) => `${s.name} ${s.value}`).join(', ')}`);
+    }
+    this.bakeReportEl.textContent = parts.join(' · ');
+    const lines = [
+      `${p.slabLengthMm} mm × ${p.slabWidthMm} mm slab, ${p.material}. ` +
+        (projections.length > 0
+          ? `Projected (not yet demonstrated): ${projections.map((s) => s.name).join(', ')}.`
+          : 'All device parameters at published, demonstrated values.'),
+      ...sources.map((s) => `${s.name}: ${s.value} (${s.status}; ${s.source})`),
+      'Loss counts only light that misses the 8 output beams; material, facet and coupling losses are not included.',
+    ];
+    this.bakeReportEl.title = lines.join('\n');
+  }
+
   private renderModalityCard(
     meta: ScenarioMetadata,
     presetIndex: number,
@@ -728,10 +767,10 @@ export class LightSurfaceHUD {
     this.modalityPresetButtons = [];
 
     if (mod.kind === 'image') {
-      this.modalityKickerEl.textContent = 'INPUT · HANDWRITING';
+      this.modalityKickerEl.textContent = 'INPUT · DIGIT GLYPH';
       this.modalitySubEl.textContent = '8×8 PHASE MASK';
       this.modalityNoteEl.textContent =
-        'Handwritten ink sampled onto 8×8 binary phase mask K ∈ {−1, +1}⁸ˣ⁸ → 8 signed laser slits';
+        '8×8 bitmap digit glyph through binary phase mask K ∈ {−1, +1}⁸ˣ⁸ → 8 signed laser slits';
       this.renderImageModality(mod, presetIndex);
     } else if (mod.kind === 'audio') {
       this.modalityKickerEl.textContent = 'INPUT · AUDIO WAVE';
@@ -739,10 +778,10 @@ export class LightSurfaceHUD {
       this.modalityNoteEl.textContent = mod.subtitle || '';
       this.renderAudioModality(mod, presetIndex, inputVector);
     } else {
-      this.modalityKickerEl.textContent = 'INPUT · LLM PROMPT';
+      this.modalityKickerEl.textContent = 'INPUT · TOY TOKEN TASK';
       this.modalitySubEl.textContent = 'HADAMARD H₈';
       this.modalityNoteEl.textContent = mod.subtitle || '';
-      this.renderLlmModality(mod, inputVector, winnerLabel);
+      this.renderLlmModality(mod, presetIndex, inputVector, winnerLabel);
     }
 
     // Build preset selector buttons
@@ -776,7 +815,7 @@ export class LightSurfaceHUD {
     grid.setAttribute('role', 'img');
     grid.setAttribute(
       'aria-label',
-      `8 by 8 handwritten digit ${mod.presetLabels[safeIdx] ?? safeIdx} encoded into slits S1 through S8`,
+      `8 by 8 digit glyph ${mod.presetLabels[safeIdx] ?? safeIdx} encoded into slits S1 through S8`,
     );
 
     for (let r = 0; r < 8; r++) {
@@ -867,7 +906,7 @@ export class LightSurfaceHUD {
         <span class="ls-digit-note">S<sub>r+1</sub> = Σ<sub>c</sub> px · K<sub>r,c</sub></span>
       </div>
       <div class="ls-digit-signs">
-        <span><i class="ls-sign-ink"></i>Handwritten ink</span>
+        <span><i class="ls-sign-ink"></i>Illustrative ink</span>
         <span><i class="ls-sign-pos"></i>+1 (0 rad)</span>
         <span><i class="ls-sign-neg"></i>&minus;1 (&pi; rad)</span>
       </div>
@@ -958,6 +997,7 @@ export class LightSurfaceHUD {
 
   private renderLlmModality(
     mod: LlmModalityData,
+    presetIndex: number,
     inputVector: readonly number[],
     winnerLabel: string,
   ): void {
@@ -966,7 +1006,10 @@ export class LightSurfaceHUD {
 
     const prefixSpan = document.createElement('span');
     prefixSpan.className = 'ls-llm-prefix';
-    prefixSpan.textContent = mod.promptPrefix;
+    // The prompt shown must be the selected preset's prompt, not always the default one.
+    const presetLabel = mod.presetLabels[clamp(presetIndex, 0, Math.max(0, mod.presetLabels.length - 1))] ?? '';
+    const presetPrefix = presetLabel.replace(/\s*_{2,}\s*$/, '').trim();
+    prefixSpan.textContent = presetPrefix || mod.promptPrefix;
 
     const blankSpan = document.createElement('span');
     blankSpan.className = 'ls-llm-blank';
@@ -1174,13 +1217,9 @@ export class LightSurfaceHUD {
       const isCompiled = gammaVal >= 0.5;
       this.gammaToggleBtn.classList.toggle('is-compiled', isCompiled);
       this.gammaToggleBtn.setAttribute('aria-checked', isCompiled ? 'true' : 'false');
-      if (gammaVal < 0.02) {
-        this.gammaToggleValEl.textContent = 'Blank (γ=0)';
-      } else if (gammaVal > 0.98) {
-        this.gammaToggleValEl.textContent = 'Compiled (γ=1)';
-      } else {
-        this.gammaToggleValEl.textContent = `Weights γ=${gammaVal.toFixed(2)}`;
-      }
+      // Only the two end states are simulated (blank Δn = 0 and the full compiled pattern);
+      // the field shown switches at γ = 0.5, so label the state actually displayed.
+      this.gammaToggleValEl.textContent = isCompiled ? 'Compiled (γ=1)' : 'Blank (γ=0)';
       this.matrixGridEl.classList.toggle('is-blank-slab', gammaVal < 0.08);
     }
 
@@ -1190,11 +1229,12 @@ export class LightSurfaceHUD {
       this.lastMatrixScenarioKey = matrixKey;
       const modelSubtitle =
         meta.modality.kind === 'image'
-          ? 'Handwriting Recognition · 8×8 Mask'
+          ? 'Synthetic digit template bank · 8×8'
           : meta.modality.kind === 'audio'
-            ? 'Audio Filterbank · 8-pt DCT-II Mask'
-            : 'Next-Token Projection · 8×8 Mask';
+            ? 'Fixed 8-pt DCT-II filterbank'
+            : 'Fixed Hadamard H₈/√8 (toy)';
       this.matrixLayerTagEl.textContent = modelSubtitle;
+      this.renderBakeReport(meta);
 
       let maxW = 0.01;
       for (let r = 0; r < 8; r++) {

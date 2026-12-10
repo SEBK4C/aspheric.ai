@@ -38,6 +38,9 @@ export interface BlankSlabBasis {
 
 const IS_LITTLE_ENDIAN = new Uint8Array(new Uint16Array([0x00ff]).buffer)[0] === 0xff;
 
+/** Bump whenever assets/light-surface/baked/ is re-baked, so browsers never pair a new bundle with old data. */
+const BAKED_DATA_VERSION = '20261211';
+
 // ---------------------------------------------------------------------------
 // 1. Exact IEEE 754 Binary16 (Half-Float) Codec with 65,536-entry LUT
 // ---------------------------------------------------------------------------
@@ -431,7 +434,7 @@ async function fetchManifestWithFallback(baseUrl: string): Promise<{
 
   if (!preferJsFallback) {
     try {
-      const res = await fetch(`${baseUrl}/manifest.json`, { cache: 'default' });
+      const res = await fetch(`${baseUrl}/manifest.json?v=${BAKED_DATA_VERSION}`, { cache: 'default' });
       if (res.ok) {
         const parsed = (await res.json()) as BakedWavefieldManifest;
         if (parsed.version !== 2) {
@@ -447,7 +450,7 @@ async function fetchManifestWithFallback(baseUrl: string): Promise<{
     }
   }
 
-  await loadScriptFallback(`${baseUrl}/manifest.js`);
+  await loadScriptFallback(`${baseUrl}/manifest.js?v=${BAKED_DATA_VERSION}`);
   const loaded = getEmbeddedData();
   if (loaded && loaded.manifest && loaded.manifest.version === 2) {
     return { manifest: loaded.manifest, source: 'embedded' };
@@ -469,10 +472,10 @@ async function fetchScenarioBuffersWithFallback(
       const [greenRes, dnRes] = await Promise.all([
         greenBuf
           ? Promise.resolve(null)
-          : fetch(`${baseUrl}/${meta.greenFile}`, { cache: 'default' }),
+          : fetch(`${baseUrl}/${meta.greenFile}?v=${BAKED_DATA_VERSION}`, { cache: 'default' }),
         dnBuf
           ? Promise.resolve(null)
-          : fetch(`${baseUrl}/${meta.deltaNFile}`, { cache: 'default' }),
+          : fetch(`${baseUrl}/${meta.deltaNFile}?v=${BAKED_DATA_VERSION}`, { cache: 'default' }),
       ]);
       if (greenRes && greenRes.ok) {
         greenBuf = await greenRes.arrayBuffer();
@@ -490,7 +493,7 @@ async function fetchScenarioBuffersWithFallback(
   }
 
   if (!greenBuf || !dnBuf) {
-    await loadScriptFallback(`${baseUrl}/scenario-${normIdx}.js`);
+    await loadScriptFallback(`${baseUrl}/scenario-${normIdx}.js?v=${BAKED_DATA_VERSION}`);
     const loaded = getEmbeddedData();
     if (loaded) {
       if (!greenBuf) greenBuf = resolveEmbeddedBinary(loaded, meta.greenFile);

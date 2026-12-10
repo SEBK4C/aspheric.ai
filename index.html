@@ -1694,7 +1694,7 @@
         <div class="ls-pitch-card is-compute">
           <div class="ls-pitch-tag">03 &middot; Single-Pass Compute</div>
           <h3 class="ls-pitch-title">Waves do the math</h3>
-          <p class="ls-pitch-desc">Laser inputs cross the crystal once. Waves reinforce on the right output sensor and cancel on the wrong ones &mdash; the light crosses the slab in tens of picoseconds (31&nbsp;ps over 4.2&nbsp;mm in our simulation);<sup><a class="cite" href="#ref-5">5</a></sup> reading out the sensors takes longer.</p>
+          <p class="ls-pitch-desc">Laser inputs cross the crystal once. Waves reinforce on the right output sensor and cancel on the wrong ones &mdash; the light crosses the slab in tens of picoseconds (69&nbsp;ps over 9&nbsp;mm in our simulation);<sup><a class="cite" href="#ref-5">5</a></sup> reading out the sensors takes longer.</p>
         </div>
       </div>
 
@@ -1704,7 +1704,7 @@
           <div class="ls-launcher-visual">
             <img
               src="assets/light-surface/light-surface-preview.webp"
-              alt="Simulated 3D Aspheric Light Surface photonic waveguide classifying handwritten digit 4 through optical interference"
+              alt="Simulated 3D Aspheric Light Surface photonic waveguide classifying an 8×8 digit glyph 4 through optical interference"
               width="1280"
               height="750"
               loading="lazy"
@@ -1719,7 +1719,7 @@
             </div>
             <h3 class="ls-launcher-title">See Light Compute in Real Time</h3>
             <p class="ls-launcher-desc">
-              Step through, in our simulator, how a blank crystal turns into a small working neural-network layer (8 inputs, 8 outputs): turn laser inputs on one by one, project the AI weights into the crystal, and watch light waves cancel out wrong answers and lock onto the right prediction.
+              Step through, in our simulator, how a blank crystal turns into a small linear layer (8 inputs, 8 outputs) at the size and index contrast of published chips: turn laser inputs on one by one, project a weight pattern into the crystal, and watch light waves cancel out wrong answers and lock onto the right prediction. The three demo matrices are synthetic test operators, not trained AI models.
             </p>
             <div class="ls-launcher-actions">
               <button type="button" class="cta-button" id="ls-launch-btn" aria-expanded="false" aria-controls="light-surface-drawer">
@@ -1770,7 +1770,7 @@
         <div class="ls-drawer-loading" id="ls-drawer-loading" role="status" aria-live="polite">
           <div class="ls-spinner" aria-hidden="true"></div>
           <div class="ls-loading-txt">Loading 3D Light Surface &amp; baked Green&rsquo;s-function wavefields&hellip;</div>
-          <div class="ls-loading-sub">Streaming Three.js shader surface + 1550 nm LiNbO&#x2083; optical basis (~930 KB gzip, cached after first load).</div>
+          <div class="ls-loading-sub">Streaming Three.js shader surface + 1550 nm LiNbO&#x2083; optical basis (~940 KB gzip, cached after first load).</div>
         </div>
 
         <div class="ls-scrolly-grid" id="ls-scrolly-grid" style="display:none;">
@@ -1789,23 +1789,23 @@
 
           <article class="ls-chapter-card" data-ls-stage="1" tabindex="0">
             <div class="ls-card-tag">[02 / MULTI-SLIT INTERFERENCE]</div>
-            <h3 class="ls-card-title">Multi-Slit Interference &amp; Talbot Carpet</h3>
+            <h3 class="ls-card-title">Multi-Slit Interference Fringes</h3>
             <p class="ls-card-lead">Slits S5, S3, and S6 ignite sequentially &mdash; carving unmistakable Young interference fringes and dark nodal valleys.</p>
-            <p class="ls-card-body">Even on blank LiNbO&#x2083; (&gamma; = 0), overlapping coherent beams immediately interfere inside the crystal. Mid-slab between z &approx; 0.59 L and 0.71 L, constructive ridges and deep zero-intensity nodal valleys self-assemble into a Talbot carpet &mdash; the raw wave-optics substrate of linear superposition.</p>
+            <p class="ls-card-body">Even on blank LiNbO&#x2083; (&gamma; = 0), overlapping coherent beams interfere inside the crystal, forming constructive ridges and near-zero nodal valleys &mdash; the raw wave-optics substrate of linear superposition. For a regular row of beams at this 33&nbsp;&micro;m pitch, the pattern would self-image after the Talbot length z<sub>T</sub> = 2n<sub>eff</sub>p&sup2;/&lambda; &approx; 2.7&nbsp;mm (0.30 L).</p>
             <div class="ls-card-formula">
               <span>MULTI-SLIT SUPERPOSITION</span>
-              <code>E(x, z) = &Sigma;&#x2098; &alpha;&#x2098; x&#x0302;&#x2098; G&#x2098;&#x2070;(x, z), &nbsp; Talbot z &approx; 0.59&ndash;0.71 L</code>
+              <code>E(x, z) = &Sigma;&#x2098; &alpha;&#x2098; x&#x0302;&#x2098; G&#x2098;&#x2070;(x, z), &nbsp; z<sub>T</sub> = 2n<sub>eff</sub>p&sup2;/&lambda; &approx; 0.30 L</code>
             </div>
           </article>
 
           <article class="ls-chapter-card" data-ls-stage="2" tabindex="0">
-            <div class="ls-card-tag">[03 / AI MODEL WEIGHT MASK]</div>
-            <h3 class="ls-card-title">AI Model Weights Compiled as &Delta;n(x, z) Mask</h3>
-            <p class="ls-card-lead">All eight phase-encoded slits engage as pre-calculated AI model weights project onto the crystal (&gamma;: 0 &rarr; 1), bending flat light into a sharp prediction.</p>
-            <p class="ls-card-body">A projected control pattern drives the electro-optic Pockels effect (r&#x2083;&#x2083; = 30.8 pm/V), writing positive (+&Delta;n, emerald) and negative (&minus;&Delta;n, coral) refractive-index regions directly across the LiNbO&#x2083; slab. Pre-calculated model weights &mdash; whether a handwriting recognizer, audio DCT filterbank, or linear token projection &mdash; compile straight into this optical mask, steering coherent light onto the brightest output sensor. Published chips rewrite a pattern in about a second; milliseconds is a projection.<sup><a class="cite" href="#ref-1">1</a>,<a class="cite" href="#ref-2">2</a></sup></p>
+            <div class="ls-card-tag">[03 / 8&times;8 WEIGHT MASK]</div>
+            <h3 class="ls-card-title">8&times;8 Weights Compiled as &Delta;n(x, z) Mask</h3>
+            <p class="ls-card-lead">All eight phase-encoded slits engage as a precomputed 8&times;8 weight pattern is projected onto the crystal (&gamma;: 0 &rarr; 1), bending flat light into a sharp prediction.</p>
+            <p class="ls-card-body">A projected pattern of 9&nbsp;&micro;m light pixels drives the electro-optic Pockels effect (r&#x2083;&#x2083; &asymp; 31 pm/V),<sup><a class="cite" href="#ref-5">5</a></sup> raising (+&Delta;n, emerald) or lowering (&minus;&Delta;n, coral) the refractive index relative to the mean bias, by at most 1.7&times;10<sup>&minus;3</sup> from brightest to darkest pixel, the largest swing published chips have shown.<sup><a class="cite" href="#ref-2">2</a></sup> The three demo matrices are synthetic test operators, not trained models: a digit-glyph template bank, the 8-point DCT-II and a Hadamard toy token readout. Each compiles into its own optical mask that steers coherent light onto the brightest output sensor. Published chips rewrite a pattern in about a second; milliseconds is a projection.<sup><a class="cite" href="#ref-1">1</a>,<a class="cite" href="#ref-2">2</a></sup></p>
             <div class="ls-card-formula">
               <span>POCKELS WEIGHT MASK</span>
-              <code>&Delta;n(x, z) = &minus;&frac12; n&#x2080;&sup3; r&#x2083;&#x2083; E_ctrl(x, z) &lArr; W, &nbsp; &gamma;: 0 &rarr; 1</code>
+              <code>&Delta;n<sub>eff</sub>(x, z) &prop; &minus;&frac12; n<sub>e</sub>&sup3; r&#x2083;&#x2083; E_ctrl(x, z) &lArr; W, &nbsp; &Delta;n<sub>pp</sub> &le; 1.7&times;10<sup>&minus;3</sup></code>
             </div>
           </article>
 
@@ -1813,7 +1813,7 @@
             <div class="ls-card-tag">[04 / PHASE ARITHMETIC]</div>
             <h3 class="ls-card-title">Phase Arithmetic: Addition (+) &amp; Subtraction (&minus;)</h3>
             <p class="ls-card-lead">Phase-shifted waves relocate light &Delta;I = I_coh &minus; I_inc against the ghost incoherent veil &mdash; concentrating brightness on the prediction and darkening wrong sensors.</p>
-            <p class="ls-card-body">Because light is a complex wave, optical phase carries sign: in-phase crests add constructively (+), while &pi;-shifted waves cancel destructively (&minus;) so almost no light hits wrong output sensors. Inspect the live phasor walk in the console: at the brightest sensor (the prediction), all eight slit arrows align tip-to-tail into a long vector; at the darkest sensors, opposing arrows curl back near zero to execute exact signed subtraction in flight.</p>
+            <p class="ls-card-body">Because light is a complex wave, optical phase carries sign: in-phase crests add constructively (+), while &pi;-shifted waves cancel destructively (&minus;) so little light hits wrong output sensors. Inspect the live phasor walk in the console: at the brightest sensor (the prediction), the eight slit arrows line up tip-to-tail into a long vector; at the darkest sensors, opposing arrows curl back near zero, performing signed subtraction in flight.</p>
             <div class="ls-card-formula">
               <span>INTERFERENCE EXCESS</span>
               <code>&Delta;I = I_coh &minus; I_inc = |&Sigma;&#x2098; E&#x2098;|&sup2; &minus; &Sigma;&#x2098; |E&#x2098;|&sup2;</code>
@@ -1824,7 +1824,7 @@
             <div class="ls-card-tag">[05 / CONVERGENCE METROLOGY]</div>
             <h3 class="ls-card-title">Iso-Contours &amp; Poynting Flux Convergence</h3>
             <p class="ls-card-lead">Precision 3D elevation contours and Poynting streamlines track divergence (&kappa; &lt; 0) into detector convergence (&kappa; &gt; 0).</p>
-            <p class="ls-card-body">Sub-pixel topographic contours map constant-intensity wavefronts across the 4 mm slab while exact Poynting flux streamlines follow energy transport &psi;(x, z). Light diverges outward from all eight input slits (&kappa; &lt; 0) before the compiled refractive-index landscape funnels power into a sharp convergence basin (&kappa; &gt; 0) onto the winning photodiode.</p>
+            <p class="ls-card-body">Sub-pixel topographic contours map constant-intensity wavefronts across the 9 mm slab while computed Poynting flux streamlines follow energy transport &psi;(x, z). Light diverges outward from all eight input slits (&kappa; &lt; 0) before the compiled refractive-index landscape funnels power into a convergence basin (&kappa; &gt; 0) onto the winning photodiode.</p>
             <div class="ls-card-formula">
               <span>POYNTING CONVERGENCE</span>
               <code>v = J&#x2093; / I, &nbsp; &kappa; = &minus;&part;&#x2093;v &nbsp; (&kappa; &lt; 0 fan &rarr; &kappa; &gt; 0 focus)</code>
@@ -1835,7 +1835,7 @@
             <div class="ls-card-tag">[06 / SUPERPOSITION &amp; PREDICTION]</div>
             <h3 class="ls-card-title">1 &rarr; 8 Superlinear Buildup &amp; 3D Logit Readout</h3>
             <p class="ls-card-lead">Step slits 1 through 8 left-to-right and watch the winning 3D crystal pillar climb superlinearly over ghost wire pillars.</p>
-            <p class="ls-card-body">Because coherent amplitudes sum before squaring, activating slits sequentially boosts the winning detector quadratically (~2% &rarr; 12% &rarr; 27% &rarr; 48% &rarr; 100%) &mdash; reaching up to ~8&times; coherent gain over the ghost incoherent wire pillars (the ceiling for eight inputs) while wrong classes remain dark. Scrub 1 &rarr; 8, solo individual slits, or hold &ldquo;No Interference&rdquo; to inspect the optical multiply live.</p>
+            <p class="ls-card-body">Because coherent amplitudes sum before squaring, activating slits sequentially boosts the winning detector roughly quadratically (~3% &rarr; 12% &rarr; 28% &rarr; 50% &rarr; 100% in the digit demo) &mdash; reaching up to ~8&times; coherent gain over the ghost incoherent wire pillars (the ceiling for eight inputs) while wrong classes remain dark. Scrub 1 &rarr; 8, solo individual slits, or hold &ldquo;No Interference&rdquo; to inspect the optical multiply live.</p>
             <div class="ls-card-formula">
               <span>COHERENT SUPERLINEAR GAIN</span>
               <code>P_coh(k) = |&Sigma;&#x2098;&#x208D;&#x2081;&#x208E;&#x1D4F; A&#x2098;|&sup2; &prop; k&sup2; &nbsp; (&le; 8&times; vs P_inc at k = 8)</code>
@@ -1849,13 +1849,13 @@
             <div class="ls-stage-header">
               <div class="ls-stage-status">
                 <span class="ls-status-led" aria-hidden="true"></span>
-                <span class="ls-topology-badge" data-ls="topology-badge">V06 &middot; DIELECTRIC GLASS &middot; SINGLE-SLIT FAN</span>
+                <span class="ls-topology-badge" data-ls="topology-badge">V06 &middot; BLANK LiNbO&#x2083; CRYSTAL &middot; SINGLE-SLIT FAN</span>
               </div>
               <div class="ls-controls-group">
                 <div class="ls-scenario-bar" data-ls="scenario-bar" role="radiogroup" aria-label="Real-world optical workloads">
                   <button type="button" class="ls-pill-btn is-active" data-scenario="0" role="radio" aria-checked="true">Image: Digit 4</button>
                   <button type="button" class="ls-pill-btn" data-scenario="1" role="radio" aria-checked="false">Audio: 440 Hz</button>
-                  <button type="button" class="ls-pill-btn" data-scenario="2" role="radio" aria-checked="false">LLM: Next Token</button>
+                  <button type="button" class="ls-pill-btn" data-scenario="2" role="radio" aria-checked="false">Toy &middot; Next Token</button>
                 </div>
                 <div class="ls-chapter-steps" data-ls="stage-steps" role="tablist" aria-label="Six optical narrative stages">
                   <button type="button" class="ls-step-btn is-active" data-stage="0" role="tab" aria-selected="true">01</button>
@@ -1893,7 +1893,7 @@
               <div class="ls-viewport">
                 <canvas data-ls="canvas" id="light-surface-canvas"></canvas>
                 <div class="ls-corner ls-corner-tl">&lambda;&#x2080; = 1550 nm &middot; LiNbO&#x2083;</div>
-                <div class="ls-corner ls-corner-tr" data-ls="z-scan-overlay">z-scan: 1.12 / 4.2 mm</div>
+                <div class="ls-corner ls-corner-tr" data-ls="z-scan-overlay">z-scan: 0.00 / 9.0 mm</div>
                 <div class="ls-corner ls-corner-bl">DRAG TO ORBIT &middot; DBL-CLICK RESET &middot; KEYS 1&ndash;8 SLITS</div>
                 <div class="ls-corner ls-corner-br" aria-label="Output sensor light intensity legend">
                   <span class="ls-leg-chip"><i class="ls-dot-bright"></i>Most light (Prediction)</span>
@@ -1927,11 +1927,11 @@
               </div>
               <div class="ls-metric">
                 <span class="ls-metric-k">COSINE FIDELITY</span>
-                <span class="ls-metric-v" data-ls="footer-fidelity">98.4%</span>
+                <span class="ls-metric-v" data-ls="footer-fidelity">&mdash;</span>
               </div>
               <div class="ls-metric">
                 <span class="ls-metric-k">OPTICAL LATENCY</span>
-                <span class="ls-metric-v" data-ls="footer-latency">31.0 ps</span>
+                <span class="ls-metric-v" data-ls="footer-latency">&mdash;</span>
               </div>
             </div>
           </div>
@@ -2131,7 +2131,7 @@
         <li id="ref-2">
           Y. Zhao, M. M. Stein, F. O. Wu, et al. (incl. T. Onodera, P. L. McMahon). <span class="ref-title">&ldquo;Lithography-free in situ photonic inverse design.&rdquo;</span> arXiv preprint (2026).
           <a href="https://arxiv.org/abs/2610.10404" rel="noopener">arXiv:2610.10404</a>
-          <span class="ref-supports">Same light-programming approach on a TFLN slab: 4&times;4 matrix&ndash;vector multiplication and up to 8&times;8 mode permutations; a new pattern settles within 1.5&nbsp;s; millisecond updates projected with a 100&times; more conductive photoconductor (Appendix E1).</span>
+          <span class="ref-supports">Same light-programming approach on a TFLN slab: 4&times;4 matrix&ndash;vector multiplication and up to 8&times;8 mode permutations in a region about 9&nbsp;mm long and 0.3&nbsp;mm wide; programmable index contrast 1.7&times;10<sup>&minus;3</sup> with 9&nbsp;&micro;m illumination pixels (the device parameters our simulator uses); a new pattern settles within 1.5&nbsp;s; millisecond updates projected with a 100&times; more conductive photoconductor (Appendix E1).</span>
         </li>
         <li id="ref-3">
           Y. Shen, N. C. Harris, S. Skirlo, et al. <span class="ref-title">&ldquo;Deep learning with coherent nanophotonic circuits.&rdquo;</span> <em>Nature Photonics</em> 11, 441&ndash;446 (2017).
@@ -2359,7 +2359,7 @@
           // Reveal layout container right before mounting so canvas measures true width/height
           if (scrollyGrid) scrollyGrid.style.display = '';
           var s = document.createElement('script');
-          s.src = 'assets/light-surface/light-surface.js?v=20261210';
+          s.src = 'assets/light-surface/light-surface.js?v=20261211';
           s.async = true;
           s.onerror = function() {
             simLoading = false;
@@ -2371,7 +2371,7 @@
         // Load simulator stylesheet first (7.6 KB gzip) so WebGL canvas initializes at final styled size
         var cssLink = document.createElement('link');
         cssLink.rel = 'stylesheet';
-        cssLink.href = 'assets/light-surface/light-surface.css?v=20261210';
+        cssLink.href = 'assets/light-surface/light-surface.css?v=20261211';
         cssLink.onload = injectScript;
         cssLink.onerror = injectScript;
         document.head.appendChild(cssLink);

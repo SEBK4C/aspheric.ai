@@ -1989,3 +1989,14 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Baked-results line under the weight matrix (wraps instead of truncating) */
+.ls-bake-report {
+  margin-top: 4px;
+}
+
+.ls-bake-report .ls-matrix-layer {
+  white-space: normal;
+  overflow: visible;
+  line-height: 1.35;
+}

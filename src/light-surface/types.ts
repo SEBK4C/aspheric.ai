@@ -26,11 +26,39 @@ export interface PhysicsSpec {
   readonly pde: string;
   readonly material: string;
   readonly wavelengthNm: number;
+  /** Index used in the paraxial PDE: the TM₀ slab-mode effective index (= effectiveIndexNeff) */
   readonly baseIndexN0: number;
+  /** TM₀ slab-mode effective index from the slab-mode solver */
+  readonly effectiveIndexNeff: number;
+  /** TM₀ slab-mode group index (sets the optical transit time) */
+  readonly groupIndexNg: number;
+  /** Bulk extraordinary index of the film material (reference only) */
+  readonly bulkIndexNe: number;
   readonly pockelsR33PmV: number;
+  /** Programmed region length (z) */
   readonly slabLengthMm: number;
+  /** Simulated transverse window (x) */
   readonly slabWidthMm: number;
   readonly slabThicknessNm: number;
+  readonly cladding: string;
+  /** Peak-to-peak programmable Δn cap used by the optimizer */
+  readonly maxDeltaNpp: number;
+  /** Programming-pixel pitch in x (µm) */
+  readonly ctrlPixelPitchUm: number;
+  /** Electrostatic fringing blur applied to each pixel (µm FWHM) */
+  readonly ctrlFringingFwhmUm: number;
+  /** Pitch of the smooth control rows in z (µm) */
+  readonly ctrlZPitchUm: number;
+  readonly staticFeatures: string;
+  /** n_g · L / c over the programmed length (ps) */
+  readonly opticalLatencyPs: number;
+  /** Where each device parameter comes from, and whether it is demonstrated, derived or a projection */
+  readonly parameterSources: readonly {
+    readonly name: string;
+    readonly value: string;
+    readonly status: 'demonstrated' | 'derived' | 'projection';
+    readonly source: string;
+  }[];
   readonly nx: number;
   readonly nz: number;
   readonly dzNormalized: number;
@@ -50,7 +78,7 @@ export interface ImageModalityData {
   readonly glyphs: readonly (readonly string[])[];
   /** Fixed 8x8 binary phase mask K[row][col] in {-1, +1} mapping row -> signed slit amplitude */
   readonly phaseMask: readonly (readonly number[])[];
-  /** Default active glyph index (4 = handwritten digit "4") */
+  /** Default active glyph index (4 = digit glyph "4") */
   readonly defaultPresetIndex: number;
   /** Preset labels ('0'..'7') */
   readonly presetLabels: readonly string[];
@@ -63,7 +91,7 @@ export interface AudioModalityData {
   readonly title: string;
   readonly subtitle: string;
   readonly sampleRateHz: number;
-  /** Preset labels (e.g. 'A2 110Hz'..'G5 770Hz') */
+  /** Preset labels (e.g. 'A2 110Hz'..'770Hz') */
   readonly presetLabels: readonly string[];
   readonly defaultPresetIndex: number;
   /** 64-sample waveform s[0..63] for each clickable harmonic tone preset */
@@ -159,6 +187,20 @@ export interface ScenarioMetadata {
     readonly peakDeltaN: number;
     readonly opticalLatencyPs: number;
     readonly classAccuracy8of8: number;
+    /** Number of the 8 class prototypes whose brightest output is the correct one */
+    readonly classCorrect: number;
+    /** Fraction of the default input's power that reaches the 8 output modes */
+    readonly modeThroughput: number;
+    /** −10 log10(P_target / P_in) for the default input (no material/facet loss included) */
+    readonly targetInsertionLossDb: number;
+    /** Mean over single-beam inputs of the power reaching the 8 output modes */
+    readonly meanModeTransmission: number;
+    /** Worst over the 8 class prototypes of 10 log10(max wrong output / correct output) */
+    readonly worstCrosstalkDb: number;
+    /** Smallest correct-output power share over the 8 class prototypes */
+    readonly minPrototypeShare: number;
+    /** Peak-to-peak programmed Δn actually used */
+    readonly deltaNPeakToPeak: number;
   };
 }
 
