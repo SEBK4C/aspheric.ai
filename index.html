@@ -1092,9 +1092,13 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
-      gap: 28px;
-      margin-bottom: 28px;
+      gap: 24px 36px;
+      margin-bottom: 24px;
       flex-wrap: wrap;
+    }
+
+    .ls-section-head > div {
+      max-width: 680px;
     }
 
     .ls-section-kicker {
@@ -1107,7 +1111,7 @@
     }
 
     .ls-section-title {
-      font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+      font-size: clamp(1.75rem, 3.2vw, 2.55rem);
       font-weight: 700;
       letter-spacing: -0.03em;
       line-height: 1.12;
@@ -1115,8 +1119,88 @@
     }
 
     .ls-section-sub {
-      max-width: 470px;
+      max-width: 520px;
       font-size: 0.95rem;
+      line-height: 1.62;
+      color: var(--text-secondary);
+    }
+
+    .ls-section-sub strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .ls-pitch-steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .ls-pitch-card {
+      position: relative;
+      overflow: hidden;
+      padding: 20px 22px 22px;
+      border-radius: 13px;
+      background: rgba(13, 21, 38, 0.72);
+      border: 1px solid rgba(148, 184, 224, 0.15);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.25s ease, background 0.25s ease, transform 0.3s var(--ease-out-expo);
+    }
+
+    .ls-pitch-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.75), transparent);
+    }
+
+    .ls-pitch-card.is-weights::before {
+      background: linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.78), transparent);
+    }
+
+    .ls-pitch-card.is-compute::before {
+      background: linear-gradient(90deg, transparent, rgba(125, 211, 252, 0.85), transparent);
+    }
+
+    .ls-pitch-card:hover {
+      border-color: rgba(74, 147, 212, 0.36);
+      background: rgba(16, 26, 46, 0.86);
+      transform: translateY(-2px);
+    }
+
+    .ls-pitch-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--blue-light);
+    }
+
+    .ls-pitch-card.is-weights .ls-pitch-tag {
+      color: #34d399;
+    }
+
+    .ls-pitch-card.is-compute .ls-pitch-tag {
+      color: #38bdf8;
+    }
+
+    .ls-pitch-title {
+      font-size: 1.06rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .ls-pitch-desc {
+      font-size: 0.87rem;
       line-height: 1.6;
       color: var(--text-secondary);
     }
@@ -1363,6 +1447,16 @@
         padding: 58px 0 64px;
       }
 
+      .ls-pitch-steps {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .ls-pitch-card {
+        padding: 16px 18px 18px;
+      }
+
       .ls-launcher-grid {
         grid-template-columns: 1fr;
       }
@@ -1477,12 +1571,31 @@
     <div class="ls-container" id="light-surface-root">
       <div class="ls-section-head">
         <div>
-          <div class="ls-section-kicker">[LIVE 3D PHOTONIC WAVEGUIDE &middot; EXACT GREEN&rsquo;S SUPERPOSITION]</div>
-          <h2 class="ls-section-title">Inside the Aspheric Light Surface</h2>
+          <div class="ls-section-kicker">[HOW THE CHIP WORKS &middot; PROGRAMMABLE OPTICAL CRYSTAL]</div>
+          <h2 class="ls-section-title">A blank slab of glass that rewrites itself into any AI circuit.</h2>
         </div>
         <p class="ls-section-sub">
-          Open the live 3D photonic waveguide to explore six optical stages &mdash; from a single diffracting slit to 8-slit superlinear coherent readout &mdash; with handwritten digits, audio waveforms, and LLM prompts.
+          Today&rsquo;s AI chips burn watts pushing electrons through fixed wires, and earlier optical chips had to physically etch fixed light paths. The <strong>Aspheric Light Surface</strong> starts with a blank dielectric crystal &mdash; using projected light to sculpt AI weights directly inside the glass and compute a full layer in a single flash.
         </p>
+      </div>
+
+      <!-- Plain-Language 3-Step Overview -->
+      <div class="ls-pitch-steps" aria-label="How the Aspheric Light Surface works in three steps">
+        <div class="ls-pitch-card">
+          <div class="ls-pitch-tag">01 &middot; Blank Dielectric</div>
+          <h3 class="ls-pitch-title">Zero fixed wiring</h3>
+          <p class="ls-pitch-desc">A flat, unetched slab of lithium niobate crystal &mdash; no transistors, no etched waveguides, and no resistive heat.</p>
+        </div>
+        <div class="ls-pitch-card is-weights">
+          <div class="ls-pitch-tag">02 &middot; Projected Weights</div>
+          <h3 class="ls-pitch-title">Light writes the model</h3>
+          <p class="ls-pitch-desc">A projected control pattern shifts how fast light travels across each spot in the crystal, turning solid glass into an invisible lens &mdash; reprogrammable in milliseconds.</p>
+        </div>
+        <div class="ls-pitch-card is-compute">
+          <div class="ls-pitch-tag">03 &middot; Single-Pass Compute</div>
+          <h3 class="ls-pitch-title">Waves do the math</h3>
+          <p class="ls-pitch-desc">Laser inputs cross the crystal once. Waves reinforce on the right output sensor and cancel on the wrong ones &mdash; finishing the matrix multiply in picoseconds.</p>
+        </div>
       </div>
 
       <!-- Collapsed Preview Drop-Down Card (0 KB simulator JS/CSS/WebGL until opened) -->
@@ -1500,13 +1613,13 @@
           </div>
           <div class="ls-launcher-copy">
             <div class="ls-launcher-chips">
-              <span class="ls-launcher-chip">6 Optical Stages</span>
+              <span class="ls-launcher-chip">Real Wave Physics</span>
               <span class="ls-launcher-chip">Handwriting &middot; Audio &middot; LLM</span>
-              <span class="ls-launcher-chip">Loads on Demand</span>
+              <span class="ls-launcher-chip">Interactive 3D</span>
             </div>
-            <h3 class="ls-launcher-title">Interactive 3D Waveguide Simulator</h3>
+            <h3 class="ls-launcher-title">See Light Compute in Real Time</h3>
             <p class="ls-launcher-desc">
-              Toggle individual laser slits S1&ndash;S8, inspect the compiled &Delta;n(x, z) refractive-index weight mask, hover output photodiodes, and compare coherent interference against incoherent light &mdash; loaded separately so the rest of the site stays instant.
+              Step through how a blank crystal turns into a working neural network: turn laser inputs on one by one, project the AI weights into the glass, and watch light waves cancel out wrong answers and lock onto the right prediction.
             </p>
             <div class="ls-launcher-actions">
               <button type="button" class="cta-button" id="ls-launch-btn" aria-expanded="false" aria-controls="light-surface-drawer">
